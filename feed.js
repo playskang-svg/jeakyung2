@@ -14,7 +14,7 @@ function escapeXml(unsafe) {
     .replace(/'/g, '&apos;');
 }
 
-async function fetchArticles() {
+export async function fetchArticles() {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_site_articles`, {
       method: 'POST',

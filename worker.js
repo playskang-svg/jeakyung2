@@ -1,7 +1,43 @@
 // Paths that must never be indexed by search engines (internal/private or noindex-marked areas).
 // Mirrors the noindex rules the old vercel.json headers config applied.
 import { handleChat, handleChatStatus } from './chat/handler.js';
-import { generateSitemap, generateRss } from './feed.js';
+import { generateSitemap, generateRss, fetchArticles } from './feed.js';
+
+// 검색엔진·광고 검토 크롤러는 스크립트를 돌리지 않아도 본문을 볼 수 있어야 한다.
+// 뉴스 화면의 <main> 안에 서버에서 본문을 미리 채워 두고, 브라우저에서는 React(createRoot)가 그대로 덮어쓴다.
+function escHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtDate(iso) {
+  return iso ? String(iso).split('T')[0] : '';
+}
+
+function articleSsrHtml(article) {
+  return `<article class="content-width ssr-article">
+<p><a href="/news/">← 물류 인사이트 목록</a></p>
+<p>${escHtml(article.category || '')}${article.published_at ? ' · ' + fmtDate(article.published_at) : ''}${article.author ? ' · ' + escHtml(article.author) : ''}</p>
+<h1>${escHtml(article.title)}</h1>
+${article.summary ? `<p><strong>${escHtml(article.summary)}</strong></p>` : ''}
+${article.content_html || ''}
+</article>`;
+}
+
+function newsListSsrHtml(articles) {
+  const items = articles
+    .filter((a) => a && a.id && a.title)
+    .map((a) => `<li><a href="/news/?article=${encodeURIComponent(a.id)}">${escHtml(a.title)}</a>${a.published_at ? ` <small>${fmtDate(a.published_at)}</small>` : ''}${a.summary ? `<p>${escHtml(a.summary)}</p>` : ''}</li>`)
+    .join('\n');
+  return `<section class="content-width ssr-news">
+<h1>물류 인사이트</h1>
+<p>재경로지스｜물류 편집팀이 물류 현장에서 확인한 운영 경험과 업계 동향을 정리합니다.</p>
+<ul>${items}</ul>
+</section>`;
+}
 import { handleCalendar } from './calendar/handler.js';
 import { handleCalendarFile, handleCalendarWrite, handleDocs } from './calendar/google.js';
 
@@ -113,10 +149,24 @@ export default {
                 .on('meta[property="og:image:height"]', { element(e) { e.remove(); } })
                 .on('meta[property="og:url"]', { element(e) { e.setAttribute('content', request.url); } })
                 .on('link[rel="canonical"]', { element(e) { e.setAttribute('href', request.url); } })
-                .on('meta[name="description"]', { element(e) { e.setAttribute('content', summary); } });
+                .on('meta[name="description"]', { element(e) { e.setAttribute('content', summary); } })
+                .on('main#main-content', { element(e) { e.setInnerContent(articleSsrHtml(article), { html: true }); } });
 
               response = rewriter.transform(response);
             }
+          }
+        } catch {
+          // fallback silently
+        }
+      }
+
+      if (!articleId && (url.pathname === '/news/' || url.pathname === '/news')) {
+        try {
+          const articles = await fetchArticles();
+          if (articles.length) {
+            response = new HTMLRewriter()
+              .on('main#main-content', { element(e) { e.setInnerContent(newsListSsrHtml(articles), { html: true }); } })
+              .transform(response);
           }
         } catch {
           // fallback silently
