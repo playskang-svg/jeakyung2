@@ -13,7 +13,13 @@ const minusDay = (s) => { const d = new Date(`${s}T00:00:00`); d.setDate(d.getDa
 
 function EventForm({ initial, onClose, onSaved }) {
   const editing = Boolean(initial.id);
-  const [allDay, setAllDay] = useState(initial.allDay ?? true);
+  // 새 일정은 시각을 정하는 쪽이 기본이다. 하루 종일이면 '종일'을 켠다.
+  const [allDay, setAllDay] = useState(initial.allDay ?? false);
+  const [date, setDate] = useState(initial.date ?? '');
+  const [endDate, setEndDate] = useState(initial.endDate ?? initial.date ?? '');
+  // 날짜 옆에 (금) 처럼 요일을 보여 준다. 시작일을 끝일보다 뒤로 옮기면 끝일을 같이 옮긴다.
+  const dayName = (s) => (s ? `(${WEEKDAYS[new Date(`${s}T00:00:00`).getDay()]})` : '');
+  const changeStart = (value) => { setDate(value); if (value && (!endDate || endDate < value)) setEndDate(value); };
   const [keep, setKeep] = useState(() => new Set((initial.attachments ?? []).map((a) => a.fileId)));
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,12 +45,12 @@ function EventForm({ initial, onClose, onSaved }) {
           <label>제목<input name="title" required maxLength={200} defaultValue={initial.title ?? ''} autoFocus /></label>
           <label className="gw-cal-check"><input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> 종일</label>
           <div className="gw-cal-form-row">
-            <label>시작 날짜<input type="date" name="date" required defaultValue={initial.date} /></label>
-            {!allDay && <label>시작 시각<input type="time" name="startTime" required defaultValue={initial.startTime ?? '09:00'} /></label>}
+            <label>시작 날짜 <b className="gw-cal-dayname">{dayName(date)}</b><input type="date" name="date" required value={date} onChange={(e) => changeStart(e.target.value)} /></label>
+            <label>시작 시각<input type="time" name="startTime" required={!allDay} disabled={allDay} defaultValue={initial.startTime ?? '09:00'} step="300" /></label>
           </div>
           <div className="gw-cal-form-row">
-            <label>끝 날짜<input type="date" name="endDate" defaultValue={initial.endDate ?? initial.date} /></label>
-            {!allDay && <label>끝 시각<input type="time" name="endTime" required defaultValue={initial.endTime ?? '10:00'} /></label>}
+            <label>끝 날짜 <b className="gw-cal-dayname">{dayName(endDate)}</b><input type="date" name="endDate" min={date || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
+            <label>끝 시각<input type="time" name="endTime" required={!allDay} disabled={allDay} defaultValue={initial.endTime ?? '10:00'} step="300" /></label>
           </div>
           <label>장소<input name="location" maxLength={300} defaultValue={initial.location ?? ''} /></label>
           <label>내용<textarea name="description" rows={5} maxLength={8000} defaultValue={initial.description ?? ''} /></label>

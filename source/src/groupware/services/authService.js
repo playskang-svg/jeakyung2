@@ -48,11 +48,18 @@ export async function signOutCurrentSession() {
   if (error) throw error;
 }
 
+// 이메일 발송이 없다. 요청은 접수만 되고, 관리자가 재설정 링크를 발급해 전달한다.
 export async function requestPasswordReset(email) {
   const client = requireSupabase();
-  const redirectTo = new URL('/groupware/reset-password/update', window.location.origin).toString();
-  const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+  const { error } = await client.auth.resetPasswordForEmail(email);
   if (error) throw error;
+}
+
+// 관리자 전용: 대상 직원의 일회용 재설정 링크(24시간 유효)를 만든다.
+export async function issuePasswordReset(userId) {
+  const { data, error } = await requireSupabase().rpc('admin_issue_password_reset', { p_user_id: userId });
+  if (error) throw error;
+  return data;
 }
 
 export async function updatePassword(password) {
@@ -76,6 +83,8 @@ const SAFE_AUTH_MESSAGES = {
   email_address_invalid: '사용할 수 없는 이메일 주소입니다. 회사 이메일 주소를 다시 확인해 주세요.',
   weak_password: '비밀번호가 보안 기준에 맞지 않습니다. 영문 대·소문자, 숫자, 특수문자를 섞어 8자 이상으로 입력해 주세요.',
   email_not_confirmed: '이메일 인증이 아직 완료되지 않았습니다. 받은 편지함의 인증 메일을 확인해 주세요.',
+  user_already_exists: '이미 가입된 이메일입니다. 로그인하거나 관리자에게 문의해 주세요.',
+  otp_expired: '복구 링크가 만료되었거나 이미 사용되었습니다. 관리자에게 새 재설정 링크를 요청해 주세요.',
   signup_disabled: '현재 가입 신청을 받지 않고 있습니다. 관리자에게 문의해 주세요.',
 };
 

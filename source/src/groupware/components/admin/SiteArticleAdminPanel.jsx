@@ -43,6 +43,7 @@ const createEmptyArticle = () => ({
   published_at: localDateTime(),
   sort_order: 100,
   is_active: true,
+  is_pinned: false,
   archived: false,
 });
 
@@ -90,6 +91,8 @@ export default function SiteArticleAdminPanel() {
       const aArchived = Boolean(a.archived_at);
       const bArchived = Boolean(b.archived_at);
       if (aArchived !== bArchived) return aArchived ? 1 : -1;
+      // 메인 상단 고정 글은 공개 사이트처럼 목록 맨 앞에 둔다.
+      if (Boolean(a.is_pinned) !== Boolean(b.is_pinned)) return a.is_pinned ? -1 : 1;
 
       const timeA = new Date(a.published_at || a.created_at).getTime() || 0;
       const timeB = new Date(b.published_at || b.created_at).getTime() || 0;
@@ -361,6 +364,7 @@ export default function SiteArticleAdminPanel() {
 
       <div className="gw-check-grid">
         <label><input type="checkbox" checked={form.is_active} onChange={(event) => patch({ is_active: event.target.checked })} /><span>게시 활성 (끄면 공개 사이트에서 숨김)</span></label>
+        <label><input type="checkbox" checked={Boolean(form.is_pinned)} onChange={(event) => patch({ is_pinned: event.target.checked })} /><span>메인 상단 고정 (목록 맨 앞에 두고 썸네일에 핀 표시)</span></label>
         {form.id && <label><input type="checkbox" checked={form.archived} onChange={(event) => patch({ archived: event.target.checked })} /><span>보관</span></label>}
       </div>
 
@@ -469,7 +473,7 @@ export default function SiteArticleAdminPanel() {
                       <strong style={{ fontSize: '15px' }}>{article.title}</strong>
                     </div>
                     <span style={{ fontSize: '12px', color: 'var(--gw-muted)' }}>
-                      {deliveryState(article)}
+                      {deliveryState(article)}{article.is_pinned ? ' · 고정' : ''}
                       {article.category ? ` · ${article.category}` : ''}
                       {` · ${new Date(article.published_at || article.created_at).toLocaleDateString('ko-KR')}`}
                       {article.thumbnail_url ? ' · 썸네일 있음' : ' · 썸네일 없음'}

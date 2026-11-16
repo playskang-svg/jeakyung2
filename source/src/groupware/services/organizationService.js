@@ -2,21 +2,14 @@ import { requireSupabase } from '../lib/supabase.js';
 
 export async function getOrganizationDirectory() {
   const client = requireSupabase();
-  const [departmentsResult, positionsResult, jobTitlesResult, rolesResult] = await Promise.all([
-    client.from('departments').select('id,code,name,parent_id,sort_order,is_active,archived_at').order('sort_order').order('name'),
-    client.from('positions').select('id,code,name,sort_order,is_active').order('sort_order').order('name'),
-    client.from('job_titles').select('id,code,name,sort_order,is_active').order('sort_order').order('name'),
-    client.from('roles').select('code,name,sort_order').order('sort_order'),
-  ]);
-
-  const error = departmentsResult.error || positionsResult.error || jobTitlesResult.error || rolesResult.error;
+  const { data, error } = await client.rpc('get_organization_directory');
   if (error) throw error;
 
   return {
-    departments: departmentsResult.data ?? [],
-    positions: positionsResult.data ?? [],
-    jobTitles: jobTitlesResult.data ?? [],
-    roles: rolesResult.data ?? [],
+    departments: data?.departments ?? [],
+    positions: data?.positions ?? [],
+    jobTitles: data?.job_titles ?? [],
+    roles: data?.roles ?? [],
   };
 }
 

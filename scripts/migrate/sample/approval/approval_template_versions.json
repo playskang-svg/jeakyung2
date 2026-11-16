@@ -1,0 +1,30 @@
+[
+  {
+    "id": "11111111-0000-4000-8000-000000000003",
+    "template_id": "11111111-0000-4000-8000-000000000002",
+    "version_number": 1,
+    "form_schema": {
+      "fields": [
+        {
+          "field_key": "purpose",
+          "label": "목적",
+          "type": "textarea",
+          "required": true
+        }
+      ]
+    },
+    "line_schema": [
+      {
+        "step_order": 1,
+        "step_kind": "approval",
+        "line_mode": "sequential",
+        "target_type": "management"
+      }
+    ],
+    "settings_snapshot": {},
+    "status": "published",
+    "published_by": "00000000-0000-4000-8000-0000000000a1",
+    "published_at": "2026-08-10T01:02:03.456+00:00",
+    "created_at": "2026-08-10T01:02:03.456+00:00"
+  }
+]

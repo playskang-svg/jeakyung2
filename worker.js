@@ -1,7 +1,9 @@
 // Paths that must never be indexed by search engines (internal/private or noindex-marked areas).
 // Mirrors the noindex rules the old vercel.json headers config applied.
 import { handleChat, handleChatStatus } from './chat/handler.js';
+import { handleInquiry, handleInquiryStatus, purgeOldInquiries } from './inquiry/handler.js';
 import { generateSitemap, generateRss, fetchArticles } from './feed.js';
+import { getPublicArticle } from './api/lib/publicSite.js';
 
 // 검색엔진·광고 검토 크롤러는 스크립트를 돌리지 않아도 본문을 볼 수 있어야 한다.
 // 뉴스 화면의 <main> 안에 서버에서 본문을 미리 채워 두고, 브라우저에서는 React(createRoot)가 그대로 덮어쓴다.
@@ -38,8 +40,17 @@ function newsListSsrHtml(articles) {
 <ul>${items}</ul>
 </section>`;
 }
+import { handleApi } from './api/index.js';
+import { runBoardAttachmentCleanup } from './api/lib/boardFiles.js';
+import { purgeOldChat } from './api/lib/chatFiles.js';
+import { archiveChatFiles } from './api/lib/chatArchive.js';
+import { archiveMailFiles, purgeOldMail } from './api/lib/mailFiles.js';
+export { PresenceHub } from './api/do/presence-hub.js';
 import { handleCalendar } from './calendar/handler.js';
 import { handleCalendarFile, handleCalendarWrite, handleDocs } from './calendar/google.js';
+
+// 검색·공유 태그에 쓰는 정식 주소. feed.js 의 BASE_URL 과 같은 값이다.
+const CANONICAL_ORIGIN = 'https://jeakyung.com';
 
 const NOINDEX_PREFIXES = ['/groupware', '/hl-safety-eval', '/legacy', '/notice'];
 
@@ -70,8 +81,24 @@ function applyCommonHeaders(response, pathname) {
 }
 
 export default {
-  async fetch(request, env) {
+  // 매일 04:10(KST) 게시판 첨부 정리. wrangler.jsonc triggers.crons 와 짝이다.
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runBoardAttachmentCleanup(env, { calledBy: 'schedule' }));
+    ctx.waitUntil(purgeOldInquiries(env)); // 문의 접수 보유 기간(6개월) 정리
+    // 직원 채팅: 첨부는 10일 뒤 구글 드라이브로 옮기고(서버에서 삭제), 그다음 30일이 지난 대화를 지운다. 순서가 중요해 한 줄로 잇는다.
+    ctx.waitUntil((async () => {
+      await archiveChatFiles(env).catch((e) => console.error('chat archive', e?.message || e));
+      await purgeOldChat(env).catch((e) => console.error('chat purge', e?.message || e));
+      // 재경사서함 첨부도 같은 방식(10일 뒤 드라이브)으로 옮기고, 보관 기간·모두 지운 쪽지를 정리한다.
+      await archiveMailFiles(env).catch((e) => console.error('mail archive', e?.message || e));
+      await purgeOldMail(env).catch((e) => console.error('mail purge', e?.message || e));
+    })());
+  },
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/gw/')) return handleApi(request, env, ctx);
+    if (url.pathname === '/api/inquiry/status') return handleInquiryStatus(request, env);
+    if (url.pathname === '/api/inquiry') return handleInquiry(request, env);
     if (url.pathname === '/api/chat/status') return handleChatStatus(request, env);
     if (url.pathname === '/api/chat') return handleChat(request, env);
     if (url.pathname === '/api/calendar') return handleCalendar(request, env);
@@ -79,7 +106,7 @@ export default {
     if (url.pathname.startsWith('/api/calendar/events')) return handleCalendarWrite(request, env, url);
     if (url.pathname === '/api/docs') return handleDocs(request, env);
     if (url.pathname === '/sitemap.xml') {
-      const xml = await generateSitemap();
+      const xml = await generateSitemap(env);
       return new Response(xml, {
         status: 200,
         headers: {
@@ -90,7 +117,7 @@ export default {
       });
     }
     if (url.pathname === '/rss.xml' || url.pathname === '/feed.xml' || url.pathname === '/rss') {
-      const xml = await generateRss();
+      const xml = await generateRss(env);
       return new Response(xml, {
         status: 200,
         headers: {
@@ -122,22 +149,14 @@ export default {
       const articleId = url.searchParams.get('article');
       if (articleId && (url.pathname.startsWith('/news') || url.pathname.startsWith('/services'))) {
         try {
-          const rpcRes = await fetch('https://vzswlvumcdxnryrfwkkl.supabase.co/rest/v1/rpc/get_public_site_article', {
-            method: 'POST',
-            headers: {
-              'apikey': 'sb_publishable_Jl43SzCeIQ90W-yYKgCQNA_2bS1K7Sd',
-              'Authorization': 'Bearer sb_publishable_Jl43SzCeIQ90W-yYKgCQNA_2bS1K7Sd',
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ p_id: articleId }),
-          });
-          if (rpcRes.ok) {
-            const data = await rpcRes.json();
-            const article = Array.isArray(data) ? data[0] : data;
+          const article = await getPublicArticle(env, articleId);
             if (article && article.title) {
               const pageTitle = `${article.title} | 재경로지스｜물류`;
               const summary = (article.summary || article.title || '').replace(/\s+/g, ' ').trim();
-              const thumb = article.thumbnail_url || 'https://jeakyung.com/og-image.png';
+              // 검색·공유용 주소는 요청 호스트(b.jeakyung.com 등)가 아니라 정식 도메인으로 고정한다. 그래야 테스트 도메인이
+              // 따로 색인되지 않고, 도메인을 옮겨도 canonical·og 값이 그대로다.
+              const canonicalUrl = new URL(url.pathname + url.search, CANONICAL_ORIGIN).href;
+              const thumb = new URL(article.thumbnail_url || '/og-image.png', CANONICAL_ORIGIN).href; // 상대 경로(R2 공개 이미지)도 절대 주소로
 
               const rewriter = new HTMLRewriter()
                 .on('title', { element(e) { e.setInnerContent(pageTitle); } })
@@ -147,14 +166,13 @@ export default {
                 .on('meta[property="og:image:alt"]', { element(e) { e.setAttribute('content', article.title); } })
                 .on('meta[property="og:image:width"]', { element(e) { e.remove(); } })
                 .on('meta[property="og:image:height"]', { element(e) { e.remove(); } })
-                .on('meta[property="og:url"]', { element(e) { e.setAttribute('content', request.url); } })
-                .on('link[rel="canonical"]', { element(e) { e.setAttribute('href', request.url); } })
+                .on('meta[property="og:url"]', { element(e) { e.setAttribute('content', canonicalUrl); } })
+                .on('link[rel="canonical"]', { element(e) { e.setAttribute('href', canonicalUrl); } })
                 .on('meta[name="description"]', { element(e) { e.setAttribute('content', summary); } })
                 .on('main#main-content', { element(e) { e.setInnerContent(articleSsrHtml(article), { html: true }); } });
 
               response = rewriter.transform(response);
             }
-          }
         } catch {
           // fallback silently
         }
@@ -162,7 +180,7 @@ export default {
 
       if (!articleId && (url.pathname === '/news/' || url.pathname === '/news')) {
         try {
-          const articles = await fetchArticles();
+          const articles = await fetchArticles(env);
           if (articles.length) {
             response = new HTMLRewriter()
               .on('main#main-content', { element(e) { e.setInnerContent(newsListSsrHtml(articles), { html: true }); } })

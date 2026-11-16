@@ -1,7 +1,7 @@
-import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthContext.jsx';
+import { LazyBoundary, lazyRoute } from './lib/lazyRoute.jsx';
 import AppShell from './layouts/AppShell.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
@@ -28,30 +28,40 @@ import ProtectedRoute from './routes/ProtectedRoute.jsx';
 
 // 초기 대시보드 진입과 무관한 대형 라우트는 지연 로딩해 초기 번들 크기를 줄인다.
 // (vercel-react-best-practices: 2.4 Dynamic Imports for Heavy Components)
-const PostWritePage = lazy(() => import('./pages/internal/PostWritePage.jsx'));
-const PopupAdminPage = lazy(() => import('./pages/internal/PopupAdminPage.jsx'));
-const ApprovalRoutes = lazy(() => import('./pages/internal/ApprovalRoutes.jsx'));
-const AdminPage = lazy(() => import('./pages/internal/AdminPage.jsx'));
-const BoardAdminPage = lazy(() => import('./pages/internal/BoardAdminPage.jsx'));
+const PostWritePage = lazyRoute(() => import('./pages/internal/PostWritePage.jsx'));
+const PopupAdminPage = lazyRoute(() => import('./pages/internal/PopupAdminPage.jsx'));
+const ApprovalRoutes = lazyRoute(() => import('./pages/internal/ApprovalRoutes.jsx'));
+const AdminPage = lazyRoute(() => import('./pages/internal/AdminPage.jsx'));
+const BoardAdminPage = lazyRoute(() => import('./pages/internal/BoardAdminPage.jsx'));
+const TalkPage = lazyRoute(() => import('./pages/internal/TalkPage.jsx'));
+const MailboxPage = lazyRoute(() => import('./pages/internal/MailboxPage.jsx'));
+
+function TalkRoute() {
+  return <LazyBoundary message="재경톡을 불러오고 있습니다."><TalkPage /></LazyBoundary>;
+}
+
+function MailboxRoute() {
+  return <LazyBoundary message="재경사서함을 불러오고 있습니다."><MailboxPage /></LazyBoundary>;
+}
 
 function EditorRoute() {
-  return <Suspense fallback={<p className="gw-empty-state" role="status">게시글 편집기를 불러오고 있습니다.</p>}><PostWritePage /></Suspense>;
+  return <LazyBoundary message="게시글 편집기를 불러오고 있습니다."><PostWritePage /></LazyBoundary>;
 }
 
 function PopupAdminRoute() {
-  return <Suspense fallback={<p className="gw-empty-state" role="status">팝업 문서 관리 화면을 불러오고 있습니다.</p>}><PopupAdminPage /></Suspense>;
+  return <LazyBoundary message="팝업 문서 관리 화면을 불러오고 있습니다."><PopupAdminPage /></LazyBoundary>;
 }
 
 function ApprovalRoute() {
-  return <Suspense fallback={<p className="gw-empty-state" role="status">전자결재 화면을 불러오고 있습니다.</p>}><ApprovalRoutes /></Suspense>;
+  return <LazyBoundary message="전자결재 화면을 불러오고 있습니다."><ApprovalRoutes /></LazyBoundary>;
 }
 
 function AdminRoutePage() {
-  return <Suspense fallback={<p className="gw-empty-state" role="status">관리자 화면을 불러오고 있습니다.</p>}><AdminPage /></Suspense>;
+  return <LazyBoundary message="관리자 화면을 불러오고 있습니다."><AdminPage /></LazyBoundary>;
 }
 
 function BoardAdminRoutePage() {
-  return <Suspense fallback={<p className="gw-empty-state" role="status">게시판 관리 화면을 불러오고 있습니다.</p>}><BoardAdminPage /></Suspense>;
+  return <LazyBoundary message="게시판 관리 화면을 불러오고 있습니다."><BoardAdminPage /></LazyBoundary>;
 }
 
 export default function App() {
@@ -87,6 +97,10 @@ export default function App() {
               <Route path="approval/*" element={<ApprovalRoute />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="files" element={<FilesPage />} />
+              <Route path="talk" element={<TalkRoute />} />
+              <Route path="talk/:roomId" element={<TalkRoute />} />
+              <Route path="mailbox" element={<MailboxRoute />} />
+              <Route path="mailbox/:messageId" element={<MailboxRoute />} />
               <Route path="view/link/:linkId" element={<QuickLinkViewPage />} />
               <Route path="view/:viewKey" element={<ExternalViewPage />} />
               <Route path="search" element={<SearchPage />} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { createGoogleDoc, describeGoogleError, getDocCreateLogs } from '../services/googleService.js';
+import { onPopupLinkClick } from '../utils/popupWindow.js';
 
 // 대시보드의 문서 만들기. 동그란 + 단추를 누르면 종류를 고르고, 회사 구글
 // 드라이브에 새 구글 문서가 만들어져 새 탭으로 열린다. 누가 무엇을 만들었는지는
@@ -91,7 +92,7 @@ export default function DocCreateButton() {
           <span className="gw-field-hint">구글 문서·스프레드시트·프레젠테이션을 새로 만들어 회사 구글 드라이브에 저장하고, 새 탭에서 바로 편집합니다.</span>
         </div>
         <button type="button" className="gw-doc-create-log" onClick={() => setLogOpen(true)}>로그보기</button>
-        <a className="gw-secondary-button gw-doc-create-folder" href={DOCS_FOLDER_URL} target="_blank" rel="noopener noreferrer" aria-label="작성문서보기, 구글 드라이브 폴더 새 창">작성문서보기 <span aria-hidden="true">↗</span></a>
+        <a className="gw-secondary-button gw-doc-create-folder" href={DOCS_FOLDER_URL} target="_blank" rel="noopener noreferrer" onClick={onPopupLinkClick} aria-label="공유폴더, 구글 드라이브 폴더 팝업 창">공유폴더 <span aria-hidden="true">↗</span></a>
       </div>
       {open && (
         <div className="gw-doc-create-menu" role="menu">

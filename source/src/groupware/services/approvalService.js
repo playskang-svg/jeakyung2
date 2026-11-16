@@ -1,4 +1,5 @@
 import { requireSupabase } from '../lib/supabase.js';
+import { apiJson } from '../lib/api.js';
 
 export const APPROVAL_STATE_CHANGED_EVENT = 'groupware:approval-state-changed';
 const announceApprovalChange = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(APPROVAL_STATE_CHANGED_EVENT)); };
@@ -66,31 +67,15 @@ export const approvalService = {
     return result;
   },
 
+  // 서명/도장 이미지: preview_url 은 서버가 서명한 1시간짜리 주소(R2).
   async getCredentials() {
-    const client = requireSupabase();
-    const { data, error } = await client.from('approval_credentials').select('*').is('archived_at', null).order('is_default', { ascending: false }).order('created_at', { ascending: false });
-    if (error) throw error;
-    return Promise.all((data || []).map(async (item) => {
-      const { data: signed } = await client.storage.from('groupware-approval-credentials').createSignedUrl(item.storage_path, 3600);
-      return { ...item, preview_url: signed?.signedUrl ?? '' };
-    }));
+    return apiJson('/approval/credentials');
   },
 
   async uploadCredential(file, { type, label, isDefault = false }) {
-    const client = requireSupabase();
-    const { data: { user }, error: userError } = await client.auth.getUser();
-    if (userError || !user) throw userError ?? new Error('로그인이 필요합니다.');
-    const extension = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[file.type];
-    if (!extension || file.size < 1 || file.size > 2097152) throw new Error('PNG·JPG·WEBP 이미지만 2MB 이하로 등록할 수 있습니다.');
-    const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await client.storage.from('groupware-approval-credentials').upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) throw uploadError;
-    try {
-      return await rpc('register_approval_credential', { p_type: type, p_label: label, p_storage_path: path, p_mime_type: file.type, p_file_size: file.size, p_is_default: isDefault });
-    } catch (error) {
-      await client.storage.from('groupware-approval-credentials').remove([path]);
-      throw error;
-    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file?.type) || file.size < 1 || file.size > 2097152) throw new Error('PNG·JPG·WEBP 이미지만 2MB 이하로 등록할 수 있습니다.');
+    const query = new URLSearchParams({ type, label, is_default: isDefault ? '1' : '0' });
+    return apiJson(`/approval/credentials?${query}`, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
   },
 
   async archiveCredential(id) {
@@ -129,31 +114,16 @@ export const approvalService = {
     await rpc('delete_approval_comment', { p_comment_id: commentId });
   },
 
+  // 본문 바이트를 그대로 PUT 한다(서버가 R2 로 스트리밍). 제한: 파일 20MB, 문서당 10개·합계 100MB.
   async uploadAttachment(documentId, file) {
-    const client = requireSupabase();
-    const { data: { user }, error: userError } = await client.auth.getUser();
-    if (userError || !user) throw userError ?? new Error('로그인이 필요합니다.');
     if (!file || file.size < 1 || file.size > 20971520) throw new Error('파일 용량은 20MB 이하만 첨부할 수 있습니다.');
-    // Supabase Storage only allows ASCII in storage paths.
-    // Clean base and extension so Korean files (e.g. 자격증모아.png) map to clean ASCII names like attachment.png
-    const dotIndex = file.name.lastIndexOf('.');
-    const rawExt = dotIndex !== -1 ? file.name.slice(dotIndex).toLowerCase().replace(/[^a-z0-9.]/g, '') : '';
-    const ext = (rawExt && rawExt.startsWith('.')) ? rawExt : (rawExt ? `.${rawExt}` : '');
-    const rawBase = dotIndex !== -1 ? file.name.slice(0, dotIndex) : file.name;
-    const cleanBase = rawBase.replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
-    const base = cleanBase || 'attachment';
-    const safeName = `${base}${ext}`;
-    const path = `${documentId}/${user.id}/${crypto.randomUUID()}-${safeName}`;
-    const contentType = file.type || 'application/octet-stream';
-    const { error: uploadError } = await client.storage.from('groupware-approval-attachments').upload(path, file, { contentType, upsert: false });
-    if (uploadError) throw uploadError;
-    try { return await rpc('register_approval_attachment', { p_document_id: documentId, p_storage_path: path, p_original_name: file.name, p_mime_type: contentType, p_file_size: file.size }); }
-    catch (error) { await client.storage.from('groupware-approval-attachments').remove([path]); throw error; }
+    return apiJson(`/approval/documents/${encodeURIComponent(documentId)}/attachments?name=${encodeURIComponent(file.name)}`, {
+      method: 'PUT', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    });
   },
 
   async deleteAttachment(attachmentId) {
-    const path = await rpc('delete_approval_attachment', { p_attachment_id: attachmentId });
-    if (path) await requireSupabase().storage.from('groupware-approval-attachments').remove([path]);
+    await rpc('delete_approval_attachment', { p_attachment_id: attachmentId });
   },
 
   async adminCancelDocument(documentId, reason) {
@@ -207,34 +177,15 @@ export const approvalService = {
     }));
   },
 
+  // 문서 상세(열람 권한은 서버가 확인). 첨부·서명 이미지는 서명된 URL, availableActions 도 같은 응답에 들어 있다.
   async getDocument(documentId) {
-    const client = requireSupabase();
-    const [{ data, error }, availableActions] = await Promise.all([
-      client.from('approval_documents').select(`
-        *,
-        template:template_id (*),
-        template_version:template_version_id (*),
-        revision:current_revision_id (*),
-        lines:approval_lines (*, assignees:approval_line_assignees (*)),
-        actions:approval_actions (*),
-        attachments:approval_attachments (*),
-        comments:approval_comments (*),
-        references:approval_references (*)
-      `).eq('id', documentId).single(),
-      this.getAvailableActions(documentId),
-    ]);
-    if (error) throw error;
-    const actions = await Promise.all((data.actions || []).map(async (action) => {
-      const path = action.credential_snapshot?.storage_path;
-      if (!path) return action;
-      const { data: signed } = await client.storage.from('groupware-approval-credentials').createSignedUrl(path, 3600);
-      return { ...action, credential_snapshot: { ...action.credential_snapshot, preview_url: signed?.signedUrl ?? '' } };
-    }));
-    const attachments = await Promise.all((data.attachments || []).filter((item) => !item.deleted_at).map(async (item) => {
-      const { data: signed } = await client.storage.from('groupware-approval-attachments').createSignedUrl(item.storage_path, 3600);
-      return { ...item, download_url: signed?.signedUrl ?? '' };
-    }));
-    return { ...data, template_version: normalizeVersion(data.template_version), actions, attachments, availableActions };
+    const data = await apiJson(`/approval/documents/${encodeURIComponent(documentId)}`);
+    return { ...data, template_version: normalizeVersion(data.template_version) };
+  },
+
+  // type: drafts | outbox | completed | (그 외 = 열람 가능한 전체)
+  async listDocuments(type = '') {
+    return apiJson(`/approval/documents?type=${encodeURIComponent(type)}`);
   },
 
   async getAdminCatalog() {

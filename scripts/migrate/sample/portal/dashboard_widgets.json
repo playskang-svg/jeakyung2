@@ -1,0 +1,58 @@
+[
+  {
+    "id": "a0000000-0000-4000-8000-000000000001",
+    "widget_type": "notices",
+    "title": "공지사항",
+    "description": "최근 전사 공지를 확인합니다.",
+    "route": "/boards/company-notice",
+    "configuration": {},
+    "size": "large",
+    "sort_order": 10,
+    "is_required": true,
+    "allow_user_hide": false,
+    "allow_user_reorder": true,
+    "is_active": true,
+    "archived_at": null,
+    "created_by": "11111111-1111-4111-8111-111111111111",
+    "created_at": "2026-07-31T01:00:00.123456+00:00",
+    "updated_at": "2026-07-31T01:00:00+00:00"
+  },
+  {
+    "id": "a0000000-0000-4000-8000-000000000002",
+    "widget_type": "recent_posts",
+    "title": "최근 게시글",
+    "description": null,
+    "route": "/boards",
+    "configuration": {
+      "limit": 5
+    },
+    "size": "medium",
+    "sort_order": 20,
+    "is_required": false,
+    "allow_user_hide": true,
+    "allow_user_reorder": true,
+    "is_active": true,
+    "archived_at": null,
+    "created_by": "11111111-1111-4111-8111-111111111111",
+    "created_at": "2026-07-31T01:00:01+00:00",
+    "updated_at": "2026-07-31T01:00:01+00:00"
+  },
+  {
+    "id": "a0000000-0000-4000-8000-000000000003",
+    "widget_type": "mail_link",
+    "title": "관리자 전용 메일",
+    "description": "관리자만 보입니다.",
+    "route": "https://mail.example.com",
+    "configuration": {},
+    "size": "small",
+    "sort_order": 30,
+    "is_required": false,
+    "allow_user_hide": true,
+    "allow_user_reorder": false,
+    "is_active": true,
+    "archived_at": null,
+    "created_by": "11111111-1111-4111-8111-111111111111",
+    "created_at": "2026-07-31T01:00:02+00:00",
+    "updated_at": "2026-07-31T01:00:02+00:00"
+  }
+]

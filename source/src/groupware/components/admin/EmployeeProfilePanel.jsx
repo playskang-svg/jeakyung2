@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext.jsx';
+import { issuePasswordReset } from '../../services/authService.js';
 import { getEmployeeProfileCatalog, updateEmployeeProfile, uploadProfilePhoto } from '../../services/profileService.js';
 import { prepareProfilePhoto } from '../../utils/profilePhoto.js';
 import ProfileAvatar from '../profile/ProfileAvatar.jsx';
@@ -23,6 +24,7 @@ export default function EmployeeProfilePanel({ directory }) {
   const [form, setForm] = useState(null);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
+  const [resetLink, setResetLink] = useState(null);
 
   const load = async (nextFilters = filters) => {
     setLoading(true); setStatus('');
@@ -58,6 +60,12 @@ export default function EmployeeProfilePanel({ directory }) {
     }
   };
 
+  const issueReset = async () => {
+    if (!window.confirm('이 직원의 비밀번호 재설정 링크를 발급합니다. 링크를 가진 사람은 새 비밀번호를 설정할 수 있으니 본인에게만 전달해 주세요. 계속하시겠습니까?')) return;
+    try { const result = await issuePasswordReset(form.id); setResetLink({ id: form.id, url: result.url }); setStatus('재설정 링크를 발급했습니다. 24시간 동안 한 번만 사용할 수 있습니다.'); }
+    catch { setStatus('재설정 링크를 발급하지 못했습니다. 관리자 계열 계정은 시스템 관리자만 발급할 수 있습니다.'); }
+  };
+
   const upload = async (event) => {
     const selectedFile = event.target.files?.[0]; if (!selectedFile || !form) return;
     setStatus('프로필 사진을 처리하고 있습니다.');
@@ -75,6 +83,7 @@ export default function EmployeeProfilePanel({ directory }) {
         <label className="gw-field"><span>부서</span><select required value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>{directory.departments.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="gw-field"><span>직급 (선택)</span><select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}><option value="">직급 없음</option>{directory.positions.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="gw-field"><span>직책</span><select required value={form.jobTitleId} onChange={(e) => setForm({ ...form, jobTitleId: e.target.value })}>{directory.jobTitles.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="gw-field"><span>재직 상태</span><select value={form.employmentStatus} onChange={(e) => setForm({ ...form, employmentStatus: e.target.value })}><option value="active">재직</option><option value="leave">휴직</option><option value="resigned">퇴사</option></select></label>
         <label className="gw-field"><span>휴대전화</span><input value={form.mobilePhone} onChange={(e) => setForm({ ...form, mobilePhone: e.target.value })} /></label><label className="gw-field"><span>사무실 전화</span><input value={form.officePhone} onChange={(e) => setForm({ ...form, officePhone: e.target.value })} /></label><label className="gw-field"><span>내선번호</span><input value={form.extensionNumber} onChange={(e) => setForm({ ...form, extensionNumber: e.target.value })} /></label><label className="gw-field"><span>근무지</span><input value={form.workLocation} onChange={(e) => setForm({ ...form, workLocation: e.target.value })} /></label>
       </div><fieldset className="gw-builder-fieldset"><legend>보유 역할</legend><div className="gw-role-checkboxes">{directory.roles.map((role) => <label key={role.code}><input type="checkbox" checked={form.roles.includes(role.code)} disabled={role.code === 'employee' || (['super_admin', 'admin'].includes(role.code) && auth.activeRole !== 'super_admin')} onChange={(e) => toggleRole(role.code, e.target.checked)} /> {role.name}</label>)}</div><p>모든 승인 직원은 최소 employee 역할을 유지하며, 관리자 계열 역할은 시스템 관리자만 변경합니다. 권한은 보유 역할 중 가장 높은 역할이 자동으로 적용되고 사용자가 전환하지 않습니다.</p></fieldset><button className="gw-primary-button" type="submit">직원 프로필 저장</button>
+      <button className="gw-secondary-button" type="button" onClick={issueReset}>비밀번호 재설정 링크 발급</button>{resetLink?.id === form.id && <p className="gw-form-status" role="status"><input readOnly value={resetLink.url} onFocus={(e) => e.target.select()} style={{ width: '100%' }} aria-label="재설정 링크" /></p>}
       <section className="gw-profile-history" aria-labelledby="profile-history-title"><h4 id="profile-history-title">최근 변경 이력</h4>{history.length ? <ul>{history.map((item) => <li key={item.id}><strong>{item.action}</strong><time>{new Date(item.created_at).toLocaleString('ko-KR')}</time><span>{Array.isArray(item.metadata?.changed_fields) ? item.metadata.changed_fields.join(', ') : Array.isArray(item.metadata?.roles) ? item.metadata.roles.join(', ') : '보안 이벤트'}</span></li>)}</ul> : <p>표시할 변경 이력이 없습니다.</p>}</section></form>}
     </div>{status && <p className="gw-form-status" role="status">{status}</p>}</section>;
 }

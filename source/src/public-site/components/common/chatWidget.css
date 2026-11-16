@@ -358,3 +358,78 @@
     margin-top: 6px;
   }
 }
+
+/* 지금문의하기: 카카오톡 ID 안내 */
+a.chat-launcher { text-decoration: none; }
+.chat-contact {
+  width: min(260px, calc(100vw - 40px));
+  margin: 0 0 12px auto;
+  border: 1px solid #dfe4f5;
+  border-radius: 14px;
+  padding: 16px;
+  background: #ffffff;
+  color: #11172b;
+  box-shadow: 0 12px 32px rgba(21, 43, 128, 0.18);
+}
+.chat-contact p { margin: 0; }
+.chat-contact-label { color: #687087; font-size: 12.5px; font-weight: 700; }
+.chat-contact-id { margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: 0.02em; user-select: all; }
+.chat-contact-hint { margin-top: 6px; color: #4a5470; font-size: 13px; line-height: 1.5; }
+.chat-contact-copy {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #152b80;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chat-contact-copy:hover { background: #1c3aa8; }
+
+/* 지금문의하기: 문의 팝업 */
+.inquiry-layer { position: fixed; inset: 0; z-index: 10020; display: grid; place-items: center; padding: 20px; background: rgba(5, 10, 43, 0.55); }
+.inquiry-dialog { width: min(460px, 100%); max-height: 100%; overflow-y: auto; border-radius: 18px; padding: 22px 22px 20px; background: #fff; color: #10121a; box-shadow: 0 30px 80px rgba(5, 10, 43, 0.35); }
+.inquiry-dialog header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.inquiry-dialog h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+.inquiry-dialog header button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: #eef1f7; color: #33405d; font-size: 22px; line-height: 1; cursor: pointer; }
+.inquiry-dialog form { display: grid; gap: 14px; }
+.inquiry-dialog label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.inquiry-dialog input:not([type="checkbox"]), .inquiry-dialog textarea { width: 100%; border: 1px solid #dfe3eb; border-radius: 10px; padding: 11px 13px; background: #fff; font: inherit; font-size: 16px; font-weight: 400; }
+.inquiry-dialog textarea { resize: vertical; min-height: 110px; }
+.inquiry-dialog input:focus-visible, .inquiry-dialog textarea:focus-visible { border-color: #1a46ff; outline: none; box-shadow: 0 0 0 3px rgba(26, 70, 255, 0.16); }
+.inquiry-dialog label > small { justify-self: end; color: #6a707c; font-size: 12px; font-weight: 400; }
+.inquiry-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.inquiry-consent { grid-template-columns: 20px 1fr; align-items: start; gap: 10px; border-radius: 12px; padding: 12px; background: #f5f7fb; cursor: pointer; }
+.inquiry-consent input { width: 18px; height: 18px; margin-top: 2px; }
+.inquiry-consent strong { display: block; font-size: 14px; }
+.inquiry-consent small { display: block; margin-top: 4px; color: #4a5470; font-size: 12.5px; font-weight: 400; line-height: 1.55; }
+.inquiry-consent a { color: #1a46ff; text-decoration: underline; }
+.inquiry-error { margin: 0; border-radius: 10px; padding: 10px 12px; background: #fff4f3; color: #b3261e; font-size: 14px; }
+.inquiry-submit { min-height: 50px; border: 0; border-radius: 12px; background: #152b80; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.inquiry-submit:hover:not(:disabled) { background: #1c3aa8; }
+.inquiry-submit:disabled { opacity: 0.6; cursor: wait; }
+.inquiry-done { display: grid; gap: 10px; padding: 14px 0 4px; text-align: center; }
+.inquiry-done strong { font-size: 18px; }
+.inquiry-done p { margin: 0 0 8px; color: #4a5470; font-size: 15px; line-height: 1.6; }
+@media (max-width: 520px) {
+  .inquiry-layer { padding: 0; align-items: end; }
+  .inquiry-dialog { width: 100%; max-height: 92%; border-radius: 18px 18px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+
+/* 글자 없는 둥근 아이콘 단추 */
+.chat-launcher.chat-launcher--icon { justify-content: center; width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 50%; }
+.chat-launcher.chat-launcher--icon svg { width: 26px; height: 26px; }
+.inquiry-number { color: #10121a !important; font-size: 26px !important; font-weight: 800; letter-spacing: 0.02em; user-select: all; }
+.inquiry-copy { min-height: 42px; border: 1px solid #dfe3eb; border-radius: 10px; background: #fff; color: #152b80; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* "여기 눌러도 된다"는 신호로 은은한 링이 퍼진다(수리위키와 같은 방식). 움직임 줄이기 설정이면 끈다. */
+.chat-launcher--icon { animation: chat-ring 2.8s ease-out infinite; }
+@keyframes chat-ring {
+  0% { box-shadow: 0 8px 24px rgba(21, 43, 128, 0.32), 0 0 0 0 rgba(26, 70, 255, 0.42); }
+  70%, 100% { box-shadow: 0 8px 24px rgba(21, 43, 128, 0.32), 0 0 0 16px rgba(26, 70, 255, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .chat-launcher--icon { animation: none; } }

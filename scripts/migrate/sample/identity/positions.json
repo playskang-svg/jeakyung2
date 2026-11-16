@@ -1,0 +1,20 @@
+[
+  {
+    "id": "bbbbbbbb-0000-4000-8000-000000000001",
+    "code": "manager",
+    "name": "과장",
+    "sort_order": 1,
+    "is_active": true,
+    "created_at": "2026-07-30 01:02:03.123456+00",
+    "updated_at": "2026-07-30 01:02:03.123456+00"
+  },
+  {
+    "id": "bbbbbbbb-0000-4000-8000-0000000000ff",
+    "code": "unconfirmed",
+    "name": "[미정] 직급",
+    "sort_order": 999,
+    "is_active": true,
+    "created_at": "2026-07-30 01:02:03.123456+00",
+    "updated_at": "2026-07-30 01:02:03.123456+00"
+  }
+]

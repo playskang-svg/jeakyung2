@@ -1,7 +1,5 @@
 import { requireSupabase } from '../lib/supabase.js';
 
-const BUCKET = 'groupware-board-attachments';
-const SAFE_FILE = /[^a-zA-Z0-9._-]+/g;
 const BLOCKED_EXTENSIONS = /\.(exe|dll|bat|cmd|com|scr|msi|js|jar|sh|ps1)$/i;
 
 export const BOARD_CATALOG_CHANGED_EVENT = 'groupware:boards-changed';
@@ -101,35 +99,23 @@ function describeUploadError(error) {
   return error;
 }
 
-export async function uploadBoardAttachment({ boardId, postId, file, userId, maxSizeMb = 20 }) {
+// 서버(board-attachment-upload)가 권한·용량·형식을 확인하고 R2 에 저장한 뒤 첨부 행까지 만든다.
+// 사용자는 세션으로 정해지므로 호출부가 넘기던 userId 는 쓰지 않는다.
+export async function uploadBoardAttachment({ boardId, postId, file, maxSizeMb = 20 }) {
   const safeLimitMb = Math.min(Math.max(Number(maxSizeMb) || 20, 1), 20);
   if (file.size > safeLimitMb * 1024 * 1024) throw new Error(`첨부파일은 ${safeLimitMb}MB 이하여야 합니다.`);
   if (BLOCKED_EXTENSIONS.test(file.name)) throw new Error('보안상 허용되지 않는 파일 형식입니다.');
-  const safeName = file.name.normalize('NFKC').replace(SAFE_FILE, '-').replace(/^-+|-+$/g, '') || 'attachment';
-  const storagePath = `${boardId}/${userId}/general/${postId}/${crypto.randomUUID()}-${safeName}`;
-  const client = requireSupabase();
-  const { error: uploadError } = await client.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-  if (uploadError) throw describeUploadError(uploadError);
-  try {
-    const attachmentId = await rpc('register_board_attachment', {
-      p_board_id: boardId,
-      p_post_id: postId,
-      p_storage_path: storagePath,
-      p_original_name: file.name,
-      p_mime_type: file.type || 'application/octet-stream',
-      p_file_size: file.size,
-    });
-    return {
-      id: attachmentId,
-      original_name: file.name,
-      mime_type: file.type || 'application/octet-stream',
-      file_size: file.size,
-      purpose: 'general_attachment',
-    };
-  } catch (error) {
-    await client.storage.from(BUCKET).remove([storagePath]);
-    throw describeUploadError(error);
+  const form = new FormData();
+  form.set('board_id', boardId);
+  form.set('post_id', postId);
+  form.set('file', file, file.name);
+  const { data, error } = await requireSupabase().functions.invoke('board-attachment-upload', { body: form });
+  if (error) {
+    const detail = await error.context?.json?.().catch(() => null);
+    throw describeUploadError(new Error(detail?.error || error.message));
   }
+  if (!data?.attachment?.id) throw new Error('업로드 결과에서 첨부 ID를 확인하지 못했습니다.');
+  return data.attachment;
 }
 
 export async function uploadInlineBoardImage({ boardId, postId, file, originalName = file.name, replacesAttachmentId = null }) {
@@ -154,25 +140,22 @@ export async function uploadInlineBoardImage({ boardId, postId, file, originalNa
   return data.attachment;
 }
 
-// 본문 이미지처럼 화면에 그대로 띄우는 용도. 내려받기는 downloadAttachment 가
-// 따로 맡는다(저장소가 만드는 파일명 헤더가 한글을 깨뜨린다).
+// 본문 이미지처럼 화면에 그대로 띄우는 용도. 서버가 권한을 확인한 뒤 잠깐(2분)만 유효한
+// 서명 주소를 준다. <img src> 에 바로 쓸 수 있고, 내려받기는 downloadAttachment 가 따로 맡는다.
 export async function getAttachmentViewUrl(attachmentId) {
   const metadata = await rpc('get_board_attachment_path', { p_attachment_id: attachmentId });
-  const { data, error } = await requireSupabase().storage.from(BUCKET).createSignedUrl(metadata.storage_path, 60);
-  if (error) throw error;
-  return data.signedUrl;
+  return metadata.url;
 }
 
 // 첨부파일 내려받기.
 //
-// 서명 주소에 이름을 실어 보내면 저장소가 Content-Disposition 헤더를 만들어
-// 주는데, 그 헤더는 ASCII 만 안전하게 담는다. 한글 이름이 깨져 내려오던 것이
-// 이 때문이다. 그래서 파일을 먼저 받아 온 뒤 이름은 브라우저에 직접 준다.
-// 이름을 문자열로 넘기므로 한글이든 무엇이든 그대로 저장된다.
+// 파일을 먼저 받아 온 뒤 이름은 브라우저에 직접 준다. 헤더로 이름을 실으면 한글이
+// 깨지는 환경이 있어서다. 이름을 문자열로 넘기므로 한글이든 무엇이든 그대로 저장된다.
 export async function downloadAttachment(attachmentId) {
   const metadata = await rpc('get_board_attachment_path', { p_attachment_id: attachmentId });
-  const { data, error } = await requireSupabase().storage.from(BUCKET).download(metadata.storage_path);
-  if (error) throw error;
+  const response = await fetch(`${metadata.url}&download=1`);
+  if (!response.ok) throw new Error('파일을 내려받지 못했습니다.');
+  const data = await response.blob();
 
   const href = URL.createObjectURL(data);
   try {

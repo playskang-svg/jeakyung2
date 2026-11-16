@@ -10,6 +10,7 @@ import {
   resolveBusinessCardAddress,
 } from '../../config/workLocations.js';
 import { getProfilePhotoUrl } from '../../services/profileService.js';
+import { getMyBusinessCard, saveMyBusinessCard } from '../../services/businessCardService.js';
 import {
   romanizeKoreanName,
   translateDepartment,
@@ -194,23 +195,46 @@ export default function BusinessCardPage() {
       sloganFoot: '고객지원 1588-0000 · contact@jeakyung.com',
     };
 
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.enName) parsed.enName = parsed.enName.replace(/-/g, '').trim();
-        return {
-          ...initial,
-          ...parsed,
-          // 예전에 빈 주소로 저장된 명함은 현재 소속의 기본 주소로 복구한다.
-          address: parsed.address?.trim() || initial.address,
-        };
-      }
-    } catch {
-      // ignore JSON parse error
-    }
     return initial;
   });
+  const [cardLoaded, setCardLoaded] = useState(false);
+
+  // 저장된 명함은 서버에서 받아 기본값 위에 덮는다. 서버에 없고 이 브라우저에 예전(localStorage)
+  // 명함이 남아 있으면, 같은 사람의 것일 때만 한 번 서버로 옮긴다. 이 키는 사람별이 아니라서 다른
+  // 사람의 명함을 가져오지 않도록 이름이나 이메일이 맞는지 본다.
+  useEffect(() => {
+    let active = true;
+    const merge = (saved) => {
+      const parsed = { ...saved };
+      if (parsed.enName) parsed.enName = String(parsed.enName).replace(/-/g, '').trim();
+      setCard((current) => ({
+        ...current,
+        ...parsed,
+        // 예전에 빈 주소로 저장된 명함은 현재 소속의 기본 주소로 복구한다.
+        address: parsed.address?.trim() || current.address,
+      }));
+    };
+    (async () => {
+      try {
+        const server = await getMyBusinessCard();
+        if (!active) return;
+        if (server) { merge(server); return; }
+        const legacy = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        const mine = legacy && (legacy.email === (profile.company_email || '__') || legacy.name === (profile.display_name || profile.full_name || profile.name || '__'));
+        if (mine) {
+          merge(legacy);
+          await saveMyBusinessCard(legacy);
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        // 불러오기에 실패해도 기본값 명함으로 계속 쓸 수 있다.
+      } finally {
+        if (active) setCardLoaded(true);
+      }
+    })();
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const frontCardRef = useRef(null);
   const backCardRef = useRef(null);
@@ -372,13 +396,14 @@ export default function BusinessCardPage() {
   };
 
   // 저장 핸들러
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!cardLoaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(card));
+      await saveMyBusinessCard(card);
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
-    } catch {
-      alert('저장 중 오류가 발생했습니다.');
+    } catch (error) {
+      alert(error?.message || '저장 중 오류가 발생했습니다.');
     }
   };
 

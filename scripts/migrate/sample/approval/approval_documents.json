@@ -1,0 +1,43 @@
+[
+  {
+    "id": "11111111-0000-4000-8000-000000000005",
+    "template_id": "11111111-0000-4000-8000-000000000002",
+    "template_version_id": "11111111-0000-4000-8000-000000000003",
+    "document_number": "JR-2026-000007",
+    "title": "작은따옴표 ' 포함 제목",
+    "drafter_user_id": "00000000-0000-4000-8000-0000000000a1",
+    "drafter_department_id": null,
+    "current_revision_id": "11111111-0000-4000-8000-000000000006",
+    "current_step_order": 2,
+    "status": "approved",
+    "submitted_at": "2026-08-10T01:02:03.456+00:00",
+    "completed_at": "2026-08-10T01:02:03.456+00:00",
+    "recalled_at": null,
+    "canceled_at": null,
+    "archived_at": null,
+    "draft_line_schema": [
+      {
+        "step_kind": "approval",
+        "assignees": [
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a2"
+          }
+        ]
+      }
+    ],
+    "created_at": "2026-08-10T01:02:03.456+00:00",
+    "updated_at": "2026-08-10T01:02:03.456+00:00"
+  },
+  {
+    "id": "11111111-0000-4000-8000-000000000050",
+    "template_id": "11111111-0000-4000-8000-000000000002",
+    "template_version_id": "11111111-0000-4000-8000-000000000003",
+    "document_number": null,
+    "title": "모르는 기안자",
+    "drafter_user_id": "99999999-0000-4000-8000-000000000000",
+    "current_revision_id": null,
+    "status": "draft",
+    "created_at": "2026-08-10T01:02:03.456+00:00",
+    "updated_at": "2026-08-10T01:02:03.456+00:00"
+  }
+]

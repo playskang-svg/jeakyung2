@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import GroupwareBrand from '../components/GroupwareBrand.jsx';
 import UserAccountMenu from '../components/profile/UserAccountMenu.jsx';
+import ProfileAvatar from '../components/profile/ProfileAvatar.jsx';
+import EmployeeProfileDialog from '../components/profile/EmployeeProfileDialog.jsx';
+import { searchEmployees } from '../services/directoryService.js';
+import { chatService } from '../services/chatService.js';
 import { getRouteTrail } from '../config/navigation.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { supabase } from '../lib/supabase.js';
 import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/approvalService.js';
 import PopupLayer from '../../shared/popup/PopupLayer.jsx';
 // import PresenceList from '../components/messenger/PresenceList.jsx';
-import ChatWidget from '../components/messenger/ChatWidget.jsx';
 
 function getPopupTarget(pathname) {
   if (pathname.startsWith('/admin')) return 'groupware_admin';
@@ -32,17 +36,37 @@ export default function AppShell() {
   const [signOutError, setSignOutError] = useState('');
   const [headerState, setHeaderState] = useState({ approval_pending: 0, unread_count: 0, notifications: [] });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [selectedChatUser, setSelectedChatUser] = useState(null);
+  const [chatToast, setChatToast] = useState(null);
+  const pathRef = useRef(location.pathname);
+  pathRef.current = location.pathname;
   const notificationRef = useRef(null);
 
   const isSuperAdmin = auth.activeRole === 'super_admin';
+
+  // 재경톡 새 메시지: 그 대화방을 보고 있지 않으면 화면 위에 알림을 띄우고, 누르면 그 방으로 간다.
+  useEffect(() => {
+    if (auth.status !== 'approved' || !auth.user?.id) return undefined;
+    let timer;
+    const channel = chatService.subscribe(auth.user.id, {
+      onMessage: (incoming) => {
+        if (pathRef.current === `/talk/${incoming.room_id}`) return;
+        const preview = incoming.attachment ? (incoming.attachment.is_image ? '사진을 보냈습니다' : `파일을 보냈습니다: ${incoming.attachment.name}`) : incoming.content;
+        setChatToast({ roomId: incoming.room_id, name: incoming.sender_name || '직원', preview });
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => setChatToast(null), 10000);
+      },
+    });
+    return () => { window.clearTimeout(timer); channel?.unsubscribe?.(); };
+  }, [auth.status, auth.user?.id]);
+
+  useEffect(() => { if (location.pathname.startsWith('/talk')) setChatToast(null); }, [location.pathname]);
 
   useEffect(() => {
     if (auth.status !== 'approved') { setHeaderState({ approval_pending: 0, unread_count: 0, notifications: [] }); return undefined; }
     let active = true;
     const loadHeader = () => approvalService.getHeaderState().then((value) => active && setHeaderState(value)).catch(() => {});
     loadHeader();
-    const timer = window.setInterval(loadHeader, 60000);
+    const timer = window.setInterval(loadHeader, 300000);
     window.addEventListener(APPROVAL_STATE_CHANGED_EVENT, loadHeader);
     const channel = supabase.channel(`groupware-notifications-${auth.user?.id}`).on('postgres_changes', { event: '*', schema: 'public', table: 'groupware_notifications', filter: `user_id=eq.${auth.user?.id}` }, loadHeader).subscribe();
     return () => { active = false; window.clearInterval(timer); window.removeEventListener(APPROVAL_STATE_CHANGED_EVENT, loadHeader); supabase.removeChannel(channel); };
@@ -84,7 +108,7 @@ export default function AppShell() {
             <Link className="gw-intranet-home-button" to="/dashboard" title="인트라넷 홈" aria-label="인트라넷 홈">
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 18v3" /></svg>
             </Link>
-            <a className="gw-site-home-button" href="https://jeakyung.com/" target="_blank" rel="noopener noreferrer" title="회사 홈페이지" aria-label="회사 홈페이지, 새 창">
+            <a className="gw-site-home-button" href="/" target="_blank" rel="noopener noreferrer" title="회사 홈페이지" aria-label="회사 홈페이지, 새 창">
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11 12 4l9 7" /><path d="M6 10v9h12v-9" /></svg>
               <span className="gw-tool-label">홈페이지</span>
             </a>
@@ -94,7 +118,7 @@ export default function AppShell() {
                 <span className="gw-tool-label">관리자 모드</span>
               </Link>
             )}
-            <div className="gw-notification-menu" ref={notificationRef}><button type="button" aria-expanded={notificationsOpen} aria-controls="groupware-notification-panel" title="개인 알림" onClick={() => setNotificationsOpen((current) => !current)}><span aria-hidden="true">●</span><span className="gw-tool-label">알림</span>{headerState.unread_count > 0 && <span className="gw-topbar-count">{headerState.unread_count}</span>}</button>{notificationsOpen && <div className="gw-notification-panel" id="groupware-notification-panel"><header><strong>개인 알림</strong>{headerState.unread_count > 0 && <button type="button" onClick={async () => { await approvalService.markNotificationRead(); setHeaderState((current) => ({ ...current, unread_count: 0, notifications: current.notifications.map((item) => ({ ...item, read_at: item.read_at ?? new Date().toISOString() })) })); }}>모두 읽음</button>}</header><div>{headerState.notifications.map((item) => <button type="button" className={item.read_at ? '' : 'is-unread'} key={item.id} onClick={async () => { if (!item.read_at) await approvalService.markNotificationRead(item.id); setNotificationsOpen(false); if (item.route) navigate(item.route); }}><strong>{item.title}</strong><span>{item.message}</span><time>{new Date(item.created_at).toLocaleString('ko-KR')}</time></button>)}</div>{headerState.notifications.length === 0 && <p>새 알림이 없습니다.</p>}</div>}</div>
+            <div className="gw-notification-menu" ref={notificationRef}><button type="button" aria-expanded={notificationsOpen} aria-controls="groupware-notification-panel" title="개인 알림" onClick={() => setNotificationsOpen((current) => !current)}><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span className="gw-tool-label">알림</span>{headerState.unread_count > 0 && <span className="gw-topbar-count">{headerState.unread_count}</span>}</button>{notificationsOpen && <div className="gw-notification-panel" id="groupware-notification-panel"><header><strong>개인 알림</strong>{headerState.unread_count > 0 && <button type="button" onClick={async () => { await approvalService.markNotificationRead(); setHeaderState((current) => ({ ...current, unread_count: 0, notifications: current.notifications.map((item) => ({ ...item, read_at: item.read_at ?? new Date().toISOString() })) })); }}>모두 읽음</button>}</header><div>{headerState.notifications.map((item) => <button type="button" className={item.read_at ? '' : 'is-unread'} key={item.id} onClick={async () => { if (!item.read_at) await approvalService.markNotificationRead(item.id); setNotificationsOpen(false); if (item.route) navigate(item.route); }}><strong>{item.title}</strong><span>{item.message}</span><time>{new Date(item.created_at).toLocaleString('ko-KR')}</time></button>)}</div>{headerState.notifications.length === 0 && <p>새 알림이 없습니다.</p>}</div>}</div>
             <UserAccountMenu onSignOutError={setSignOutError} />
           </div>
         </header>
@@ -103,11 +127,14 @@ export default function AppShell() {
           {signOutError && <div className="gw-notice gw-notice--warning" role="alert">{signOutError}</div>}
           <Outlet />
         </main>
-        {selectedChatUser && (
-          <ChatWidget
-            selectedUser={selectedChatUser}
-            onClose={() => setSelectedChatUser(null)}
-          />
+        {chatToast && (
+          <div className="gw-chat-toast" role="status">
+            <button type="button" onClick={() => { setChatToast(null); navigate(`/talk/${chatToast.roomId}`); }}>
+              <strong>{chatToast.name} · 재경톡</strong>
+              <span>{chatToast.preview}</span>
+            </button>
+            <button type="button" className="gw-chat-toast-close" onClick={() => setChatToast(null)} aria-label="알림 닫기">×</button>
+          </div>
         )}
       </div>
     </div>
@@ -166,7 +193,11 @@ function TopSearch() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState('');
+  const [people, setPeople] = useState([]);
+  const [listOpen, setListOpen] = useState(false);
+  const [picked, setPicked] = useState(null);
   const inputRef = useRef(null);
+  const formRef = useRef(null);
 
   // 검색 화면을 벗어나면 입력칸을 비운다. 다른 화면 상단에 지난 검색어가
   // 남아 있으면 그 화면이 그 검색 결과인 것처럼 보인다.
@@ -174,14 +205,37 @@ function TopSearch() {
     if (!location.pathname.startsWith('/search')) setTerm('');
   }, [location.pathname]);
 
+  // 입력하는 동안 이름·부서·직급·직책이 맞는 직원을 보여 준다. 늦게 온 이전 응답이
+  // 최신 결과를 덮지 않도록 입력이 바뀌면 이전 요청은 버린다.
+  useEffect(() => {
+    const query = term.trim();
+    if (!query) { setPeople([]); return undefined; }
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      searchEmployees(query).then((rows) => { if (alive) setPeople(rows); }).catch(() => { if (alive) setPeople([]); });
+    }, 200);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [term]);
+
+  useEffect(() => {
+    if (!listOpen) return undefined;
+    const onDown = (event) => { if (formRef.current && !formRef.current.contains(event.target)) setListOpen(false); };
+    const onKey = (event) => { if (event.key === 'Escape') setListOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [listOpen]);
+
   const submit = (event) => {
     event.preventDefault();
     const query = term.trim();
     if (!query) { inputRef.current?.focus(); return; }
+    setListOpen(false);
     navigate(`/search?q=${encodeURIComponent(query)}`);
   };
 
   return (
+    <div className="gw-topsearch-wrap" ref={formRef}>
     <form className={open ? 'gw-topsearch is-open' : 'gw-topsearch'} role="search" onSubmit={submit}>
       <button type="submit" aria-label="검색" onClick={() => { if (!open) { setOpen(true); window.setTimeout(() => inputRef.current?.focus(), 0); } }}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
@@ -190,12 +244,37 @@ function TopSearch() {
         ref={inputRef}
         type="search"
         value={term}
-        placeholder="게시판 검색"
-        aria-label="게시판 전체 검색"
-        onChange={(event) => setTerm(event.target.value)}
+        placeholder="직원·게시판 검색"
+        aria-label="직원과 게시판 검색"
+        onChange={(event) => { setTerm(event.target.value); setListOpen(true); }}
+        onFocus={() => setListOpen(true)}
         onBlur={() => { if (!term.trim()) setOpen(false); }}
       />
     </form>
+    {listOpen && term.trim() && (
+      <div className="gw-topsearch-results" role="listbox" aria-label="검색 결과">
+        {people.map((person) => (
+          <button
+            type="button"
+            role="option"
+            key={person.id}
+            className="gw-topsearch-person"
+            onClick={() => { setPicked(person); setListOpen(false); }}
+          >
+            <ProfileAvatar profile={person} size="small" />
+            <span>
+              <strong>{person.display_name}</strong>
+              <small>{[...new Set([person.department_name, person.position_name, person.job_title_name].filter(Boolean))].join(' · ') || '소속 미등록'}</small>
+            </span>
+          </button>
+        ))}
+        {people.length === 0 && <p className="gw-topsearch-empty">일치하는 직원이 없습니다.</p>}
+        <button type="button" className="gw-topsearch-board" onClick={submit}>게시판에서 “{term.trim()}” 검색 →</button>
+      </div>
+    )}
+    {/* 상단바의 backdrop-filter 가 fixed 기준을 바꿔 화면 전체를 덮지 못하므로 body 로 올려 그린다. */}
+    {picked && createPortal(<EmployeeProfileDialog employee={picked} onClose={() => setPicked(null)} />, document.body)}
+    </div>
   );
 }
 

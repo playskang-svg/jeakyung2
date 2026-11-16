@@ -48,6 +48,8 @@ export function AuthProvider({ children }) {
     configured: isSupabaseConfigured,
     loading: isSupabaseConfigured,
     status: isSupabaseConfigured ? 'loading' : 'unconfigured',
+    // 관리자가 발급한 재설정 링크(reset_token)로 들어왔으면 로그인 없이 새 비밀번호를 받는다.
+    recoveryMode: supabase.auth.hasRecoveryToken(),
   }));
 
   const applySession = useCallback(async (nextSession, { force = false } = {}) => {

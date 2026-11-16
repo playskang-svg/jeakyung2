@@ -15,3 +15,13 @@ supabase
 wrangler.jsonc
 worker.js
 calendar
+api
+d1
+node_modules
+.wrangler
+.dev.vars
+node_modules
+source/node_modules
+.impeccable
+chat
+inquiry

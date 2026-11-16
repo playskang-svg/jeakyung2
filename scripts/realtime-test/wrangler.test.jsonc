@@ -1,0 +1,10 @@
+{
+  "name": "jeakyung2-rt-test",
+  "main": "./test-worker.js",
+  "compatibility_date": "2024-03-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{ "binding": "DB", "database_name": "jeakyung2-db", "database_id": "3184d7d3-647a-4461-a0ce-70a44bb34399", "migrations_dir": "../../d1/migrations" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "jeakyung2-files" }],
+  "durable_objects": { "bindings": [{ "name": "PRESENCE_HUB", "class_name": "PresenceHub" }] },
+  "migrations": [{ "tag": "v1-presence-hub", "new_sqlite_classes": ["PresenceHub"] }]
+}

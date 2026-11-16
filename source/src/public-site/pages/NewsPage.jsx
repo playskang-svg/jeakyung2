@@ -4,6 +4,7 @@ import PopupDocumentContent from '../../shared/popup/PopupDocumentContent.jsx';
 import '../../shared/popup/popup.css';
 import ShareButtonGroup from '../components/common/ShareButtonGroup.jsx';
 import { resolveArticleThumbnail, shouldShowArticleDetailThumb } from '../utils/articleThumbnails.js';
+import PinBadge from '../components/common/PinBadge.jsx';
 
 // 소식/정보 전용 페이지. 분류 탭으로 목록을 거르고, 글을 누르면 같은
 // 화면에서 본문이 열린다. 뒤로가기 / 목록 보기 / 닫기와 브라우저 뒤로가기가
@@ -213,6 +214,7 @@ export default function NewsPage() {
                   <li key={article.id}>
                     <button type="button" className="news-card" onClick={() => openArticle(article.id)}>
                       <span className="news-card-thumb">
+                        {article.is_pinned && <PinBadge />}
                         {resolveArticleThumbnail(article)
                           ? <img src={resolveArticleThumbnail(article)} alt="" decoding="async" />
                           : <span className="news-card-thumb-fallback" aria-hidden="true">JEAKYUNG</span>}

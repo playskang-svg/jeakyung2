@@ -1,0 +1,46 @@
+[
+  {
+    "id": "c1000000-0000-4000-8000-000000000001",
+    "page_id": "c0000000-0000-4000-8000-000000000001",
+    "label": "공지",
+    "item_type": "board",
+    "board_id": "bbbbbbbb-0000-4000-8000-000000000001",
+    "target_page_id": null,
+    "url": "/groupware/boards/company-notice",
+    "content": {},
+    "button_box_id": "b0000000-0000-4000-8000-000000000001",
+    "sort_order": 0,
+    "created_at": "2026-08-23T00:00:00+00:00",
+    "updated_at": "2026-08-23T00:00:00+00:00"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000002",
+    "page_id": "c0000000-0000-4000-8000-000000000001",
+    "label": "안내문",
+    "item_type": "html",
+    "board_id": null,
+    "target_page_id": null,
+    "url": null,
+    "content": {
+      "html": "<p>안녕하세요</p><img src=\"https://abcdefgh.supabase.co/storage/v1/object/public/public-site-media/articles/5f0c5d0e-0000-4000-8000-000000000001.jpg\">"
+    },
+    "button_box_id": null,
+    "sort_order": 1,
+    "created_at": "2026-08-31T00:00:00+00:00",
+    "updated_at": "2026-08-31T00:00:00+00:00"
+  },
+  {
+    "id": "c1000000-0000-4000-8000-000000000003",
+    "page_id": "c0000000-0000-4000-8000-000000000002",
+    "label": "비공개 탭",
+    "item_type": "external",
+    "board_id": null,
+    "target_page_id": null,
+    "url": "https://secret.example.com/ceo",
+    "content": {},
+    "button_box_id": null,
+    "sort_order": 0,
+    "created_at": "2026-09-11T00:00:00+00:00",
+    "updated_at": "2026-09-11T00:00:00+00:00"
+  }
+]

@@ -35,14 +35,14 @@ export default function UpdatePasswordPage() {
     }
   };
 
-  const recoveryUnavailable = auth.configured && !auth.loading && !auth.session;
+  const recoveryUnavailable = auth.configured && !auth.loading && !auth.session && !auth.recoveryMode;
 
   return (
     <section className="gw-auth-card" aria-labelledby="update-password-title">
       <div className="gw-auth-card-heading">
         <span className="gw-eyebrow">NEW PASSWORD</span>
         <h1 id="update-password-title">새 비밀번호 설정</h1>
-        <p>재설정 안내를 통해 열린 안전한 복구 세션에서 새 비밀번호를 설정합니다.</p>
+        <p>관리자가 전달한 재설정 링크로 새 비밀번호를 설정합니다.</p>
       </div>
       {!auth.configured && <SupabaseConfigurationNotice />}
       {recoveryUnavailable ? (

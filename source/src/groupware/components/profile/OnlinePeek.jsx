@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { useChatLauncher } from '../../context/ChatLauncherContext.jsx';
 import { getOnlineProfiles } from '../../services/presenceService.js';
 
 // 프로필 카드 옆 여백에 뜨는 작은 창 — 지금 접속해 있는 사람.
@@ -13,6 +14,7 @@ const VISIBLE = 4;
 export default function OnlinePeek() {
   const [people, setPeople] = useState(null);
   const [open, setOpen] = useState(false);
+  const openChat = useChatLauncher();
 
   useEffect(() => {
     let alive = true;
@@ -43,8 +45,17 @@ export default function OnlinePeek() {
         <ul className="gw-online-peek-list" id="gw-online-peek-list">
           {people.map((person) => (
             <li key={person.profile_id} className={person.is_me ? 'is-me' : undefined}>
-              <span>{person.display_name}{person.is_me && ' (나)'}</span>
+              {person.is_me ? (
+                <span>{person.display_name} (나)</span>
+              ) : (
+                <span>{person.display_name}</span>
+              )}
               {person.department_name && <small>{person.department_name}</small>}
+              {!person.is_me && (
+                <button type="button" className="gw-online-peek-talk" onClick={() => openChat(person)} aria-label={`${person.display_name}님과 재경톡 대화하기`}>
+                  대화하기
+                </button>
+              )}
             </li>
           ))}
         </ul>

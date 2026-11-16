@@ -2,134 +2,32 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://jeakyung.com/</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://jeakyung.com/services/</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://jeakyung.com/news/</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://jeakyung.com/company-profile/</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://jeakyung.com/privacy/</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=676dacaa-86ac-4737-93ab-8a0388c542c3</loc>
-    <lastmod>2026-09-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=7d946bbb-e6d1-4172-bf2e-bf86b8cffb9c</loc>
-    <lastmod>2026-09-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=a99c27d3-6109-4e83-9598-7a8706b116db</loc>
-    <lastmod>2026-09-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=fa86ea65-35a6-4ebb-a85d-6764d733f21c</loc>
-    <lastmod>2026-09-21</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=a6ed4a2a-8e88-49a6-935e-7f516141e58f</loc>
-    <lastmod>2026-09-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=53098f28-f4e7-49d3-9fc9-f866c2ba5a61</loc>
-    <lastmod>2026-09-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=d206417e-2592-4035-b33b-1662bf3d933b</loc>
-    <lastmod>2026-09-12</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=f25b65a9-89f1-4630-b94f-81d8108f394d</loc>
-    <lastmod>2026-09-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=179cd6a3-78dc-49ae-8bff-5a27fc16d443</loc>
-    <lastmod>2026-09-08</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=eda292ca-c47b-4a72-a6de-6662077875c1</loc>
-    <lastmod>2026-09-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=6adcaff5-1517-4106-ac1e-bc7bbfdc054d</loc>
-    <lastmod>2026-09-03</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=78b4ceaf-43d0-4f92-ae99-34e858d99b9f</loc>
-    <lastmod>2026-01-12</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=b2630c47-dd80-4dbd-83ef-ff5178cf9b08</loc>
-    <lastmod>2025-10-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=d482b5fe-551c-4da3-81ae-0adcad308267</loc>
-    <lastmod>2025-06-19</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=ba770cc7-7196-401e-aba8-3bf8e77116d9</loc>
-    <lastmod>2024-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=f9c4babd-371a-4f99-adf0-a42591fae5d6</loc>
-    <lastmod>2024-04-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jeakyung.com/news/?article=99e3e755-1ae3-4bbb-8dfe-c51447f2ab64</loc>
-    <lastmod>2024-04-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
 </urlset>

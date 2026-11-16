@@ -21,7 +21,7 @@ export default function ResetPasswordPage() {
     const form = new FormData(event.currentTarget);
     try {
       await auth.resetPassword(String(form.get('email')).trim());
-      setMessage('입력한 정보와 일치하는 계정이 있다면 비밀번호 재설정 안내를 발송했습니다.');
+      setMessage('재설정 요청을 접수했습니다. 이메일은 발송되지 않으니 관리자에게 재설정 링크를 요청해 주세요.');
     } catch (submitError) {
       setError(getSafeAuthMessage(submitError, '재설정 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     } finally {
@@ -34,7 +34,7 @@ export default function ResetPasswordPage() {
       <div className="gw-auth-card-heading">
         <span className="gw-eyebrow">PASSWORD RESET</span>
         <h1 id="reset-title">비밀번호 재설정</h1>
-        <p>가입 신청에 사용한 회사 이메일을 입력해 주세요.</p>
+        <p>가입 신청에 사용한 회사 이메일을 입력해 주세요. 관리자가 확인 후 재설정 링크를 전달합니다.</p>
       </div>
       {!auth.configured && <SupabaseConfigurationNotice />}
       <form className="gw-form" onSubmit={handleSubmit} aria-describedby="reset-status">

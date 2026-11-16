@@ -16,7 +16,7 @@ export default function FilesPage() {
   return (
     <article className="gw-page gw-external-view" aria-labelledby="files-title">
       <header className="gw-external-view-head">
-        <h1 id="files-title">파일</h1>
+        <h1 id="files-title">공유폴더</h1>
         <a href={FOLDER_URL} target="_blank" rel="noopener noreferrer">드라이브에서 열기 ↗</a>
       </header>
       <EmbeddedSite url={EMBED_URL} title="사내 공용 자료 폴더" />
