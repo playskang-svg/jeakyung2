@@ -1,0 +1,38 @@
+[
+  {
+    "id": "aaaaaaaa-0000-4000-8000-000000000001",
+    "code": "hq",
+    "name": "본사",
+    "parent_id": null,
+    "sort_order": 1,
+    "is_active": true,
+    "archived_at": null,
+    "head_user_id": "11111111-1111-4111-8111-111111111111",
+    "created_at": "2026-07-30 01:02:03.123456+00",
+    "updated_at": "2026-07-30 01:02:03.123456+00"
+  },
+  {
+    "id": "aaaaaaaa-0000-4000-8000-000000000002",
+    "code": "ops",
+    "name": "운영팀",
+    "parent_id": "aaaaaaaa-0000-4000-8000-000000000001",
+    "sort_order": 2,
+    "is_active": true,
+    "archived_at": null,
+    "head_user_id": null,
+    "created_at": "2026-07-30 01:02:03.123456+00",
+    "updated_at": "2026-07-30 01:02:03.123456+00"
+  },
+  {
+    "id": "aaaaaaaa-0000-4000-8000-0000000000ff",
+    "code": "unconfirmed",
+    "name": "[미정] 소속 부서",
+    "parent_id": null,
+    "sort_order": 999,
+    "is_active": true,
+    "archived_at": null,
+    "head_user_id": null,
+    "created_at": "2026-07-30 01:02:03.123456+00",
+    "updated_at": "2026-07-30 01:02:03.123456+00"
+  }
+]

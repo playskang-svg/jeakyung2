@@ -12,23 +12,24 @@ export default function PrivacyPolicyContent() {
       <section className="policy-content">
         <div className="content-width policy-layout">
           <article className="policy-article">
-            <p className="policy-summary"><strong>챗봇상담창에서 입력하여 전송한 질문과 대화 맥락은 답변 생성을 위해 Anthropic의 Claude API로 전송됩니다.</strong> 웹사이트는 대화 원문을 별도 데이터베이스에 저장하거나 담당자에게 자동 전달하지 않습니다. 개별 견적·계약 상담은 카카오톡 채널을 이용해 주세요.</p>
+            <p className="policy-summary"><strong>재경로지스｜물류 웹사이트는 문의 양식으로 개인정보를 수집하거나 저장하지 않습니다.</strong> 문의는 전화, 문자, 카카오톡 채널로 받으며, 문자 문의 단추를 누르면 이용자의 문자 앱이 열려 담당자 번호로 직접 전송됩니다.</p>
 
             <section className="policy-section">
               <h2>1. 개인정보의 처리 목적 및 항목</h2>
-              <p>챗봇상담 답변을 생성하기 위해 이용자가 입력한 질문과 같은 대화창의 앞선 메시지를 처리합니다. 연락처, 주민등록번호, 결제 정보 등 개인정보나 민감정보를 입력하지 마세요. 별도의 문의 양식이나 결제 기능은 운영하지 않습니다.</p>
+              <p>홈페이지는 이용자가 입력하는 개인정보를 수집하지 않습니다. 전화, 문자, 카카오톡으로 문의하시면 문의 응대를 위해 이용자의 휴대전화 번호와 직접 작성한 내용이 담당자에게 전달됩니다. 주민등록번호, 결제 정보 등 민감한 정보는 보내지 마세요. 결제 기능은 운영하지 않습니다.</p>
             </section>
 
             <section className="policy-section">
               <h2>2. 보유 및 이용 기간</h2>
-              <p>상담 대화는 현재 브라우저 화면에서만 유지되며 새로고침하면 사라집니다. 재경로지스는 대화 원문을 별도 데이터베이스에 저장하지 않습니다. Claude API에 전송한 입력과 출력에는 Anthropic의 상업용 API 데이터 처리 기준이 적용됩니다. <a href="https://privacy.anthropic.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener noreferrer">Anthropic의 보유 기간 안내</a>를 확인해 주세요. 카카오톡 등 외부 채널에는 해당 서비스의 정책이 적용됩니다.</p>
+              <p>홈페이지 서버에는 문의 내용이 저장되지 않습니다. 담당자 휴대폰으로 받은 문자와 통화 기록은 상담이 끝난 뒤 6개월 이내에 삭제합니다. 관계 법령에 따라 보존해야 하는 경우에는 그 기간 동안 보관합니다. 문자와 통화에는 이용자가 가입한 통신사의 정책이, 카카오톡 등 외부 채널에는 해당 서비스의 정책이 적용됩니다.</p>
             </section>
 
             <section className="policy-section">
               <h2>3. 제3자 제공 및 처리 위탁</h2>
-              <p>챗봇상담에서 메시지를 보내면 답변 생성을 위해 메시지와 대화 맥락을 Anthropic의 Claude API로 전송합니다. 카카오톡 상담 또는 Google 지도 링크를 선택하면 외부 서비스로 이동하며 해당 서비스의 정책이 적용됩니다.</p>
+              <p>재경로지스는 문의 정보를 제3자에게 판매하거나 제공하지 않습니다. 웹사이트 운영을 위해 아래 업체를 이용합니다. 카카오톡 상담 또는 Google 지도 링크를 선택하면 외부 서비스로 이동하며 해당 서비스의 정책이 적용됩니다.</p>
               <ul>
-                <li>Anthropic Claude API: AI 챗봇 답변 생성</li>
+                <li>Cloudflare, Inc.: 웹사이트 서버 운영</li>
+                <li>이용자의 통신사: 이용자가 직접 보내는 문자의 전달</li>
                 <li>카카오톡 채널: 서비스 상담 연결</li>
                 <li>Google 지도: 본사 위치 확인</li>
               </ul>
@@ -41,12 +42,12 @@ export default function PrivacyPolicyContent() {
 
             <section className="policy-section">
               <h2>5. 정보주체의 권리</h2>
-              <p>이용자는 개인정보 처리 여부의 확인, 열람, 정정·삭제, 처리정지 등 관계 법령에서 정한 권리를 행사할 수 있습니다. 상담 대화 원문은 웹사이트 데이터베이스에 보관하지 않습니다. 관련 문의가 있는 경우 아래 담당 부서로 연락해 주시면 확인 후 안내하겠습니다.</p>
+              <p>이용자는 개인정보 처리 여부의 확인, 열람, 정정·삭제, 처리정지 등 관계 법령에서 정한 권리를 행사할 수 있습니다. 보낸 문의의 삭제를 원하시면 아래 담당 부서로 연락해 주세요. 확인 후 지체 없이 처리하겠습니다.</p>
             </section>
 
             <section className="policy-section">
               <h2>6. 개인정보의 안전성 확보 조치</h2>
-              <p>AI API 키는 브라우저에 공개하지 않고 서버의 비밀값으로 관리합니다. 상담 메시지는 암호화된 통신으로 전송하며, 입력 길이와 요청 횟수를 제한합니다.</p>
+              <p>웹사이트는 암호화된 통신(HTTPS)으로 제공합니다. 담당자 휴대폰으로 전달된 문의 내용은 담당자만 열람하도록 관리합니다.</p>
             </section>
 
             <section className="policy-section" id="privacy-contact">
@@ -61,7 +62,7 @@ export default function PrivacyPolicyContent() {
 
             <section className="policy-section">
               <h2>8. 개정 고지</h2>
-              <p>본 방침은 2026년 10월 24일부터 적용됩니다. 내용이 변경되는 경우 웹사이트를 통해 공지합니다.</p>
+              <p>본 방침은 2026년 11월 16일부터 적용됩니다. 내용이 변경되는 경우 웹사이트를 통해 공지합니다.</p>
             </section>
           </article>
         </div>

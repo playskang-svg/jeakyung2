@@ -6,12 +6,15 @@ import DocCreateButton from '../../components/DocCreateButton.jsx';
 import { getMyDashboardWidgets, setDashboardPreference } from '../../services/dashboardService.js';
 import { BOARD_CATALOG_CHANGED_EVENT, getAlbumHighlights, getBoardPosts, getRecentBoardPosts, getVisibleBoards, resolvePostThumbnail } from '../../services/boardService.js';
 import { getMyLinkPages } from '../../services/linkPageService.js';
+import { isDriveUrl, onPopupLinkClick } from '../../utils/popupWindow.js';
 import { getButtonBox } from '../../services/buttonBoxService.js';
 import ProfileCard from '../../components/profile/ProfileCard.jsx';
 import ButtonBoxGrid from '../../components/ButtonBoxGrid.jsx';
 import BoardCardArt, { boardCardKind } from '../../components/BoardCardArt.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getQuickLinks } from '../../services/quickLinkService.js';
+import { quickLinkIcon } from '../../config/quickLinkIcons.js';
+import { useMailUnread, useTalkUnread } from '../../context/ChatLauncherContext.jsx';
 import { youTubeThumbnail } from '../../components/editor/YouTubeEmbed.js';
 
 // 홈 화면에 내보내지 않는 위젯.
@@ -186,8 +189,20 @@ const FEED_ROWS = 3;
 //
 // 액자로 보낼 때도 주소를 경로에 싣지 않는다. 그렇게 하면 누구나 주소만 바꿔
 // 임의의 사이트를 우리 화면 안에 띄울 수 있다. id 만 넘긴다.
-function QuickLinkButton({ link }) {
-  const className = `gw-quickbtn is-${link.variant} is-${link.size}`;
+// 페이지 버튼은 모두 같은 모양(is-unified)에 주제 이모지 하나를 앞에 붙인다. 관리자 화면의 색·크기 값은 쓰지 않는다.
+// badge: 재경톡·재경사서함의 안 읽은 수.
+function QuickLinkLabel({ link, badge }) {
+  return (
+    <>
+      <span className="gw-quickbtn-icon" aria-hidden="true">{quickLinkIcon(link.label)}</span>
+      <span className="gw-quickbtn-text">{link.label}</span>
+      {badge > 0 && <span className="gw-quickbtn-badge" aria-label={`안 읽은 ${badge}개`}>{badge > 99 ? '99+' : badge}</span>}
+    </>
+  );
+}
+
+function QuickLinkButton({ link, badge = 0 }) {
+  const className = 'gw-quickbtn is-unified';
 
   // 볼 권한이 없으면 서버가 주소를 아예 내려주지 않는다(url === null). 버튼은
   // 그대로 두되 눌렀을 때 안내 화면으로 보낸다 — 있는 줄도 몰랐던 것보다
@@ -195,8 +210,8 @@ function QuickLinkButton({ link }) {
   if (!link.url) {
     return (
       <Link className={`${className} is-locked`} to={`/view/link/${link.id}`} title="조회 권한이 필요합니다">
-        {link.label}
-        <span aria-hidden="true">
+        <QuickLinkLabel link={link} />
+        <span className="gw-quickbtn-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
         </span>
       </Link>
@@ -210,13 +225,13 @@ function QuickLinkButton({ link }) {
 
   if (opensInNewTab) {
     return (
-      <a className={className} href={link.url} target="_blank" rel="noopener noreferrer">
-        {link.label}<span aria-hidden="true">↗</span>
+      <a className={className} href={link.url} target="_blank" rel="noopener noreferrer" onClick={isDriveUrl(link.url) ? onPopupLinkClick : undefined}>
+        <QuickLinkLabel link={link} /><span className="gw-quickbtn-mark" aria-hidden="true">↗</span>
       </a>
     );
   }
-  if (link.url.startsWith('/')) return <Link className={className} to={link.url}>{link.label}</Link>;
-  return <Link className={className} to={`/view/link/${link.id}`}>{link.label}</Link>;
+  if (link.url.startsWith('/')) return <Link className={className} to={link.url}><QuickLinkLabel link={link} badge={badge} /></Link>;
+  return <Link className={className} to={`/view/link/${link.id}`}><QuickLinkLabel link={link} /></Link>;
 }
 
 function PostLines({ title, posts, to, emptyText, showBoard = false }) {
@@ -270,7 +285,7 @@ const ensureNewbizLink = (rows = []) => {
     open_in: 'tab',
     sort_order: 15,
   };
-  const mailIndex = rows.findIndex((item) => item.label === '사내메일' || (item.url && item.url.includes('mail.jeakyung.com')));
+  const mailIndex = rows.findIndex((item) => item.label === '재경메일' || item.label === '사내메일' || (item.url && item.url.includes('mail.jeakyung.com')));
   if (mailIndex >= 0) {
     const nextRows = [...rows];
     nextRows.splice(mailIndex + 1, 0, newbizItem);
@@ -281,6 +296,8 @@ const ensureNewbizLink = (rows = []) => {
 
 export default function DashboardPage() {
   const auth = useAuth();
+  const talkUnread = useTalkUnread();
+  const mailUnread = useMailUnread();
   const [widgets, setWidgets] = useState([]);
   const [boards, setBoards] = useState([]);
   const [linkPages, setLinkPages] = useState([]);
@@ -385,7 +402,7 @@ export default function DashboardPage() {
         {/* 바깥 주소도 /view/<key> 로 간다. 새 탭으로 튕겨 나가지 않고
             상단 메뉴를 그대로 둔 채 이 화면 안에서 열린다. */}
         <div className="gw-quickrow">
-          {quickLinkRows.map((item) => <QuickLinkButton key={item.id} link={item} />)}
+          {quickLinkRows.map((item) => <QuickLinkButton key={item.id} link={item} badge={item.url === '/talk' ? talkUnread : item.url === '/mailbox' ? mailUnread : 0} />)}
         </div>
       </section>
       )}

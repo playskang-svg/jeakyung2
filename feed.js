@@ -1,8 +1,7 @@
 // jeakyung.com 네이버/구글 서치콘솔 호환 사이트맵 및 RSS 2.0 피드 생성 모듈
+import { listPublicArticles } from './api/lib/publicSite.js';
 
 const BASE_URL = 'https://jeakyung.com';
-const SUPABASE_URL = 'https://vzswlvumcdxnryrfwkkl.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Jl43SzCeIQ90W-yYKgCQNA_2bS1K7Sd';
 
 function escapeXml(unsafe) {
   if (!unsafe) return '';
@@ -14,25 +13,14 @@ function escapeXml(unsafe) {
     .replace(/'/g, '&apos;');
 }
 
-export async function fetchArticles() {
+// 공개 소식/정보 글(최대 50건). D1 에서 직접 읽는다. 실패하면 빈 목록(사이트맵·RSS 는 정적 항목만 낸다).
+export async function fetchArticles(env) {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_site_articles`, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ p_limit: 50 }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return Array.isArray(data) ? data : [];
-    }
+    return await listPublicArticles(env, { limit: 50 });
   } catch (err) {
     console.error('Error fetching articles for sitemap/rss:', err);
+    return [];
   }
-  return [];
 }
 
 const STATIC_PAGES = [
@@ -43,8 +31,8 @@ const STATIC_PAGES = [
   { path: '/privacy/', priority: '0.3', changefreq: 'yearly' },
 ];
 
-export async function generateSitemap() {
-  const articles = await fetchArticles();
+export async function generateSitemap(env) {
+  const articles = await fetchArticles(env);
   const today = new Date().toISOString().split('T')[0];
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
@@ -75,8 +63,8 @@ export async function generateSitemap() {
   return xml;
 }
 
-export async function generateRss() {
-  const articles = await fetchArticles();
+export async function generateRss(env) {
+  const articles = await fetchArticles(env);
   const now = new Date().toUTCString();
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;

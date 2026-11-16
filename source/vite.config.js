@@ -44,38 +44,17 @@ const groupwareSpaFallback = {
 };
 
 
-// .env 없이 돌리면 Supabase 주소가 빈 값으로 들어가서, 그룹웨어가 로그인 화면에서
-// "Supabase 연결 설정이 필요합니다" 만 띄우고 멈춘다. 화면은 멀쩡히 그려지기 때문에
-// 무엇이 빠졌는지 알아채기 어렵다.
-//   build : 그대로 배포되면 실제 사이트가 죽으므로 멈춘다.
-//   dev   : 공개 사이트만 손볼 때는 키 없이도 쓸 수 있어야 하니, 멈추는 대신
-//           터미널에 눈에 띄게 알린다.
-function checkSupabaseEnv(mode, command) {
+// 그룹웨어는 이제 같은 Worker 의 /api/gw 를 쓰므로 VITE_SUPABASE_* 없이도 빌드·로그인이 된다.
+// 아직 src/shared/supabaseAnon.js(공개 사이트의 기사·팝업 조회)만 이 값을 읽는다. 없으면 그 부분만 비어 보이니 경고만 하고 빌드는 막지 않는다.
+function checkSupabaseEnv(mode) {
   const env = loadEnv(mode, projectRoot, 'VITE_');
-  const missing = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY']
-    .filter((key) => !env[key]?.trim());
+  const missing = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'].filter((key) => !env[key]?.trim());
   if (missing.length === 0) return;
-
-  if (command === 'build') {
-    throw new Error(
-      `${missing.join(', ')} 이(가) 없어 빌드를 멈춥니다. source/.env 를 만든 뒤 다시 빌드해 주세요.\n`
-      + '이 값 없이 만든 번들은 그룹웨어 로그인이 동작하지 않습니다.',
-    );
-  }
-
-  console.warn(
-    `\n\u001b[33m┌─ source/.env 가 없습니다 ─────────────────────────────\u001b[0m\n`
-    + `\u001b[33m│\u001b[0m 빠진 값: ${missing.join(', ')}\n`
-    + `\u001b[33m│\u001b[0m 공개 사이트는 그대로 보이지만 \u001b[1m/groupware/ 로그인은 동작하지 않습니다.\u001b[0m\n`
-    + `\u001b[33m│\u001b[0m 고치려면: cp .env.example .env 로 만든 뒤 Supabase 대시보드의\n`
-    + `\u001b[33m│\u001b[0m Settings → API 에서 Project URL 과 publishable key 를 채우고,\n`
-    + `\u001b[33m│\u001b[0m 개발 서버를 다시 시작하세요.\n`
-    + `\u001b[33m└──────────────────────────────────────────────────────\u001b[0m\n`,
-  );
+  console.warn(`[vite] ${missing.join(', ')} 없음 — 공개 사이트의 기사/팝업 조회(shared/supabaseAnon.js)는 비활성입니다. 그룹웨어에는 영향 없음.`);
 }
 
 export default defineConfig(({ command, mode }) => {
-  checkSupabaseEnv(mode, command);
+  checkSupabaseEnv(mode);
   return {
     plugins: [groupwareSpaFallback, preserveLegacyScript, react()],
     publicDir: 'static',

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { createChannel } from '../lib/realtime';
 import { useAuth } from '../context/AuthContext';
 
 export function usePresence() {
@@ -12,8 +12,8 @@ export function usePresence() {
       return;
     }
 
-    // presence channel name
-    const channel = supabase.channel('online-users');
+    // 접속자 명단은 서버(PresenceHub)가 세션으로 확인한 신원으로 만든다. track() 페이로드는 호환용일 뿐 서버에 보내지 않는다.
+    const channel = createChannel('online-users');
 
     channel
       .on('presence', { event: 'sync' }, () => {

@@ -15,7 +15,18 @@ export default function HeroSection() {
       <div className="hero-inner content-width">
         <div className="hero-copy reveal">
           <span className="eyebrow eyebrow-light"><i /> 3PL &amp; Fresh Fulfillment Partner</span>
-          <h1 id="hero-title">Logistics Simplified.<br /><span>Success Delivered.</span></h1>
+          {/* 단어마다 따로 떠오르고, 윤곽선 줄은 빛이 훑고 지나간다. 읽는 말은 그대로 한 문장이라 aria-label 로 통째로 알린다. */}
+          <h1 id="hero-title" aria-label="Logistics Simplified. Success Delivered.">
+            <span className="hero-line" aria-hidden="true">
+              <span className="hero-word" style={{ '--i': 0 }}>Logistics</span>{' '}
+              <span className="hero-word" style={{ '--i': 1 }}>Simplified.</span>
+            </span>
+            <br aria-hidden="true" />
+            <span className="hero-line hero-line--outline" aria-hidden="true">
+              <span className="hero-word" style={{ '--i': 2 }}>Success</span>{' '}
+              <span className="hero-word" style={{ '--i': 3 }}>Delivered.</span>
+            </span>
+          </h1>
           <p>3PL 물류대행과 신선식품 풀필먼트부터 기업운송, 보관물류, 물류컨설팅까지.<br className="desktop-only" /> 비즈니스 운영에 필요한 물류 서비스를 한곳에서 살펴보세요.</p>
           <div className="hero-actions">
             <a className="button button-primary" href="#services">

@@ -1,8 +1,8 @@
 // jeakyungdrive01 구글 계정으로 일정 등록·수정·삭제, 첨부파일, 문서 만들기를 한다.
 // 비밀값 GOOGLE_OAUTH = {"id","secret","refresh"} (OAuth 클라이언트 + 새로 고침 토큰,
 // 범위: calendar.events, drive.file). 구글 토큰은 브라우저로 내보내지 않는다.
-export const SUPABASE_URL = 'https://vzswlvumcdxnryrfwkkl.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Jl43SzCeIQ90W-yYKgCQNA_2bS1K7Sd';
+import { currentUser, getEffectiveRole, roleAtLeast } from '../api/lib/auth.js';
+import { logGoogleActivity } from '../api/lib/portalUtil.js';
 export const CALENDAR_ID = '23da234101aae757627bf70746d31eaf4ea13c229f89dd04cfc1f95f2ecc5ccd@group.calendar.google.com';
 const CAL = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events`;
 const KST_OFFSET_MS = 9 * 3_600_000;
@@ -23,29 +23,18 @@ export function json(data, status = 200) {
   });
 }
 
-async function supabaseRpc(token, name, body = {}) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  return res.ok ? res.json() : null;
+// 로그인 토큰(D1 세션)으로 사용자를 확인한다. 승인된 직원이 아니면 null.
+export async function getMember(request, env) {
+  const user = await currentUser({ request, env });
+  if (!user) return null;
+  const role = await getEffectiveRole(env, user.id);
+  if (!role) return null;
+  return { id: user.id, isAdmin: roleAtLeast(role, 'admin') };
 }
 
-// 로그인 토큰으로 사용자를 확인한다. 승인 회원이 아니면 null.
-export async function getMember(request) {
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!token) return null;
-  const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` } });
-  if (!userRes.ok) return null;
-  const user = await userRes.json();
-  if ((await supabaseRpc(token, 'is_approved_member')) !== true) return null;
-  const isAdmin = (await supabaseRpc(token, 'is_membership_admin')) === true;
-  return { id: user.id, token, isAdmin };
-}
-
-export function logActivity(member, kind, title, targetId, url) {
-  return supabaseRpc(member.token, 'log_google_activity', { p_kind: kind, p_title: title, p_target_id: targetId ?? null, p_url: url ?? null });
+// 기록 실패가 구글 작업 결과를 막지 않게 삼킨다.
+export async function logActivity(env, member, kind, title, targetId, url) {
+  try { await logGoogleActivity(env, member.id, kind, title, targetId, url); } catch (e) { console.error('google activity log', e?.message || e); }
 }
 
 export async function googleToken(env) {
@@ -143,7 +132,7 @@ function eventBody(form, times) {
 }
 
 export async function handleCalendarWrite(request, env, url) {
-  const member = await getMember(request);
+  const member = await getMember(request, env);
   if (!member) return json({ error: 'forbidden' }, 403);
   if (!env?.GOOGLE_OAUTH) return json({ error: 'not_configured' }, 503);
   const match = /^\/api\/calendar\/events(?:\/([A-Za-z0-9_-]+))?$/.exec(url.pathname);
@@ -162,7 +151,7 @@ export async function handleCalendarWrite(request, env, url) {
         body: JSON.stringify({ ...body, attachments, extendedProperties: { private: { createdBy: member.id } } }),
       });
       const created = await res.json();
-      await logActivity(member, 'event_create', body.summary, created.id, created.htmlLink);
+      await logActivity(env, member, 'event_create', body.summary, created.id, created.htmlLink);
       return json({ event: mapEvent(created, member) }, 201);
     }
     if (!eventId) return json({ error: 'method_not_allowed' }, 405);
@@ -173,7 +162,7 @@ export async function handleCalendarWrite(request, env, url) {
     if (!member.isAdmin && owner !== member.id) return json({ error: 'not_owner' }, 403);
     if (request.method === 'DELETE') {
       await google(env, `${CAL}/${eventId}`, { method: 'DELETE' });
-      await logActivity(member, 'event_delete', current.summary || '(제목 없음)', eventId, null);
+      await logActivity(env, member, 'event_delete', current.summary || '(제목 없음)', eventId, null);
       return json({ ok: true });
     }
     if (request.method === 'PATCH') {
@@ -188,7 +177,7 @@ export async function handleCalendarWrite(request, env, url) {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, attachments }),
       });
       const updated = await res.json();
-      await logActivity(member, 'event_update', body.summary, eventId, updated.htmlLink);
+      await logActivity(env, member, 'event_update', body.summary, eventId, updated.htmlLink);
       return json({ event: mapEvent(updated, member) });
     }
     return json({ error: 'method_not_allowed' }, 405);
@@ -199,7 +188,7 @@ export async function handleCalendarWrite(request, env, url) {
 
 // 첨부파일 내려받기. 구글 계정이 없는 직원도 열 수 있게 Worker 가 대신 받아 준다.
 export async function handleCalendarFile(request, env, url) {
-  const member = await getMember(request);
+  const member = await getMember(request, env);
   if (!member) return json({ error: 'forbidden' }, 403);
   const id = url.searchParams.get('id') || '';
   if (!/^[A-Za-z0-9_-]{10,}$/.test(id) || !env?.GOOGLE_OAUTH) return json({ error: 'invalid' }, 400);
@@ -226,7 +215,7 @@ export const DOCS_FOLDER_ID = '1fO-RtkoocBUQQ4zb6q0KoX4dgREGcQbZ';
 // 사람은 누구나 편집할 수 있게 연다(만든 직원이 구글 계정 없이도 바로 쓰도록).
 export async function handleDocs(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
-  const member = await getMember(request);
+  const member = await getMember(request, env);
   if (!member) return json({ error: 'forbidden' }, 403);
   if (!env?.GOOGLE_OAUTH) return json({ error: 'not_configured' }, 503);
   let input;
@@ -246,7 +235,7 @@ export async function handleDocs(request, env) {
     await google(env, `https://www.googleapis.com/drive/v3/files/${file.id}/permissions`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'writer', type: 'anyone' }),
     });
-    await logActivity(member, 'doc_create', `[${type.label}] ${file.name}`, file.id, file.webViewLink);
+    await logActivity(env, member, 'doc_create', `[${type.label}] ${file.name}`, file.id, file.webViewLink);
     return json({ id: file.id, name: file.name, url: file.webViewLink }, 201);
   } catch {
     return json({ error: 'google_unavailable' }, 502);

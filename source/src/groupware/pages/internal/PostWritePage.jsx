@@ -234,7 +234,7 @@ export default function PostWritePage() {
       <div className="gw-admin-actions">
         <button type="button" className="gw-secondary-button" onClick={goToList}>목록 보기</button>
         <button className="gw-primary-button" type="submit" disabled={saving || uploadingAttachments}>
-          {saving ? '게시 중…' : '게시'}
+          {postId ? (saving ? '저장 중…' : '수정저장') : (saving ? '게시 중…' : '게시')}
         </button>
         <button className="gw-secondary-button" type="button" disabled={saving || uploadingAttachments} onClick={(event) => submit(event.currentTarget.form, 'draft')}>
           임시 저장

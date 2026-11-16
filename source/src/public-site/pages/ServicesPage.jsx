@@ -5,6 +5,7 @@ import PopupDocumentContent from '../../shared/popup/PopupDocumentContent.jsx';
 import '../../shared/popup/popup.css';
 import ShareButtonGroup from '../components/common/ShareButtonGroup.jsx';
 import { resolveArticleThumbnail, shouldShowArticleDetailThumb } from '../utils/articleThumbnails.js';
+import PinBadge from '../components/common/PinBadge.jsx';
 
 // 서비스별 칼럼 전용 페이지. 홈 화면 서비스 카드의 "자세히 보기"와 카드 안
 // 흐르는 띠 그림이 모두 이 주소(?service=3pl 등)로 보낸다.
@@ -205,6 +206,7 @@ export default function ServicesPage() {
                   <li key={article.id}>
                     <button type="button" className="news-card" onClick={() => openArticle(article.id)}>
                       <span className="news-card-thumb">
+                        {article.is_pinned && <PinBadge />}
                         {resolveArticleThumbnail(article)
                           ? <img src={resolveArticleThumbnail(article)} alt="" decoding="async" />
                           : <span className="news-card-thumb-fallback" aria-hidden="true">JEAKYUNG</span>}

@@ -51,6 +51,15 @@ const ICS = [
   'END:VCALENDAR',
 ].join('\r\n');
 
+const fakeDb = ({ approved }) => ({
+  prepare: (sql) => ({
+    bind: () => ({
+      first: async () => (sql.includes('FROM sessions') ? { id: 'u1', email: 'u1@x' }
+        : sql.includes('user_role_assignments') ? (approved ? { code: 'employee' } : null) : null),
+    }),
+  }),
+});
+
 const day = (s) => Date.parse(`${s}T00:00:00Z`);
 
 test('종일·UTC·반복·예외·변경·취소 일정을 한국 시각으로 펼친다', () => {
@@ -69,21 +78,18 @@ test('로그인 토큰이 없으면 막고, 승인 회원이 아니면 캘린더
   const req = (auth) => new Request('https://jeakyung.com/api/calendar?start=2026-11-01&end=2026-11-30', { headers: auth ? { Authorization: auth } : {} });
   assert.equal((await handleCalendar(req(null), {})).status, 401);
   let feedCalled = false;
-  globalThis.fetch = async (url) => {
-    if (String(url).includes('is_approved_member')) return new Response('false', { status: 200 });
+  globalThis.fetch = async () => {
     feedCalled = true;
     return new Response(ICS);
   };
-  const denied = await handleCalendar(req('Bearer token'), { GOOGLE_CALENDAR_ICS_URL: 'https://example.com/private.ics' });
+  const denied = await handleCalendar(req('Bearer token'), { GOOGLE_CALENDAR_ICS_URL: 'https://example.com/private.ics', DB: fakeDb({ approved: false }) });
   assert.equal(denied.status, 403);
   assert.equal(feedCalled, false);
 });
 
 test('승인 회원에게는 일정만 주고 캘린더 주소는 내보내지 않는다', async () => {
-  globalThis.fetch = async (url) => (String(url).includes('is_approved_member')
-    ? new Response('true', { status: 200 })
-    : new Response(ICS));
-  const res = await handleCalendar(new Request('https://jeakyung.com/api/calendar?start=2026-11-01&end=2026-11-30', { headers: { Authorization: 'Bearer token' } }), { GOOGLE_CALENDAR_ICS_URL: 'https://example.com/secret-private.ics' });
+  globalThis.fetch = async () => new Response(ICS);
+  const res = await handleCalendar(new Request('https://jeakyung.com/api/calendar?start=2026-11-01&end=2026-11-30', { headers: { Authorization: 'Bearer token' } }), { GOOGLE_CALENDAR_ICS_URL: 'https://example.com/secret-private.ics', DB: fakeDb({ approved: true }) });
   const text = await res.text();
   assert.equal(res.status, 200);
   assert.ok(!text.includes('secret-private'));

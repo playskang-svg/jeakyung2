@@ -38,10 +38,11 @@ function UsageMetric({ label, value, detail, tone = '' }) {
 // 부르지 않도록 이 패널은 표시만 담당한다.
 export default function SystemUsagePanel({ usage: incoming, loading = false, onReload }) {
   const usage = incoming ?? EMPTY_USAGE;
-  const error = incoming ? '' : '시스템 사용량을 불러오지 못했습니다. 관리자 권한과 Supabase 마이그레이션을 확인해 주세요.';
+  const error = incoming ? '' : '시스템 사용량을 불러오지 못했습니다. 관리자 권한과 서버(D1 마이그레이션) 상태를 확인해 주세요.';
 
   const { members, content, attachments, dashboards, activity, boards } = usage;
   const fileDetails = usage.file_details ?? EMPTY_USAGE.file_details;
+  const cloudflare = usage.cloudflare; // D1 크기·R2 총량(서버가 알려 줄 때만)
   const [cleanupState, setCleanupState] = useState({ busy: false, message: '', tone: '' });
   // 목록에서 고른 파일. 지운 뒤에는 목록이 새로 오므로 함께 비운다.
   const [picked, setPicked] = useState(() => new Set());
@@ -140,6 +141,7 @@ export default function SystemUsagePanel({ usage: incoming, loading = false, onR
             <UsageMetric label="활성 첨부 용량" value={bytes(attachments.active_bytes)} detail={`본문 이미지 ${number(attachments.inline_images)}장 · 일반 첨부 ${number(attachments.general_files)}개`} />
             <UsageMetric label="정리 대기" value={`${number(attachments.cleanup_candidates)}개`} detail={`${bytes(attachments.cleanup_bytes)} · 기한 도래 ${number(attachments.due_cleanup_count)}개`} tone={Number(attachments.due_cleanup_count) > 0 ? 'warning' : ''} />
             <UsageMetric label="Storage 객체" value={`${number(attachments.object_count)}개`} detail={`${bytes(attachments.object_bytes)} · 미등록 ${number(attachments.orphan_object_count)}개`} tone={Number(attachments.orphan_object_count) > 0 ? 'warning' : ''} />
+            {cloudflare?.d1_bytes != null && <UsageMetric label="D1 데이터베이스" value={bytes(cloudflare.d1_bytes)} detail={`무료 한도 ${bytes(cloudflare.d1_limit_bytes)} · R2 ${number(cloudflare.r2_object_count)}개 ${bytes(cloudflare.r2_bytes)}`} />}
             <UsageMetric label="가장 큰 파일" value={fileDetails.largest_file ? bytes(fileDetails.largest_file.file_size) : '없음'} detail={fileDetails.largest_file ? `${fileDetails.largest_file.board_name} · ${fileDetails.largest_file.original_name}` : '등록된 첨부파일 없음'} />
           </div>
 

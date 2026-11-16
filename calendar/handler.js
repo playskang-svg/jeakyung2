@@ -2,8 +2,6 @@
 // 주소는 Worker 비밀값 GOOGLE_CALENDAR_ICS_URL 에만 두고 브라우저로 내보내지 않는다.
 import { getMember, listApiEvents } from './google.js';
 
-const SUPABASE_URL = 'https://vzswlvumcdxnryrfwkkl.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Jl43SzCeIQ90W-yYKgCQNA_2bS1K7Sd';
 const FEED_TTL_MS = 60_000;
 const MAX_RANGE_DAYS = 100;
 const DAY_MS = 86_400_000;
@@ -177,13 +175,8 @@ export function eventsInRange(events, rangeStart, rangeEnd) {
   return result.sort((a, b) => a.start.localeCompare(b.start));
 }
 
-async function isApprovedMember(token) {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_approved_member`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: '{}',
-  });
-  return response.ok && (await response.json()) === true;
+async function isApprovedMember(request, env) {
+  return Boolean(await getMember(request, env));
 }
 
 async function loadEvents(url) {
@@ -208,7 +201,7 @@ export async function handleCalendar(request, env) {
   if (!(rangeEnd >= rangeStart) || rangeEnd - rangeStart > MAX_RANGE_DAYS * DAY_MS) return json({ error: 'invalid_range' }, 400);
   // 구글 API 연결(GOOGLE_OAUTH)이 있으면 첨부·수정 권한까지 담긴 API로 읽는다.
   if (env?.GOOGLE_OAUTH) {
-    const member = await getMember(request);
+    const member = await getMember(request, env);
     if (!member) return json({ error: 'forbidden' }, 403);
     try {
       return json({ available: true, canWrite: true, events: await listApiEvents(env, member, startParam, endParam) });
@@ -216,7 +209,7 @@ export async function handleCalendar(request, env) {
       return json({ error: 'calendar_unavailable' }, 502);
     }
   }
-  if (!(await isApprovedMember(token))) return json({ error: 'forbidden' }, 403);
+  if (!(await isApprovedMember(request, env))) return json({ error: 'forbidden' }, 403);
   if (!env?.GOOGLE_CALENDAR_ICS_URL) return json({ available: false, events: [] }, 503);
   try {
     const events = await loadEvents(env.GOOGLE_CALENDAR_ICS_URL);

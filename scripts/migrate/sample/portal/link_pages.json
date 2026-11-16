@@ -1,0 +1,28 @@
+[
+  {
+    "id": "c0000000-0000-4000-8000-000000000001",
+    "title": "업무 페이지",
+    "slug": "work-page",
+    "description": "샘플 페이지",
+    "is_active": true,
+    "sort_order": 10,
+    "button_box_id": "b0000000-0000-4000-8000-000000000001",
+    "visibility": "all",
+    "created_by": "11111111-1111-4111-8111-111111111111",
+    "created_at": "2026-08-23T00:00:00+00:00",
+    "updated_at": "2026-08-23T00:00:00+00:00"
+  },
+  {
+    "id": "c0000000-0000-4000-8000-000000000002",
+    "title": "대표님 전용",
+    "slug": "ceo-private",
+    "description": null,
+    "is_active": true,
+    "sort_order": 90,
+    "button_box_id": null,
+    "visibility": "super_admin",
+    "created_by": null,
+    "created_at": "2026-09-11T00:00:00+00:00",
+    "updated_at": "2026-09-11T00:00:00+00:00"
+  }
+]

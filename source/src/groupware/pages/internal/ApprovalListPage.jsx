@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { approvalService } from '../../services/approvalService';
-import { supabase } from '../../lib/supabase';
 
 const ApprovalListPage = ({ type }) => {
   const [documents, setDocuments] = useState([]);
@@ -27,61 +26,8 @@ const ApprovalListPage = ({ type }) => {
         return;
       }
 
-      const {
-        data: { user },
-        error: userError
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-      if (!user) throw new Error('로그인이 필요합니다.');
-
-      let query = supabase
-        .from('approval_documents')
-        .select(`
-          *,
-          template:template_id (name)
-        `)
-        .order('created_at', { ascending: false });
-
-      if (type === 'drafts') {
-        query = query
-          .eq('drafter_user_id', user.id)
-          .eq('status', 'draft');
-      } else if (type === 'outbox') {
-        query = query
-          .eq('drafter_user_id', user.id)
-          .in('status', [
-            'submitted',
-            'in_progress',
-            'held',
-            'rejected',
-            'recalled'
-          ]);
-      } else if (type === 'completed') {
-        query = query.eq('status', 'approved');
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      const drafterIds = Array.from(new Set((data || []).map((doc) => doc.drafter_user_id).filter(Boolean)));
-      let drafterMap = {};
-      if (drafterIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, name, full_name, preferred_name')
-          .in('id', drafterIds);
-        if (profiles) {
-          drafterMap = Object.fromEntries(
-            profiles.map((p) => [p.id, p.preferred_name || p.full_name || p.name || '알 수 없음'])
-          );
-        }
-      }
-
-      const formatted = (data || []).map((doc) => ({
-        ...doc,
-        drafter_name: doc.drafter_name || drafterMap[doc.drafter_user_id] || '알 수 없음'
-      }));
+      // 서버가 열람 가능한 문서만 돌려준다(기안자 이름·양식 이름 포함).
+      const formatted = await approvalService.listDocuments(type);
 
       setDocuments(formatted);
     } catch (error) {

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "679d0508-671c-4157-9727-1bdf66216b27",
+    "name": "회사",
+    "code": "company",
+    "description": "전사 공지와 업무 게시판",
+    "sort_order": 10,
+    "is_system": true,
+    "is_active": true,
+    "archived_at": null,
+    "created_at": "2026-10-01T09:00:00+00:00",
+    "updated_at": "2026-10-01T09:00:00+00:00"
+  }
+]

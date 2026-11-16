@@ -1,6 +1,5 @@
+import { fetchBlobUrl } from '../lib/api.js';
 import { requireSupabase } from '../lib/supabase.js';
-
-const PHOTO_BUCKET = 'groupware-profile-photos';
 
 export async function updateMyProfile(values) {
   const { data, error } = await requireSupabase().rpc('update_my_employee_profile', {
@@ -72,9 +71,8 @@ export async function uploadSignupProfilePhoto({ userId, uploadToken, file }) {
   return data;
 }
 
-export async function getProfilePhotoUrl(storagePath, expiresIn = 300) {
+// 사진은 로그인 확인 뒤에만 내려가므로 토큰을 실어 받아 object URL 로 쓴다(<img> 는 헤더를 못 보낸다). 경로별로 캐시한다.
+export async function getProfilePhotoUrl(storagePath) {
   if (!storagePath) return null;
-  const { data, error } = await requireSupabase().storage.from(PHOTO_BUCKET).createSignedUrl(storagePath, expiresIn);
-  if (error) throw error;
-  return data?.signedUrl ?? null;
+  return fetchBlobUrl(`/profile-photo?path=${encodeURIComponent(storagePath)}`);
 }

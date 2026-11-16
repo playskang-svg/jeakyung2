@@ -1,0 +1,27 @@
+[
+  {
+    "code": "super_admin",
+    "name": "시스템 관리자",
+    "sort_order": 10
+  },
+  {
+    "code": "admin",
+    "name": "관리자",
+    "sort_order": 20
+  },
+  {
+    "code": "department_head",
+    "name": "부서장",
+    "sort_order": 30
+  },
+  {
+    "code": "team_lead",
+    "name": "팀장",
+    "sort_order": 40
+  },
+  {
+    "code": "employee",
+    "name": "직원",
+    "sort_order": 50
+  }
+]
