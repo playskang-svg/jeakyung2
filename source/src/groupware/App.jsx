@@ -41,7 +41,7 @@ function TalkRoute() {
 }
 
 function MailboxRoute() {
-  return <LazyBoundary message="재경사서함을 불러오고 있습니다."><MailboxPage /></LazyBoundary>;
+  return <LazyBoundary message="쪽지함을 불러오고 있습니다."><MailboxPage /></LazyBoundary>;
 }
 
 function EditorRoute() {

@@ -1,4 +1,4 @@
-// 재경사서함(사내 쪽지): 제목·본문(편집기)·첨부를 직원 여러 명에게 보내고, 받은 쪽지함·보낸 쪽지함에서 본다.
+// 쪽지함(사내 쪽지): 제목·본문(편집기)·첨부를 직원 여러 명에게 보내고, 받은 쪽지함·보낸 쪽지함에서 본다.
 //  - 보내기: 승인된 직원만, 받는 사람도 승인된 직원(나 자신 제외), 최대 50명.
 //  - 읽기: 보낸 사람과 받는 사람만. 받는 사람끼리는 누가 함께 받았는지 보이고, 읽음 여부는 보낸 사람만 본다.
 //  - 받은 쪽지는 상단 알림(groupware_notifications)에도 한 줄씩 쌓이고, 쪽지를 열면 그 알림도 읽음이 된다.
@@ -45,29 +45,34 @@ async function access(env, messageId, userId) {
 }
 
 export function register(router) {
-  // 받은 쪽지함(inbox) / 보낸 쪽지함(sent). 최신순, p_before(created_at) 로 이전 페이지.
+  // 받은 쪽지함(inbox) / 보낸 쪽지함(sent) / 전체(all = 둘을 합쳐 시간순). 최신순, p_before(created_at) 로 이전 페이지.
+  // 각 줄에 direction('in' 받음 / 'out' 보냄)을 붙여 전체 목록에서도 구분한다.
   rpc('mail_list', async (ctx, p) => {
     const { env } = ctx;
     const { user } = await requireMember(ctx);
     const before = p.p_before ? String(p.p_before) : '9999';
     const attachments = '(SELECT COUNT(*) FROM mail_attachments a WHERE a.message_id=m.id)';
-    if (p.p_box === 'sent') {
-      return all(env,
-        `SELECT m.id, m.subject, substr(m.body_text,1,80) AS preview, m.created_at, ${attachments} AS attachment_count,
-                (SELECT COUNT(*) FROM mail_recipients r WHERE r.message_id=m.id) AS recipient_count,
-                (SELECT COUNT(*) FROM mail_recipients r WHERE r.message_id=m.id AND r.read_at IS NOT NULL) AS read_count,
-                (SELECT group_concat(n, ', ') FROM (SELECT ${DISPLAY} AS n FROM mail_recipients r JOIN profiles p ON p.id=r.user_id WHERE r.message_id=m.id LIMIT 3)) AS recipient_names
-           FROM mail_messages m
-          WHERE m.sender_id=? AND m.sender_deleted_at IS NULL AND m.created_at<?
-          ORDER BY m.created_at DESC LIMIT ${PAGE}`, user.id, before);
-    }
-    return all(env,
+    const sent = () => all(env,
+      `SELECT m.id, m.subject, substr(m.body_text,1,80) AS preview, m.created_at, ${attachments} AS attachment_count,
+              (SELECT COUNT(*) FROM mail_recipients r WHERE r.message_id=m.id) AS recipient_count,
+              (SELECT COUNT(*) FROM mail_recipients r WHERE r.message_id=m.id AND r.read_at IS NOT NULL) AS read_count,
+              (SELECT group_concat(n, ', ') FROM (SELECT ${DISPLAY} AS n FROM mail_recipients r JOIN profiles p ON p.id=r.user_id WHERE r.message_id=m.id LIMIT 3)) AS recipient_names
+         FROM mail_messages m
+        WHERE m.sender_id=? AND m.sender_deleted_at IS NULL AND m.created_at<?
+        ORDER BY m.created_at DESC LIMIT ${PAGE}`, user.id, before).then((rows) => rows.map((r) => ({ ...r, direction: 'out' })));
+    const inbox = () => all(env,
       `SELECT m.id, m.subject, substr(m.body_text,1,80) AS preview, m.created_at, ${attachments} AS attachment_count,
               r.read_at, m.sender_id, ${DISPLAY} AS sender_name, d.name AS sender_department
          FROM mail_recipients r JOIN mail_messages m ON m.id=r.message_id
          LEFT JOIN profiles p ON p.id=m.sender_id LEFT JOIN departments d ON d.id=p.department_id
         WHERE r.user_id=? AND r.deleted_at IS NULL AND m.created_at<?
-        ORDER BY m.created_at DESC LIMIT ${PAGE}`, user.id, before);
+        ORDER BY m.created_at DESC LIMIT ${PAGE}`, user.id, before).then((rows) => rows.map((r) => ({ ...r, direction: 'in' })));
+    if (p.p_box === 'sent') return sent();
+    if (p.p_box === 'all') {
+      const [a, b] = await Promise.all([inbox(), sent()]);
+      return [...a, ...b].sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, PAGE);
+    }
+    return inbox();
   });
 
   rpc('mail_unread_count', async (ctx) => {
