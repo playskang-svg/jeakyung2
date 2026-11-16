@@ -98,16 +98,17 @@ export default function AppShell() {
         <header className="gw-topbar">
           <div className="gw-topbar-title">
             <GroupwareBrand to="/" />
+            {/* 그룹웨어 홈(대시보드). 오른쪽 '홈페이지'는 회사 웹사이트로 나가므로, 안으로 돌아오는 길을
+                로고 옆 왼쪽 위에 글자와 함께 둔다(사용자 지시 2026-11-16). */}
+            <Link className="gw-groupware-home" to="/dashboard" title="그룹웨어 홈">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 18v3" /></svg>
+              <span>그룹웨어홈</span>
+            </Link>
           </div>
           <TopWeather />
           <div className="gw-topbar-tools" aria-label="사용자와 업무 도구">
             <TopSearch />
             <TopClock />
-            {/* 인트라넷 홈. 옆의 '홈페이지'는 회사 웹사이트로 나가므로, 여기
-                안으로 돌아오는 길을 따로 둔다. */}
-            <Link className="gw-intranet-home-button" to="/dashboard" title="인트라넷 홈" aria-label="인트라넷 홈">
-              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 18v3" /></svg>
-            </Link>
             <a className="gw-site-home-button" href="/" target="_blank" rel="noopener noreferrer" title="회사 홈페이지" aria-label="회사 홈페이지, 새 창">
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11 12 4l9 7" /><path d="M6 10v9h12v-9" /></svg>
               <span className="gw-tool-label">홈페이지</span>
