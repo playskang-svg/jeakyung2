@@ -13,7 +13,7 @@
     { "pattern": "b.jeakyung.com", "custom_domain": true, "zone_id": "76742882f920c70ae86e1d86a80ef7b5" }
   ],
   "vars": { "SMS_FROM": "01055160301", "SMS_TO": "01055160301", "LEGACY_SUPABASE_URL": "https://vzswlvumcdxnryrfwkkl.supabase.co", "LEGACY_SUPABASE_ANON_KEY": "sb_publishable_Jl43SzCeIQ90W-yYKgCQNA_2bS1K7Sd" },
-  "triggers": { "crons": ["10 19 * * *"] },
+  "triggers": { "crons": ["10 19 * * *", "20 22,2,6,9 * * *"] },
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [
     { "binding": "DB", "database_name": "jeakyung2-db", "database_id": "6d881746-42ac-4458-af49-a79b68aff226", "migrations_dir": "d1/migrations" }

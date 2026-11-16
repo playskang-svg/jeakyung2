@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import FolderButtons from '../../components/FolderButtons.jsx';
 import { getBoardOverview, getBoardPosts, resolvePostThumbnail } from '../../services/boardService.js';
-import { formatBoardPostDateTime } from '../../utils/datetime.js';
+import { formatBoardPostDate } from '../../utils/datetime.js';
 
 // 글머리 표시. 글쓰기 화면에서 체크한 것을 목록에서 제목 앞에 그림으로 알린다.
 // 어느 게시판이든 같은 그림을 쓴다. 글자로 적으면 제목이 밀리고 게시판마다
@@ -99,8 +99,8 @@ export default function BoardPage({ boardSlug: boardSlugProp, embedded = false, 
   // 표 형태 목록은 일반 게시판(공지·자유)에만 쓴다. 갤러리는 썸네일 격자,
   // 대화형은 댓글 수를 앞세운 카드가 각각 그 형식의 요점이라 그대로 둔다.
   const isTableList = !isDiscussion && overview.board.board_type !== 'gallery';
-  // 글 번호는 최신 글이 가장 큰 수가 되게 매긴다. 페이지를 넘겨도 이어진다.
-  const numberOf = (index) => totalCount - ((page - 1) * pageSize) - index;
+  // 글 번호는 서버가 게시판마다 오래된 글부터 1, 2, 3… 으로 매긴다(검색·탭과 상관없이 고정).
+  const numberOf = (post, index) => post.post_no ?? (totalCount - ((page - 1) * pageSize) - index);
 
   // 페이지 번호는 한 번에 다섯 개만 보인다. 100페이지짜리 게시판에서
   // 번호가 줄을 넘겨 흐르는 것을 막는다.
@@ -179,7 +179,7 @@ export default function BoardPage({ boardSlug: boardSlugProp, embedded = false, 
           <tbody>
             {posts.items.map((post, index) => (
               <tr key={post.id} className={post.is_pinned ? 'is-pinned' : ''}>
-                <td className="gw-post-table-no">{post.is_pinned ? <span className="gw-post-table-badge">공지</span> : numberOf(index)}</td>
+                <td className="gw-post-table-no">{post.is_pinned ? <span className="gw-post-table-badge">공지</span> : numberOf(post, index)}</td>
                 <td className="gw-post-table-category">{categoryNameOf(post)}</td>
                 <td className="gw-post-table-title">
                   <PostFlags post={post} />
@@ -192,8 +192,8 @@ export default function BoardPage({ boardSlug: boardSlugProp, embedded = false, 
                     {post.comment_count}
                   </span>}
                 </td>
-                <td className="gw-post-table-author">{formatAuthor(post, overview.board.settings)}</td>
-                <td className="gw-post-table-date">{formatBoardPostDateTime(post)}</td>
+                <td className="gw-post-table-author">{formatAuthor(post)}</td>
+                <td className="gw-post-table-date">{formatBoardPostDate(post)}</td>
               </tr>
             ))}
             {posts.items.length === 0 && <tr><td colSpan={5} className="gw-post-table-empty">{emptyMessage}</td></tr>}
@@ -208,8 +208,8 @@ export default function BoardPage({ boardSlug: boardSlugProp, embedded = false, 
             {post.comment_count > 0 && <span title={`댓글 ${post.comment_count}개`}>💬 {post.comment_count}</span>}
             {post.attachment_count > 0 && <span title={`첨부 ${post.attachment_count}개`}>📎 {post.attachment_count}</span>}
             <span className="gw-post-list-category">{categoryNameOf(post)}</span>
-            <span className="gw-post-list-author">{formatAuthor(post, overview.board.settings)}</span>
-            <time>{formatBoardPostDateTime(post)}</time>
+            <span className="gw-post-list-author">{formatAuthor(post)}</span>
+            <time>{formatBoardPostDate(post)}</time>
           </div></article>)}</div>
         {posts.items.length === 0 && <p className="gw-empty-state">{emptyMessage}</p>}
       </>
@@ -235,10 +235,7 @@ export default function BoardPage({ boardSlug: boardSlugProp, embedded = false, 
   </article>;
 }
 
-function formatAuthor(post, settings) {
-  const parts = [post.author_name];
-  if (settings.show_author_department && post.author_department) parts.push(post.author_department);
-  if (settings.show_author_position && post.author_position) parts.push(post.author_position);
-  if (settings.show_author_job_title && post.author_job_title) parts.push(post.author_job_title);
-  return parts.filter(Boolean).join(' · ');
+// 목록에는 작성자 이름만 둔다(사용자 지시 2026-11-16). 소속·직급은 글을 열면 보인다.
+function formatAuthor(post) {
+  return post.author_name || '';
 }

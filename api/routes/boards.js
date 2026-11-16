@@ -152,11 +152,16 @@ rpc('get_board_posts', async (ctx, p) => {
     else if (scope === 'author') { where += " AND (CASE WHEN p.is_anonymous=1 THEN '익명' ELSE pr.name END) LIKE ? ESCAPE '\\'"; binds.push(like); }
     else { where += " AND (p.title LIKE ? ESCAPE '\\' OR p.content LIKE ? ESCAPE '\\')"; binds.push(like, like); }
   }
+  const from = `FROM board_posts p LEFT JOIN profiles pr ON pr.id=p.author_user_id LEFT JOIN board_categories c ON c.id=p.category_id`;
+  // 글 번호: 게시판마다 오래된 글이 1번, 새 글일수록 커진다. 검색·탭과 상관없이 같은 글은 늘 같은 번호.
+  // 이관된 글은 원래 작성 시각(post_prefix 'legacy-date:<초>')으로 줄 세운다.
+  const dateKey = (a) => `CASE WHEN ${a}.post_prefix LIKE 'legacy-date:%' THEN strftime('%Y-%m-%dT%H:%M:%fZ', CAST(substr(${a}.post_prefix, 13) AS INTEGER), 'unixepoch') ELSE ${a}.created_at END`;
   const lastComment = '(SELECT MAX(cm.created_at) FROM board_comments cm WHERE cm.post_id=p.id AND cm.deleted_at IS NULL)';
   const sort = board.board_type === 'discussion' ? `COALESCE(${lastComment}, p.created_at) DESC, p.created_at DESC`
     : s.default_sort === 'popular' ? '(p.view_count + p.comment_count*3) DESC, p.created_at DESC'
-      : s.default_sort === 'oldest' ? 'p.created_at ASC' : 'p.created_at DESC';
-  const from = `FROM board_posts p LEFT JOIN profiles pr ON pr.id=p.author_user_id LEFT JOIN board_categories c ON c.id=p.category_id`;
+      : s.default_sort === 'oldest' ? `${dateKey('p')} ASC` : `${dateKey('p')} DESC`;
+  const postNo = `(SELECT COUNT(*) FROM board_posts q WHERE q.board_id=p.board_id AND q.status='published' AND q.deleted_at IS NULL
+                     AND (${dateKey('q')} < ${dateKey('p')} OR (${dateKey('q')} = ${dateKey('p')} AND q.id <= p.id)))`;
 
   const [rows, total, locked] = await Promise.all([
     all(ctx.env,
@@ -165,7 +170,7 @@ rpc('get_board_posts', async (ctx, p) => {
               (SELECT d.name FROM departments d WHERE d.id=pr.department_id) AS dept,
               (SELECT x.name FROM positions x WHERE x.id=pr.position_id) AS pos,
               (SELECT j.name FROM job_titles j WHERE j.id=pr.job_title_id) AS job,
-              p.cover_attachment_id,p.thumb_inline_attachment_id,p.thumb_external_image_src
+              p.cover_attachment_id,p.thumb_inline_attachment_id,p.thumb_external_image_src,${postNo} AS post_no
          ${from} WHERE ${where} ORDER BY p.is_pinned DESC, ${sort} LIMIT ? OFFSET ?`, ...binds, pageSize, (page - 1) * pageSize),
     first(ctx.env, `SELECT COUNT(*) AS n ${from} WHERE ${where}`, ...binds),
     category ? canAccessCategory(ctx.env, access.userId, category).then((ok) => !ok) : Promise.resolve(false),
@@ -175,7 +180,7 @@ rpc('get_board_posts', async (ctx, p) => {
     items: rows.map((r) => {
       const anon = bool(r.is_anonymous);
       return {
-        id: r.id, title: r.title, prefix: r.post_prefix, category: r.category ?? null,
+        id: r.id, post_no: r.post_no, title: r.title, prefix: r.post_prefix, category: r.category ?? null,
         is_notice: bool(r.is_notice), is_important: bool(r.is_important), is_pinned: bool(r.is_pinned),
         view_count: r.view_count, comment_count: r.comment_count, attachment_count: r.attachment_count,
         created_at: r.created_at, last_activity_at: r.last_comment_at ?? r.created_at,

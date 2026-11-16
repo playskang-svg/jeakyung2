@@ -20,4 +20,13 @@ export function formatBoardPostDateTime(post) {
   return formatBoardDateTime(match ? Number(match[1]) * 1000 : post?.created_at);
 }
 
+// 목록용 짧은 날짜 "26.11.16". 시각은 글을 열었을 때만 보인다.
+export function formatBoardPostDate(post) {
+  const match = /^legacy-date:(\d{10})$/.exec(post?.prefix ?? '');
+  const date = new Date(match ? Number(match[1]) * 1000 : post?.created_at);
+  if (Number.isNaN(date.getTime())) return '';
+  const two = (n) => String(n).padStart(2, '0');
+  return `${two(date.getFullYear() % 100)}.${two(date.getMonth() + 1)}.${two(date.getDate())}`;
+}
+
 export default formatBoardDateTime;

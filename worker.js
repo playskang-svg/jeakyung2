@@ -45,6 +45,7 @@ import { runBoardAttachmentCleanup } from './api/lib/boardFiles.js';
 import { purgeOldChat } from './api/lib/chatFiles.js';
 import { archiveChatFiles } from './api/lib/chatArchive.js';
 import { archiveMailFiles, purgeOldMail } from './api/lib/mailFiles.js';
+import { collectLogisticsNews, handleLogisticsNews } from './api/lib/logisticsNews.js';
 export { PresenceHub } from './api/do/presence-hub.js';
 import { handleCalendar } from './calendar/handler.js';
 import { handleCalendarFile, handleCalendarWrite, handleDocs } from './calendar/google.js';
@@ -82,7 +83,10 @@ function applyCommonHeaders(response, pathname) {
 
 export default {
   // 매일 04:10(KST) 게시판 첨부 정리. wrangler.jsonc triggers.crons 와 짝이다.
-  async scheduled(_event, env, ctx) {
+  async scheduled(event, env, ctx) {
+    // 물류동향(물류 전문지 RSS → AI 요약)은 하루 여러 번 돈다. 나머지 정리 작업은 새벽 한 번(10 19 * * *)만.
+    ctx.waitUntil(collectLogisticsNews(env).catch((e) => console.error('logistics news', e?.message || e)));
+    if (event?.cron && event.cron !== '10 19 * * *') return;
     ctx.waitUntil(runBoardAttachmentCleanup(env, { calledBy: 'schedule' }));
     ctx.waitUntil(purgeOldInquiries(env)); // 문의 접수 보유 기간(6개월) 정리
     // 직원 채팅: 첨부는 10일 뒤 구글 드라이브로 옮기고(서버에서 삭제), 그다음 30일이 지난 대화를 지운다. 순서가 중요해 한 줄로 잇는다.
@@ -97,6 +101,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/gw/')) return handleApi(request, env, ctx);
+    if (url.pathname === '/api/public/logistics-news') return handleLogisticsNews(request, env);
     if (url.pathname === '/api/inquiry/status') return handleInquiryStatus(request, env);
     if (url.pathname === '/api/inquiry') return handleInquiry(request, env);
     if (url.pathname === '/api/chat/status') return handleChatStatus(request, env);
