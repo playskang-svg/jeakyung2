@@ -5,6 +5,7 @@ import '../../shared/popup/popup.css';
 import ShareButtonGroup from '../components/common/ShareButtonGroup.jsx';
 import { resolveArticleThumbnail, shouldShowArticleDetailThumb } from '../utils/articleThumbnails.js';
 import PinBadge from '../components/common/PinBadge.jsx';
+import LogisticsTrends from '../components/news/LogisticsTrends.jsx';
 
 // 소식/정보 전용 페이지. 분류 탭으로 목록을 거르고, 글을 누르면 같은
 // 화면에서 본문이 열린다. 뒤로가기 / 목록 보기 / 닫기와 브라우저 뒤로가기가
@@ -232,6 +233,8 @@ export default function NewsPage() {
                   </li>
                 ))}
               </ul>
+
+              <LogisticsTrends limit={10} />
             </>
           )}
         </div>
