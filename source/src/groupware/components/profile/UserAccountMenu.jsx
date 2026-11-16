@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import ProfileAvatar from './ProfileAvatar.jsx';
 
@@ -33,7 +34,10 @@ export default function UserAccountMenu({ onSignOutError }) {
             <time dateTime={signedInAt}>{new Date(signedInAt).toLocaleString('ko-KR')}</time>
           </p>
         )}
-        <div className="gw-user-menu-actions"><button type="button" onClick={signOut}>로그아웃</button></div>
+        <div className="gw-user-menu-actions">
+          <Link to="/profile" onClick={() => { if (detailsRef.current) detailsRef.current.open = false; }}>내 프로필</Link>
+          <button type="button" onClick={signOut}>로그아웃</button>
+        </div>
       </div>
     </details>
   );
