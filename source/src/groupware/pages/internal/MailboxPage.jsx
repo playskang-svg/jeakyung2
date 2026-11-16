@@ -9,10 +9,11 @@ import BoardPostEditor from '../../components/editor/BoardPostEditor.jsx';
 import BoardDocumentRenderer from '../../components/editor/BoardDocumentRenderer.jsx';
 import { CHAT_ACCEPT, CHAT_ALLOWED, CHAT_MAX_BYTES, sizeLabel } from '../../components/messenger/ChatBubbles.jsx';
 
-// 재경사서함(사내 쪽지). 주소:
-//   /mailbox            받은 쪽지함      /mailbox?box=sent   보낸 쪽지함
+// 재경사서함(사내 쪽지). 왼쪽 메뉴(쪽지 쓰기·전체·받은·보낸), 오른쪽에 목록 → 누르면 그 자리에서 읽기.
+// 주소(box 는 지금 보고 있는 쪽지함이라 읽기·쓰기 화면의 '목록으로'가 그 함으로 돌아간다):
+//   /mailbox?box=all    전체(받은+보낸)   /mailbox?box=inbox  받은 쪽지함   /mailbox?box=sent  보낸 쪽지함
 //   /mailbox?compose=1  쪽지 쓰기        &reply=<id>[&all=1] 답장(보낸 사람에게만 / 전체 답장)
-//   /mailbox/<id>       쪽지 읽기(받는 사람이 열면 읽음 처리, 상단 알림도 읽음)
+//   /mailbox/<id>?box=… 쪽지 읽기(받는 사람이 열면 읽음 처리, 상단 알림도 읽음)
 
 const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
 // 쪽지 편집기는 게시판 편집기를 쓴다. 사진 올리기는 끄고(첨부로 보낸다), 붙여넣은 사진은 안내만 한다.
@@ -27,6 +28,9 @@ const dateLabel = (iso) => {
 };
 const fullDate = (iso) => new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 const reSubject = (subject) => (/^re:/i.test(subject) ? subject : `RE: ${subject}`);
+const BOXES = { all: '전체 쪽지함', inbox: '받은 쪽지함', sent: '보낸 쪽지함' };
+const EMPTY_TEXT = { all: '주고받은 쪽지가 없습니다.', inbox: '받은 쪽지가 없습니다.', sent: '보낸 쪽지가 없습니다.' };
+const listUrl = (box) => `/mailbox?box=${box || 'inbox'}`;
 
 function AttachmentItem({ attachment }) {
   const [src, setSrc] = useState('');
@@ -79,7 +83,7 @@ function MailList({ box, unread }) {
   }, [box]);
   useEffect(() => { setLoading(true); setRows([]); setPicked(new Set()); load(); }, [load]);
   // 새 쪽지가 오면(안 읽은 수가 바뀌면) 받은 쪽지함을 다시 받는다.
-  useEffect(() => { if (box === 'inbox' && !loading) load(); }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (box !== 'sent' && !loading) load(); }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (id) => setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const remove = async () => {
@@ -89,8 +93,9 @@ function MailList({ box, unread }) {
   };
 
   return (
-    <section className="gw-mail-list" aria-label={box === 'sent' ? '보낸 쪽지함' : '받은 쪽지함'}>
+    <section className="gw-mail-list" aria-label={BOXES[box]}>
       <div className="gw-mail-list-tools">
+        <h2 className="gw-mail-list-title">{BOXES[box]}</h2>
         <label className="gw-mail-check-all">
           <input type="checkbox" checked={rows.length > 0 && picked.size === rows.length} onChange={(event) => setPicked(event.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} aria-label="모두 고르기" />
         </label>
@@ -98,20 +103,22 @@ function MailList({ box, unread }) {
       </div>
       {error && <p className="gw-mail-error" role="alert">{error}</p>}
       {loading && <p className="gw-mail-empty">불러오는 중…</p>}
-      {!loading && rows.length === 0 && !error && <p className="gw-mail-empty">{box === 'sent' ? '보낸 쪽지가 없습니다.' : '받은 쪽지가 없습니다.'}</p>}
+      {!loading && rows.length === 0 && !error && <p className="gw-mail-empty">{EMPTY_TEXT[box]}</p>}
       <ul>
         {rows.map((row) => {
-          const isUnread = box === 'inbox' && !row.read_at;
-          const who = box === 'sent'
+          const out = row.direction === 'out';
+          const isUnread = !out && !row.read_at;
+          const who = out
             ? `${row.recipient_names || ''}${row.recipient_count > 3 ? ` 외 ${row.recipient_count - 3}명` : ''}`
             : row.sender_name;
           return (
             <li key={row.id} className={`gw-mail-row${isUnread ? ' is-unread' : ''}`}>
               <input type="checkbox" checked={picked.has(row.id)} onChange={() => toggle(row.id)} aria-label={`${row.subject} 고르기`} />
-              <button type="button" className="gw-mail-row-main" onClick={() => navigate(`/mailbox/${row.id}`)}>
+              <button type="button" className="gw-mail-row-main" onClick={() => navigate(`/mailbox/${row.id}?box=${box}`)}>
                 <span className="gw-mail-row-who">
                   {isUnread && <span className="gw-mail-dot" aria-label="안 읽음" />}
-                  {box === 'sent' && <small>받는 사람</small>}
+                  {box === 'all' && <span className={`gw-mail-dir is-${row.direction}`}>{out ? '보냄' : '받음'}</span>}
+                  {out && box !== 'all' && <small>받는 사람</small>}
                   {who || '(알 수 없음)'}
                 </span>
                 <span className="gw-mail-row-subject">
@@ -121,7 +128,7 @@ function MailList({ box, unread }) {
                 </span>
                 <span className="gw-mail-row-meta">
                   <time dateTime={row.created_at}>{dateLabel(row.created_at)}</time>
-                  {box === 'sent' && <small>{row.read_count}/{row.recipient_count} 읽음</small>}
+                  {out && <small>{row.read_count}/{row.recipient_count} 읽음</small>}
                 </span>
               </button>
             </li>
@@ -133,7 +140,7 @@ function MailList({ box, unread }) {
   );
 }
 
-function MailView({ id }) {
+function MailView({ id, box }) {
   const navigate = useNavigate();
   const [mail, setMail] = useState(null);
   const [error, setError] = useState('');
@@ -144,24 +151,24 @@ function MailView({ id }) {
     return () => { alive = false; };
   }, [id]);
 
-  if (error) return <div className="gw-mail-view"><p className="gw-mail-error" role="alert">{error}</p><Link to="/mailbox">받은 쪽지함으로</Link></div>;
+  if (error) return <div className="gw-mail-view"><div className="gw-mail-view-tools"><Link to={listUrl(box)} className="gw-secondary-button">‹ 목록으로</Link></div><p className="gw-mail-error" role="alert">{error}</p></div>;
   if (!mail) return <div className="gw-mail-view"><p className="gw-mail-empty">불러오는 중…</p></div>;
 
   const remove = async () => {
     if (!window.confirm('이 쪽지를 내 사서함에서 지울까요? 상대방 사서함에는 남습니다.')) return;
     await mailService.remove([mail.id]);
-    navigate(mail.is_sender && !mail.is_recipient ? '/mailbox?box=sent' : '/mailbox');
+    navigate(back);
   };
-  const back = mail.is_sender && !mail.is_recipient ? '/mailbox?box=sent' : '/mailbox';
+  const back = listUrl(box || (mail.is_sender && !mail.is_recipient ? 'sent' : 'inbox'));
 
   return (
     <article className="gw-mail-view">
       <div className="gw-mail-view-tools">
-        <Link to={back} className="gw-secondary-button">‹ 목록</Link>
+        <Link to={back} className="gw-secondary-button">‹ 목록으로</Link>
         <span className="gw-mail-view-spacer" />
-        {mail.is_recipient && <button type="button" className="gw-primary-button" onClick={() => navigate(`/mailbox?compose=1&reply=${mail.id}`)}>답장</button>}
+        {mail.is_recipient && <button type="button" className="gw-primary-button" onClick={() => navigate(`/mailbox?compose=1&reply=${mail.id}&box=${box || 'inbox'}`)}>답장</button>}
         {mail.recipients.length > 1 || mail.is_sender
-          ? <button type="button" className="gw-secondary-button" onClick={() => navigate(`/mailbox?compose=1&reply=${mail.id}&all=1`)}>전체 답장</button>
+          ? <button type="button" className="gw-secondary-button" onClick={() => navigate(`/mailbox?compose=1&reply=${mail.id}&all=1&box=${box || 'inbox'}`)}>전체 답장</button>
           : null}
         <button type="button" className="gw-secondary-button" onClick={remove}>지우기</button>
       </div>
@@ -190,7 +197,7 @@ function MailView({ id }) {
   );
 }
 
-function Compose({ replyId, replyAll }) {
+function Compose({ replyId, replyAll, box }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [to, setTo] = useState([]);
@@ -250,12 +257,16 @@ function Compose({ replyId, replyAll }) {
     setBusy(true); setError('');
     try {
       const sent = await mailService.send({ subject: subject.trim(), body, recipientIds: to.map((p) => p.id), parentId: replyId, files });
-      navigate(`/mailbox/${sent.id}`, { replace: true });
+      navigate(`/mailbox/${sent.id}?box=sent`, { replace: true });
     } catch (problem) { setError(problem?.message || '쪽지를 보내지 못했습니다.'); setBusy(false); }
   };
 
   return (
     <form className="gw-mail-compose" onSubmit={submit}>
+      <div className="gw-mail-view-tools">
+        <Link to={listUrl(box)} className="gw-secondary-button">‹ 목록으로</Link>
+        <h2 className="gw-mail-list-title">{replyId ? (replyAll ? '전체 답장' : '답장') : '쪽지 쓰기'}</h2>
+      </div>
       <div className="gw-mail-compose-row">
         <span className="gw-mail-compose-label">받는 사람</span>
         <PeoplePicker value={to} onChange={setTo} label="받는 사람" />
@@ -286,7 +297,7 @@ function Compose({ replyId, replyAll }) {
       </div>
       {error && <p className="gw-mail-error" role="alert">{error}</p>}
       <div className="gw-mail-compose-actions">
-        <button type="button" className="gw-secondary-button" onClick={() => navigate(-1)} disabled={busy}>취소</button>
+        <button type="button" className="gw-secondary-button" onClick={() => navigate(listUrl(box))} disabled={busy}>취소</button>
         <button type="submit" className="gw-primary-button" disabled={busy}>{busy ? '보내는 중…' : `보내기${to.length ? ` (${to.length}명)` : ''}`}</button>
       </div>
     </form>
@@ -297,25 +308,39 @@ export default function MailboxPage() {
   const { messageId } = useParams();
   const [params] = useSearchParams();
   const unread = useMailUnread();
-  const box = params.get('box') === 'sent' ? 'sent' : 'inbox';
+  const boxParam = params.get('box');
+  const box = BOXES[boxParam] ? boxParam : 'inbox';
   const composing = params.get('compose') === '1';
-  const tab = composing ? 'compose' : messageId ? 'view' : box;
+  const current = composing ? 'compose' : box;
+  const menu = [
+    ['all', '📂', '전체'],
+    ['inbox', '📥', '받은 쪽지함'],
+    ['sent', '📤', '보낸 쪽지함'],
+  ];
 
   return (
     <div className="gw-mail">
-      <header className="gw-mail-head">
+      <aside className="gw-mail-side" aria-label="재경사서함 메뉴">
         <h1>재경사서함</h1>
-        <nav className="gw-mail-tabs" aria-label="쪽지함">
-          <Link to="/mailbox" className={tab === 'inbox' ? 'is-active' : ''} aria-current={tab === 'inbox' ? 'page' : undefined}>
-            받은 쪽지함{unread > 0 && <span className="gw-talk-badge">{unread > 99 ? '99+' : unread}</span>}
-          </Link>
-          <Link to="/mailbox?box=sent" className={tab === 'sent' ? 'is-active' : ''} aria-current={tab === 'sent' ? 'page' : undefined}>보낸 쪽지함</Link>
+        <Link to={`/mailbox?compose=1&box=${box}`} className={`gw-primary-button gw-mail-write${current === 'compose' && !params.get('reply') ? ' is-active' : ''}`}>✏️ 쪽지 쓰기</Link>
+        <nav className="gw-mail-menu">
+          {menu.map(([key, icon, label]) => {
+            const active = !composing && box === key;
+            return (
+              <Link key={key} to={listUrl(key)} className={active ? 'is-active' : ''} aria-current={active && !messageId ? 'page' : undefined}>
+                <span aria-hidden="true">{icon}</span>
+                <span className="gw-mail-menu-label">{label}</span>
+                {key !== 'sent' && unread > 0 && <span className="gw-talk-badge" aria-label={`안 읽은 쪽지 ${unread}통`}>{unread > 99 ? '99+' : unread}</span>}
+              </Link>
+            );
+          })}
         </nav>
-        <Link to="/mailbox?compose=1" className={`gw-primary-button gw-mail-write${composing && !params.get('reply') ? ' is-active' : ''}`}>✏️ 쪽지 쓰기</Link>
-      </header>
-      {composing && <Compose key={params.toString()} replyId={params.get('reply')} replyAll={params.get('all') === '1'} />}
-      {!composing && messageId && <MailView id={messageId} />}
-      {!composing && !messageId && <MailList box={box} unread={unread} />}
+      </aside>
+      <div className="gw-mail-main">
+        {composing && <Compose key={params.toString()} replyId={params.get('reply')} replyAll={params.get('all') === '1'} box={box} />}
+        {!composing && messageId && <MailView id={messageId} box={boxParam} />}
+        {!composing && !messageId && <MailList box={box} unread={unread} />}
+      </div>
     </div>
   );
 }

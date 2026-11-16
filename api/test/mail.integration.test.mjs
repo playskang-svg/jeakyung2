@@ -117,6 +117,8 @@ test('답장(보낸 사람에게만)과 전체 답장, 볼 수 없는 쪽지에�
   assert.equal((await rpc('me', 'mail_get', { p_id: reply.id })).parent_id, first.id);
   assert.equal((await rpc('you', 'mail_list', { p_box: 'inbox' }))[0].id, all.id, '최신 쪽지가 위에');
   await fails(send('outsider', { to: ['me'], parent: first.id }), '쪽지를 찾을 수 없습니다.');
+  const everything = await rpc('you', 'mail_list', { p_box: 'all' });
+  assert.deepEqual(everything.slice(0, 3).map((m) => [m.id, m.direction]), [[all.id, 'in'], [reply.id, 'out'], [first.id, 'in']], '전체: 받은·보낸 쪽지를 시간순으로, 방향 표시');
 });
 
 test('지우기는 내 사서함에서만, 모두 지우면 정리 작업이 첨부째 지운다', async () => {
