@@ -6725,6 +6725,20 @@ body.groupware-root a.gw-intranet-home-button { color: var(--gw-text); }
 
    두 블록 모두 반드시 위의 기본 규칙 뒤에 와야 한다. 파일 앞쪽 640px 블록에
    두면 나중에 나오는 기본 규칙에 밀려 아무 일도 일어나지 않는다. */
+/* 1439px 이하 — 노트북. 로고 옆 '그룹웨어홈'과 날씨가 자리를 차지해 1280px 창에서 도구 줄이
+   130px 넘쳤다(2026-11-16). 홈페이지·관리자 모드·알림 글자를 접어 아이콘만 둔다. */
+@media (max-width: 1439px) {
+  .gw-topbar-tools .gw-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .gw-site-home-button,
+  .gw-admin-mode-button { justify-content: center; min-width: 34px; padding: 0 9px; }
+}
+
 @media (max-width: 1023px) {
   /* 아이콘만 남긴다. 읽는 이름은 눌러서 들어간 화면이 알려 준다. */
   .gw-tool-label {
@@ -8104,4 +8118,25 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
   /* 휴대폰 상단바는 자리가 좁아 아이콘을 빼고 '그룹웨어/홈' 두 줄 글자로 줄인다. */
   .gw-groupware-home { min-height: 34px; padding: 3px 8px; border-radius: 10px; font-size: 11px; line-height: 1.15; text-align: center; white-space: normal; width: 52px; justify-content: center; }
   .gw-groupware-home svg { display: none; }
+}
+
+/* 안 읽은 알림이 있으면 종 아이콘 위 빨간 점이 깜빡인다. 움직임 줄이기 설정이면 깜빡이지 않고 켜져만 있다. */
+.gw-notification-menu > button.has-unread svg { color: #d6336c; }
+.gw-bell-dot {
+  position: absolute; top: 5px; left: 22px; width: 9px; height: 9px;
+  border: 2px solid #fff; border-radius: 50%; background: #e5484d;
+  animation: gw-bell-blink 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.gw-bell-dot::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 2px solid rgba(229, 72, 77, 0.55);
+  animation: gw-bell-ring 1.2s ease-out infinite;
+}
+@keyframes gw-bell-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes gw-bell-ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+@media (max-width: 1439px) { .gw-bell-dot { top: 10px; left: calc(50% - 14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .gw-bell-dot, .gw-bell-dot::after { animation: none; }
+  .gw-bell-dot::after { display: none; }
 }
