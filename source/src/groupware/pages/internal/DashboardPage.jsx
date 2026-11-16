@@ -378,6 +378,11 @@ export default function DashboardPage() {
   const shownWidgets = widgets.filter((widget) => !widget.is_hidden && !NOT_ON_HOME.has(widget.widget_type));
   const restorableWidgets = widgets.filter((widget) => widget.is_hidden && !NOT_ON_HOME.has(widget.widget_type));
 
+  const isComm = (item) => item.url === '/talk' || item.url === '/mailbox' || /mail\.jeakyung\.com/.test(item.url || '') || /메일/.test(item.label || '');
+  const commLinks = quickLinkRows.filter(isComm);
+  const otherLinks = quickLinkRows.filter((item) => !isComm(item));
+  const badgeOf = (item) => (item.url === '/talk' ? talkUnread : item.url === '/mailbox' ? mailUnread : 0);
+
   return (
     <article className="gw-page gw-dashboard-page" aria-label="대시보드">
       <ProfileCard />
@@ -397,7 +402,13 @@ export default function DashboardPage() {
         {/* 바깥 주소도 /view/<key> 로 간다. 새 탭으로 튕겨 나가지 않고
             상단 메뉴를 그대로 둔 채 이 화면 안에서 열린다. */}
         <div className="gw-quickrow">
-          {quickLinkRows.map((item) => <QuickLinkButton key={item.id} link={item} badge={item.url === '/talk' ? talkUnread : item.url === '/mailbox' ? mailUnread : 0} />)}
+          {/* 소통 버튼(재경메일·재경톡·쪽지함)은 한 묶음으로 앞에 두껍게 세운다(사용자 지시 2026-11-16). */}
+          {commLinks.length > 0 && (
+            <div className="gw-quickgroup" role="group" aria-label="소통">
+              {commLinks.map((item) => <QuickLinkButton key={item.id} link={item} badge={badgeOf(item)} />)}
+            </div>
+          )}
+          {otherLinks.map((item) => <QuickLinkButton key={item.id} link={item} badge={badgeOf(item)} />)}
         </div>
       </section>
       )}
