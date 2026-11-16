@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getEmployeeDirectory } from '../../services/directoryService.js';
 
-// 직원 고르기(재경톡 대화 상대, 재경사서함 받는 사람). 고른 사람은 위에 이름표로, 아래는 검색되는 직원 목록.
+// 직원 고르기(재경톡 대화 상대, 쪽지함 받는 사람). 고른 사람은 위에 이름표로, 아래는 검색되는 직원 목록.
 // value: [{ id, display_name, department_name }] / exclude: 고를 수 없는 id(이미 방에 있는 사람 등)
 let directoryCache = null;
 export const loadDirectory = async () => {

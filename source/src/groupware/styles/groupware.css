@@ -7983,7 +7983,7 @@ body.groupware-root .gw-search-results a:hover { background: #f6f8fd; }
   .gw-talk-form { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 }
 
-/* ── 재경사서함 ──────────────────────────────────────────────────────── */
+/* ── 쪽지함 ──────────────────────────────────────────────────────── */
 .gw-mail { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
 .gw-mail-side { position: sticky; top: 84px; display: grid; gap: 12px; padding: 14px; border: 1px solid var(--gw-border); border-radius: 12px; background: #fbfcfe; }
 .gw-mail-side h1 { margin: 0 2px; font-size: 18px; }

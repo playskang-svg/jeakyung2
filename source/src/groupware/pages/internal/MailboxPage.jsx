@@ -9,7 +9,7 @@ import BoardPostEditor from '../../components/editor/BoardPostEditor.jsx';
 import BoardDocumentRenderer from '../../components/editor/BoardDocumentRenderer.jsx';
 import { CHAT_ACCEPT, CHAT_ALLOWED, CHAT_MAX_BYTES, sizeLabel } from '../../components/messenger/ChatBubbles.jsx';
 
-// 재경사서함(사내 쪽지). 왼쪽 메뉴(쪽지 쓰기·전체·받은·보낸), 오른쪽에 목록 → 누르면 그 자리에서 읽기.
+// 쪽지함(사내 쪽지). 왼쪽 메뉴(쪽지 쓰기·전체·받은·보낸), 오른쪽에 목록 → 누르면 그 자리에서 읽기.
 // 주소(box 는 지금 보고 있는 쪽지함이라 읽기·쓰기 화면의 '목록으로'가 그 함으로 돌아간다):
 //   /mailbox?box=all    전체(받은+보낸)   /mailbox?box=inbox  받은 쪽지함   /mailbox?box=sent  보낸 쪽지함
 //   /mailbox?compose=1  쪽지 쓰기        &reply=<id>[&all=1] 답장(보낸 사람에게만 / 전체 답장)
@@ -320,8 +320,8 @@ export default function MailboxPage() {
 
   return (
     <div className="gw-mail">
-      <aside className="gw-mail-side" aria-label="재경사서함 메뉴">
-        <h1>재경사서함</h1>
+      <aside className="gw-mail-side" aria-label="쪽지함 메뉴">
+        <h1>쪽지함</h1>
         <Link to={`/mailbox?compose=1&box=${box}`} className={`gw-primary-button gw-mail-write${current === 'compose' && !params.get('reply') ? ' is-active' : ''}`}>✏️ 쪽지 쓰기</Link>
         <nav className="gw-mail-menu">
           {menu.map(([key, icon, label]) => {

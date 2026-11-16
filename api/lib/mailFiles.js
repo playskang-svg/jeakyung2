@@ -1,5 +1,5 @@
-// 재경사서함(쪽지) 첨부 보관과 정리. 첨부 종류·크기 규칙은 재경톡(chatFiles.js)과 같다.
-//  - archiveMailFiles: 10일 지난 첨부를 구글 드라이브 "재경 사서함 첨부" 폴더로 옮기고 서버(R2)에서 지운다.
+// 쪽지함(쪽지) 첨부 보관과 정리. 첨부 종류·크기 규칙은 재경톡(chatFiles.js)과 같다.
+//  - archiveMailFiles: 10일 지난 첨부를 구글 드라이브 "재경 쪽지함 첨부" 폴더로 옮기고 서버(R2)에서 지운다.
 //  - purgeOldMail: 보관 기간이 지난 쪽지, 보낸 사람과 받는 사람이 모두 지운 쪽지를 첨부째 지운다.
 import { googleToken } from '../../calendar/google.js';
 import { all, run, placeholders } from './db.js';
@@ -11,7 +11,7 @@ export const MAIL_MAX_FILES = 5;
 export const MAIL_MAX_TOTAL_BYTES = 30 * 1024 * 1024;
 export const MAIL_MAX_RECIPIENTS = 50;
 
-const FOLDER = { name: '재경 사서함 첨부', key: 'mail_drive_folder_id' };
+const FOLDER = { name: '재경 쪽지함 첨부', key: 'mail_drive_folder_id' };
 // 재경톡 보관과 같은 새벽 실행에서 돈다. 외부 호출 50번 한도를 나눠 쓰려고 하루 15개씩.
 const PER_RUN = 15;
 

@@ -1,7 +1,7 @@
 import { requireSupabase } from '../lib/supabase.js';
 import { apiFetch, fetchBlobUrl } from '../lib/api.js';
 
-// 재경사서함(사내 쪽지). 서버: api/routes/mail.js.
+// 쪽지함(사내 쪽지). 서버: api/routes/mail.js.
 async function rpc(name, params = {}) {
   const { data, error } = await requireSupabase().rpc(name, params);
   if (error) throw error;

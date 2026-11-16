@@ -19,7 +19,7 @@ async function driveJson(token, url, init = {}) {
 }
 
 // 폴더는 한 번 만들고 id 를 기억한다. 사람이 폴더를 지워서 못 찾으면 새로 만든다.
-// 사서함 첨부(mailFiles.js)도 같은 함수로 자기 폴더("재경 사서함 첨부")를 쓴다.
+// 사서함 첨부(mailFiles.js)도 같은 함수로 자기 폴더("재경 쪽지함 첨부")를 쓴다.
 export async function ensureFolder(env, token, { fresh = false, name = FOLDER_NAME, key = FOLDER_KEY } = {}) {
   if (!fresh) {
     const saved = await first(env, 'SELECT value FROM internal_secrets WHERE key=?', key);

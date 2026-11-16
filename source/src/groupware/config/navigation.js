@@ -8,11 +8,11 @@ export const GROUPWARE_NAVIGATION = [
   // 웹메일은 다른 화면 안에 실리는 것을 막아 둔다(X-Frame-Options). 액자에
   // 넣으면 빈 화면만 남으므로 이것만 새 탭으로 연다.
   { key: 'mail', label: '재경메일', href: 'https://mail.jeakyung.com/', newTab: true, quick: 10 },
-  { key: 'newbiz', label: '공공사업권 DB', href: '/groupware/newbiz01/', newTab: true, quick: 15 },
+  { key: 'newbiz', label: '공공사업권 DB', href: '/groupware/newbiz01/', newTab: true, quick: 999 },
   { key: 'approval', label: '전자결재', path: '/approval', quick: 20 },
   { key: 'organization', label: '조직도', path: '/organization', quick: 30 },
   { key: 'talk', label: '재경톡', path: '/talk' },
-  { key: 'mailbox', label: '재경사서함', path: '/mailbox' },
+  { key: 'mailbox', label: '쪽지함', path: '/mailbox' },
   // 사내일정은 구글 캘린더 '재경 사내일정'을 Worker(/api/calendar)가 읽어 그린다.
   { key: 'schedule', label: '사내일정', path: '/calendar' },
   { key: 'files', label: '공유폴더', path: '/files', quick: 40 },
@@ -42,8 +42,8 @@ const TRAIL_RULES = [
   [/^\/organization$/, ['조직도', null]],
   [/^\/talk\/.+/, ['재경톡', '/talk'], ['대화', null]],
   [/^\/talk$/, ['재경톡', null]],
-  [/^\/mailbox\/.+/, ['재경사서함', '/mailbox'], ['쪽지', null]],
-  [/^\/mailbox$/, ['재경사서함', null]],
+  [/^\/mailbox\/.+/, ['쪽지함', '/mailbox'], ['쪽지', null]],
+  [/^\/mailbox$/, ['쪽지함', null]],
   [/^\/calendar$/, ['사내일정', null]],
   [/^\/files$/, ['공유폴더', null]],
   [/^\/view\/link\/[^/]+$/, ['바로가기', null]],

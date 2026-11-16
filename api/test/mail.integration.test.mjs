@@ -1,4 +1,4 @@
-// 재경사서함(쪽지): 보내기·받은함·보낸함·읽음·알림·답장·지우기·첨부 권한·정리. 실행: node --test api/test
+// 쪽지함(쪽지): 보내기·받은함·보낸함·읽음·알림·답장·지우기·첨부 권한·정리. 실행: node --test api/test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEnv } from './d1shim.mjs';

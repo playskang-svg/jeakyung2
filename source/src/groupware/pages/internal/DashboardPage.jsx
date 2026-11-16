@@ -190,7 +190,7 @@ const FEED_ROWS = 3;
 // 액자로 보낼 때도 주소를 경로에 싣지 않는다. 그렇게 하면 누구나 주소만 바꿔
 // 임의의 사이트를 우리 화면 안에 띄울 수 있다. id 만 넘긴다.
 // 페이지 버튼은 모두 같은 모양(is-unified)에 주제 이모지 하나를 앞에 붙인다. 관리자 화면의 색·크기 값은 쓰지 않는다.
-// badge: 재경톡·재경사서함의 안 읽은 수.
+// badge: 재경톡·쪽지함의 안 읽은 수.
 function QuickLinkLabel({ link, badge }) {
   return (
     <>
@@ -283,14 +283,9 @@ const ensureNewbizLink = (rows = []) => {
     variant: 'primary',
     size: 'md',
     open_in: 'tab',
-    sort_order: 15,
+    sort_order: 999,
   };
-  const mailIndex = rows.findIndex((item) => item.label === '재경메일' || item.label === '사내메일' || (item.url && item.url.includes('mail.jeakyung.com')));
-  if (mailIndex >= 0) {
-    const nextRows = [...rows];
-    nextRows.splice(mailIndex + 1, 0, newbizItem);
-    return nextRows;
-  }
+  // 공공사업권 DB 는 페이지 줄의 맨 끝에 둔다(사용자 지시 2026-11-16).
   return [...rows, newbizItem];
 };
 
