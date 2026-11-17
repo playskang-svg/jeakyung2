@@ -29,7 +29,7 @@ const REACTIONS = ['like', 'helpful', 'support'];
 const likeEscape = (text) => `%${String(text).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 // 전라남북사업부 배차일보 자동 잠금(202611030004). 계정 id 로 고정한다.
-const DISPATCH_USERS = ['58530263-8e46-4fd3-b244-ceea4e7ca91f', 'e0ebd311-ee14-4b1f-80b4-a1cd586af3ab', 'a28bab09-7483-4969-9b71-b1a3bdcaca39'];
+const DISPATCH_USERS = ['58530263-8e46-4fd3-b244-ceea4e7ca91f', 'e0ebd311-ee14-4b1f-80b4-a1cd586af3ab', 'a28bab09-7483-4969-9b71-b1a3bdcaca39', '3746c731-fe3b-46e6-9e06-5da4c088dc0f'];
 
 // 위반 제약을 원본 PostgREST 메시지에 가깝게 알린다.
 async function guard(promise, message) {
