@@ -220,7 +220,10 @@ export function register(router) {
     const rows = await all(env,
       `SELECT c.*, ${DISPLAY} AS sender_name FROM chat_messages c LEFT JOIN profiles p ON p.id=c.sender_id
         WHERE c.room_id=? ORDER BY c.created_at DESC LIMIT ?`, roomId, limit);
-    return rows.reverse().map(({ sender_name, ...r }) => toMsg(r, sender_name));
+    const messages = rows.reverse().map(({ sender_name, ...r }) => toMsg(r, sender_name));
+    // 상대가 어디까지 읽었는지(내 글 옆의 "1" 계산용). 내 것은 뺀다.
+    const reads = await all(env, 'SELECT user_id, last_read_at FROM chat_room_members WHERE room_id=? AND user_id<>?', roomId, user.id);
+    return { messages, reads };
   });
 
   rpc('chat_send_message', async (ctx, p) => {
@@ -238,8 +241,17 @@ export function register(router) {
   // 방을 열어 보고 있다: 내 읽은 시각을 지금으로.
   rpc('chat_mark_read', async (ctx, p) => {
     const { user } = await requireMember(ctx);
-    const res = await run(ctx.env, 'UPDATE chat_room_members SET last_read_at=? WHERE room_id=? AND user_id=?', nowIso(), String(p.p_room_id || ''), user.id);
-    return res.meta?.changes ?? 0;
+    const roomId = String(p.p_room_id || '');
+    const at = nowIso();
+    const res = await run(ctx.env, 'UPDATE chat_room_members SET last_read_at=? WHERE room_id=? AND user_id=?', at, roomId, user.id);
+    const changed = res.meta?.changes ?? 0;
+    // 다른 참여자의 화면에서 내 글 옆 "1"이 바로 사라지도록 읽은 시각을 알린다.
+    if (changed) {
+      const others = await memberIds(ctx.env, roomId);
+      ctx.execCtx.waitUntil(Promise.all(others.filter((id) => id !== user.id)
+        .map((id) => pushToUser(ctx.env, id, 'chat_reads', 'UPDATE', { room_id: roomId, user_id: user.id, last_read_at: at }))));
+    }
+    return changed;
   });
 
   // 첨부 보내기(multipart: file, room_id). 파일은 R2 에 두고, 첨부만 있는 메시지는 content 에 파일 이름을 넣는다.

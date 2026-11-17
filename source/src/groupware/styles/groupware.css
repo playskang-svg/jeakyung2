@@ -8158,3 +8158,7 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
   .gw-quickgroup .gw-quickbtn.is-unified { flex: 1 1 0; min-width: 0; justify-content: center; gap: 5px; min-height: 46px; padding: 8px 4px; font-size: 13px; white-space: nowrap; }
   .gw-quickgroup .gw-quickbtn.is-unified > .gw-quickbtn-mark { display: none; }
 }
+
+/* 재경톡: 내 글 옆 안 읽은 사람 수 */
+.gw-chat-foot { display: inline-flex; align-items: center; gap: 5px; }
+.gw-chat-unread { color: #f5a300; font-size: 11px; font-weight: 800; line-height: 1; }

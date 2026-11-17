@@ -104,8 +104,9 @@ function AddMembersDialog({ room, onClose, onDone }) {
   );
 }
 
-function Conversation({ room, me, onBack, onRoomChange, onLeft, incoming }) {
+function Conversation({ room, me, onBack, onRoomChange, onLeft, incoming, readEvent }) {
   const [messages, setMessages] = useState([]);
+  const [reads, setReads] = useState({}); // 상대 user_id → 읽은 시각
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -118,9 +119,9 @@ function Conversation({ room, me, onBack, onRoomChange, onLeft, incoming }) {
 
   useEffect(() => {
     let alive = true;
-    setMessages([]); setError(''); setLoading(true);
+    setMessages([]); setReads({}); setError(''); setLoading(true);
     chatService.history(room.id)
-      .then((rows) => { if (!alive) return; setMessages(rows); toBottom(); chatService.markRead(room.id).catch(() => {}); })
+      .then(({ messages: rows, reads: list }) => { if (!alive) return; setMessages(rows); setReads(Object.fromEntries(list.map((r) => [r.user_id, r.last_read_at]))); toBottom(); chatService.markRead(room.id).catch(() => {}); })
       .catch(() => alive && setError('대화 내역을 불러오지 못했습니다.'))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
@@ -133,6 +134,15 @@ function Conversation({ room, me, onBack, onRoomChange, onLeft, incoming }) {
     chatService.markRead(room.id).catch(() => {});
     toBottom();
   }, [incoming, room.id]);
+
+  // 상대가 방을 읽으면 그 시각을 반영한다(내 글 옆 "1"이 사라진다).
+  useEffect(() => {
+    if (!readEvent || readEvent.room_id !== room.id) return;
+    setReads((prev) => ({ ...prev, [readEvent.user_id]: readEvent.last_read_at }));
+  }, [readEvent, room.id]);
+
+  // 내 글을 아직 안 읽은 사람 수. 상대가 읽은 시각이 글을 보낸 시각보다 이르면 안 읽은 것이다.
+  const unreadBy = (m) => (m.pending ? 0 : Object.values(reads).filter((at) => String(at) < String(m.created_at)).length);
 
   const pushSaved = (saved, tempId) => {
     setMessages((prev) => (tempId ? prev.map((m) => (m.id === tempId ? saved : m)) : [...prev, saved]));
@@ -221,7 +231,10 @@ function Conversation({ room, me, onBack, onRoomChange, onLeft, incoming }) {
                 <div className="gw-chat-bubble">
                   {m.attachment ? (m.attachment.is_image ? <ImageBubble message={m} /> : <FileBubble message={m} />) : m.content}
                 </div>
-                <time dateTime={m.created_at}>{timeLabel(m.created_at)}</time>
+                <span className="gw-chat-foot">
+                  {mine && unreadBy(m) > 0 && <b className="gw-chat-unread" aria-label={`안 읽은 사람 ${unreadBy(m)}명`}>{unreadBy(m)}</b>}
+                  <time dateTime={m.created_at}>{timeLabel(m.created_at)}</time>
+                </span>
               </div>
             </div>
           );
@@ -260,6 +273,7 @@ export default function TalkPage() {
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [incoming, setIncoming] = useState(null);
+  const [readEvent, setReadEvent] = useState(null);
   const activeRef = useRef(roomId);
   activeRef.current = roomId;
 
@@ -290,6 +304,7 @@ export default function TalkPage() {
             unread: msg.room_id === activeRef.current ? 0 : (room.unread || 0) + 1 });
         });
       },
+      onRead: (ev) => setReadEvent({ ...ev }),
       onRoom: (room) => setRooms((prev) => upsert(prev, { ...room, unread: prev.find((r) => r.id === room.id)?.unread ?? room.unread ?? 0 })),
     });
     return () => { channel?.unsubscribe?.(); };
@@ -356,6 +371,7 @@ export default function TalkPage() {
             room={active}
             me={me}
             incoming={incoming}
+            readEvent={readEvent}
             onBack={() => navigate('/talk')}
             onRoomChange={changeRoom}
             onLeft={(id) => { setRooms((prev) => prev.filter((r) => r.id !== id)); navigate('/talk'); }}

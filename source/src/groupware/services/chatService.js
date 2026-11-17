@@ -21,7 +21,7 @@ export const chatService = {
   addMembers: (roomId, memberIds) => rpc('chat_add_members', { p_room_id: roomId, p_member_ids: memberIds }),
   renameRoom: (roomId, name) => rpc('chat_rename_room', { p_room_id: roomId, p_name: name }),
   leaveRoom: (roomId) => rpc('chat_leave_room', { p_room_id: roomId }),
-  history: (roomId, limit = 100) => rpc('chat_get_history', { p_room_id: roomId, p_limit: limit }).then((rows) => rows ?? []),
+  history: (roomId, limit = 100) => rpc('chat_get_history', { p_room_id: roomId, p_limit: limit }).then((r) => ({ messages: r?.messages ?? [], reads: r?.reads ?? [] })),
   send: (roomId, content) => rpc('chat_send_message', { p_room_id: roomId, p_content: content }),
   markRead: (roomId) => rpc('chat_mark_read', { p_room_id: roomId }).finally(announceTalkUnread),
 
@@ -51,10 +51,11 @@ export const chatService = {
   },
 
   // 실시간: 서버는 그 방 참여자에게만 보낸다. onMessage(새 메시지), onRoom(새 방·방 정보 변경).
-  subscribe(userId, { onMessage, onRoom } = {}) {
+  subscribe(userId, { onMessage, onRoom, onRead } = {}) {
     const channel = createChannel(`talk:${userId}:${Math.random().toString(36).slice(2)}`);
     if (onMessage) channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (payload) => onMessage(payload.new));
     if (onRoom) channel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_rooms' }, (payload) => payload.new && onRoom(payload.new));
+    if (onRead) channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chat_reads' }, (payload) => onRead(payload.new));
     return channel.subscribe();
   },
 };
