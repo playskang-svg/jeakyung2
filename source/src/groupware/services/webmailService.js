@@ -13,8 +13,10 @@ const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== 
 
 let lastUnread = 0;
 export const getWebmailUnread = () => lastUnread;
+// 안 읽은 수가 바뀔 때만 알린다(같은 값으로 다시 알리면 화면이 메일함을 또 불러 끊임없이 돈다).
 export function announceWebmailUnread(n) {
-  if (typeof n === 'number') lastUnread = n;
+  if (typeof n !== 'number' || n === lastUnread) return;
+  lastUnread = n;
   window.dispatchEvent(new CustomEvent(WEBMAIL_UNREAD_EVENT, { detail: lastUnread }));
 }
 
