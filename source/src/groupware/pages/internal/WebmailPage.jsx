@@ -582,6 +582,8 @@ export default function WebmailPage() {
   const [toast, setToast] = useState('');
   const [settings, setSettings] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('gw.webmail.side') === 'collapsed'; } catch { return false; } });
+  const toggleSide = () => setCollapsed((v) => { try { localStorage.setItem('gw.webmail.side', v ? 'open' : 'collapsed'); } catch { /* 무시 */ } return !v; });
 
   const folder = params.get('folder') || 'INBOX';
   const uid = Number(params.get('uid')) || null;
@@ -638,19 +640,20 @@ export default function WebmailPage() {
   const mode = compose ? 'compose' : uid ? 'read' : 'list';
 
   return (
-    <div className={`gw-wm is-${mode}`}>
+    <div className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`}>
       <aside className="gw-wm-side" aria-label="메일함">
         <div className="gw-wm-side-head">
+          <button type="button" className="gw-wm-collapse" onClick={toggleSide} title={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-label={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-expanded={!collapsed}>{collapsed ? '»' : '«'}</button>
           <h1>E-mail</h1>
           <button type="button" className="gw-wm-gear" onClick={() => setSettings(true)} title="메일 설정" aria-label="메일 설정">⚙</button>
         </div>
-        <button type="button" className="gw-primary-button gw-wm-write" onClick={() => startCompose('new')}>✏️ 메일 쓰기</button>
+        <button type="button" className="gw-primary-button gw-wm-write" onClick={() => startCompose('new')} title="메일 쓰기">✏️<span className="gw-wm-side-label"> 메일 쓰기</span></button>
         <button type="button" className="gw-secondary-button gw-wm-write-me" onClick={() => go({ compose: 'new', src: null, to: status.email })}>📝 내게 쓰기</button>
         <nav className="gw-wm-folders">
           {!boxes && <p className="gw-wm-empty">메일함 불러오는 중…</p>}
           {folders.map((f) => (
             <div key={f.path} className={`gw-wm-folder${folder === f.path && !compose ? ' is-active' : ''}`}>
-              <button type="button" onClick={() => openFolder(f.path)} aria-current={folder === f.path ? 'page' : undefined}>
+              <button type="button" onClick={() => openFolder(f.path)} aria-current={folder === f.path ? 'page' : undefined} title={`${f.name}${f.unseen ? ` (안 읽음 ${f.unseen})` : ''}`}>
                 <span aria-hidden="true">{ICONS[f.role] || '📁'}</span>
                 <span className="gw-wm-folder-name">{f.name}</span>
                 {f.role !== 'sent' && f.role !== 'trash' && f.unseen > 0 && <span className="gw-wm-count">{f.unseen > 999 ? '999+' : f.unseen}</span>}

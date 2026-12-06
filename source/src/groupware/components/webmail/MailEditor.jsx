@@ -9,15 +9,16 @@ import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
 import { Plugin } from '@tiptap/pm/state';
 
+import { FONT_GROUPS, FONTS, ensureWebFonts, fontImportsFor } from './mailFonts.js';
+
+const firstFamily = (v) => String(v || '').split(',')[0].replace(/["']/g, '').trim().toLowerCase();
+const fontValue = (current) => (current ? (FONTS.find((f) => f[1] && firstFamily(f[1]) === firstFamily(current))?.[1] ?? current) : '');
+
 // 메일 편집기: 글꼴·크기·색·배경색·줄간격·정렬·목록·들여쓰기·표·그림·링크·인용·구분선·서식 지우기·HTML 보기.
 // 붙여넣거나 끌어 놓은 그림은 본문에 바로 들어가고(data:), 보낼 때 서버가 cid 첨부로 바꾼다.
-export const FONTS = [
-  ['기본', ''], ['맑은 고딕', "'Malgun Gothic', '맑은 고딕', sans-serif"], ['나눔고딕', "'Nanum Gothic', '나눔고딕', sans-serif"],
-  ['돋움', "Dotum, '돋움', sans-serif"], ['굴림', "Gulim, '굴림', sans-serif"], ['바탕', "Batang, '바탕', serif"], ['궁서', "Gungsuh, '궁서', serif"],
-  ['Arial', 'Arial, Helvetica, sans-serif'], ['Verdana', 'Verdana, sans-serif'], ['Tahoma', 'Tahoma, sans-serif'],
-  ['Georgia', 'Georgia, serif'], ['Times New Roman', "'Times New Roman', serif"], ['Courier New', "'Courier New', monospace"],
-];
-const SIZES = ['10px', '11px', '12px', '13px', '14px', '15px', '16px', '18px', '20px', '24px', '28px', '32px', '36px'];
+export { FONTS } from './mailFonts.js';
+// 크기는 아웃룩·한글 메일과 같은 pt 단위. 기본은 맑은 고딕 11pt.
+const SIZES = ['8pt', '9pt', '10pt', '10.5pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '36pt', '48pt'];
 const LINE_HEIGHTS = ['1.0', '1.2', '1.5', '1.8', '2.0', '2.5'];
 const COLORS = ['#000000', '#434343', '#666666', '#999999', '#cccccc', '#ffffff', '#c0392b', '#e74c3c', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#1f4fd1', '#8e44ad', '#d35400', '#7f8c8d', '#2c3e50'];
 const BG_COLORS = ['#fff59d', '#ffe0b2', '#ffcdd2', '#f8bbd0', '#e1bee7', '#c5cae9', '#bbdefb', '#b2ebf2', '#c8e6c9', '#dcedc8', '#f5f5f5', '#ffffff'];
@@ -131,6 +132,7 @@ export default function MailEditor({ initialHtml = '', onChange, minHeight = 320
     }
   };
 
+  useEffect(() => { ensureWebFonts(); }, []);
   useEffect(() => { if (editor) onChange?.(editor.getHTML()); }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!editor) return null;
@@ -158,12 +160,16 @@ export default function MailEditor({ initialHtml = '', onChange, minHeight = 320
   return (
     <div className={`gw-wm-editor${compact ? ' is-compact' : ''}`}>
       <div className="gw-wm-toolbar" role="toolbar" aria-label="편집 도구">
-        <select className="gw-wm-tb-select" aria-label="글꼴" value={attrs.fontFamily || ''} onChange={(e) => (e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run())} disabled={source !== null}>
-          {FONTS.map(([label, value]) => <option key={label} value={value} style={{ fontFamily: value || undefined }}>{label}</option>)}
+        <select className="gw-wm-tb-select" aria-label="글꼴" value={fontValue(attrs.fontFamily)} onChange={(e) => (e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run())} disabled={source !== null}>
+          {FONT_GROUPS.map(([group, list]) => (
+            <optgroup key={group} label={group}>
+              {list.map(([label, value]) => <option key={label} value={value} style={{ fontFamily: value || undefined }}>{label}</option>)}
+            </optgroup>
+          ))}
         </select>
         <select className="gw-wm-tb-select gw-wm-tb-select--sm" aria-label="글자 크기" value={attrs.fontSize || ''} onChange={(e) => (e.target.value ? c().setFontSize(e.target.value).run() : c().unsetFontSize().run())} disabled={source !== null}>
-          <option value="">크기</option>
-          {SIZES.map((s) => <option key={s} value={s}>{s.replace('px', '')}</option>)}
+          <option value="">11 (기본)</option>
+          {SIZES.map((s) => <option key={s} value={s}>{s.replace('pt', '')}</option>)}
         </select>
         <span className="gw-wm-tb-sep" />
         <Btn label="굵게 (Ctrl+B)" active={editor.isActive('bold')} onClick={() => c().toggleBold().run()}><b>B</b></Btn>
@@ -230,5 +236,5 @@ export function toEmailHtml(html) {
   root.querySelectorAll('blockquote').forEach((el) => add(el, 'margin:8px 0;padding:4px 0 4px 12px;border-left:3px solid #c9ced8;color:#444'));
   root.querySelectorAll('img').forEach((el) => add(el, 'max-width:100%;height:auto'));
   root.querySelectorAll('colgroup').forEach((el) => el.remove());
-  return `<div style="font-family:'Malgun Gothic','맑은 고딕',sans-serif;font-size:14px;line-height:1.6;color:#111">${root.innerHTML}</div>`;
+  return `${fontImportsFor(root.innerHTML)}<div style="font-family:'Malgun Gothic','맑은 고딕',sans-serif;font-size:11pt;line-height:1.6;color:#111">${root.innerHTML}</div>`;
 }

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { ALL_FONTS_CSS } from './mailFonts.js';
+
 // 받은 메일 본문을 스크립트가 돌지 않는 sandbox iframe 에 그린다. 외부 그림(추적 픽셀)은 기본으로 막는다.
-const BASE_CSS = `body{margin:0;padding:4px 2px 16px;font-family:'Malgun Gothic','맑은 고딕',-apple-system,sans-serif;font-size:14px;line-height:1.65;color:#111827;word-break:keep-all;overflow-wrap:anywhere}
+const BASE_CSS = `body{margin:0;padding:4px 2px 16px;font-family:'Malgun Gothic','맑은 고딕',-apple-system,sans-serif;font-size:11pt;line-height:1.65;color:#111827;word-break:keep-all;overflow-wrap:anywhere}
 img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}a{color:#1f4fd1}
 blockquote{margin:8px 0;padding:2px 0 2px 12px;border-left:3px solid #c9ced8;color:#374151}`;
 
 export function buildFrameDoc(html, allowRemote) {
-  const csp = `default-src 'none'; img-src data: blob:${allowRemote ? ' https: http:' : ''}; style-src 'unsafe-inline'${allowRemote ? ' https:' : ''}; font-src data:${allowRemote ? ' https:' : ''}; media-src 'none'; frame-src 'none'`;
-  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>${BASE_CSS}</style>`;
+  const csp = `default-src 'none'; img-src data: blob:${allowRemote ? ' https: http:' : ''}; style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net${allowRemote ? ' https:' : ''}; font-src data: https://fonts.gstatic.com https://cdn.jsdelivr.net${allowRemote ? ' https:' : ''}; media-src 'none'; frame-src 'none'`;
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank">${ALL_FONTS_CSS.map((h) => `<link rel="stylesheet" href="${h}">`).join('')}<style>${BASE_CSS}</style>`;
   const src = String(html || '');
   if (/<head[^>]*>/i.test(src)) return src.replace(/<head[^>]*>/i, (m) => `${m}${head}`);
   if (/<html[^>]*>/i.test(src)) return src.replace(/<html[^>]*>/i, (m) => `${m}<head>${head}</head>`);
