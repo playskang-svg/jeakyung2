@@ -35,6 +35,7 @@ const AdminPage = lazyRoute(() => import('./pages/internal/AdminPage.jsx'));
 const BoardAdminPage = lazyRoute(() => import('./pages/internal/BoardAdminPage.jsx'));
 const TalkPage = lazyRoute(() => import('./pages/internal/TalkPage.jsx'));
 const MailboxPage = lazyRoute(() => import('./pages/internal/MailboxPage.jsx'));
+const WebmailPage = lazyRoute(() => import('./pages/internal/WebmailPage.jsx'));
 
 function TalkRoute() {
   return <LazyBoundary message="재경톡을 불러오고 있습니다."><TalkPage /></LazyBoundary>;
@@ -42,6 +43,10 @@ function TalkRoute() {
 
 function MailboxRoute() {
   return <LazyBoundary message="쪽지함을 불러오고 있습니다."><MailboxPage /></LazyBoundary>;
+}
+
+function WebmailRoute() {
+  return <LazyBoundary message="E-mail 을 불러오고 있습니다."><WebmailPage /></LazyBoundary>;
 }
 
 function EditorRoute() {
@@ -101,6 +106,7 @@ export default function App() {
               <Route path="talk/:roomId" element={<TalkRoute />} />
               <Route path="mailbox" element={<MailboxRoute />} />
               <Route path="mailbox/:messageId" element={<MailboxRoute />} />
+              <Route path="webmail" element={<WebmailRoute />} />
               <Route path="view/link/:linkId" element={<QuickLinkViewPage />} />
               <Route path="view/:viewKey" element={<ExternalViewPage />} />
               <Route path="search" element={<SearchPage />} />

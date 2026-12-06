@@ -7,12 +7,12 @@ import UserAccountMenu from '../components/profile/UserAccountMenu.jsx';
 import ProfileAvatar from '../components/profile/ProfileAvatar.jsx';
 import EmployeeProfileDialog from '../components/profile/EmployeeProfileDialog.jsx';
 import { searchEmployees } from '../services/directoryService.js';
-import { chatService } from '../services/chatService.js';
 import { getRouteTrail } from '../config/navigation.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { supabase } from '../lib/supabase.js';
 import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/approvalService.js';
 import PopupLayer from '../../shared/popup/PopupLayer.jsx';
+import LiveAlerts from '../components/LiveAlerts.jsx';
 // import PresenceList from '../components/messenger/PresenceList.jsx';
 
 function getPopupTarget(pathname) {
@@ -36,30 +36,14 @@ export default function AppShell() {
   const [signOutError, setSignOutError] = useState('');
   const [headerState, setHeaderState] = useState({ approval_pending: 0, unread_count: 0, notifications: [] });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [chatToast, setChatToast] = useState(null);
   const pathRef = useRef(location.pathname);
   pathRef.current = location.pathname;
   const notificationRef = useRef(null);
 
   const isSuperAdmin = auth.activeRole === 'super_admin';
 
-  // 재경톡 새 메시지: 그 대화방을 보고 있지 않으면 화면 위에 알림을 띄우고, 누르면 그 방으로 간다.
-  useEffect(() => {
-    if (auth.status !== 'approved' || !auth.user?.id) return undefined;
-    let timer;
-    const channel = chatService.subscribe(auth.user.id, {
-      onMessage: (incoming) => {
-        if (pathRef.current === `/talk/${incoming.room_id}`) return;
-        const preview = incoming.attachment ? (incoming.attachment.is_image ? '사진을 보냈습니다' : `파일을 보냈습니다: ${incoming.attachment.name}`) : incoming.content;
-        setChatToast({ roomId: incoming.room_id, name: incoming.sender_name || '직원', preview });
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => setChatToast(null), 10000);
-      },
-    });
-    return () => { window.clearTimeout(timer); channel?.unsubscribe?.(); };
-  }, [auth.status, auth.user?.id]);
 
-  useEffect(() => { if (location.pathname.startsWith('/talk')) setChatToast(null); }, [location.pathname]);
+
 
   useEffect(() => {
     if (auth.status !== 'approved') { setHeaderState({ approval_pending: 0, unread_count: 0, notifications: [] }); return undefined; }
@@ -128,15 +112,7 @@ export default function AppShell() {
           {signOutError && <div className="gw-notice gw-notice--warning" role="alert">{signOutError}</div>}
           <Outlet />
         </main>
-        {chatToast && (
-          <div className="gw-chat-toast" role="status">
-            <button type="button" onClick={() => { setChatToast(null); navigate(`/talk/${chatToast.roomId}`); }}>
-              <strong>{chatToast.name} · 재경톡</strong>
-              <span>{chatToast.preview}</span>
-            </button>
-            <button type="button" className="gw-chat-toast-close" onClick={() => setChatToast(null)} aria-label="알림 닫기">×</button>
-          </div>
-        )}
+        <LiveAlerts />
       </div>
     </div>
   );

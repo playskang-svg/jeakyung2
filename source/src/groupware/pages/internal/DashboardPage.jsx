@@ -14,7 +14,7 @@ import BoardCardArt, { boardCardKind } from '../../components/BoardCardArt.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getQuickLinks } from '../../services/quickLinkService.js';
 import { quickLinkIcon } from '../../config/quickLinkIcons.js';
-import { useMailUnread, useTalkUnread } from '../../context/ChatLauncherContext.jsx';
+import { useMailUnread, useTalkUnread, useWebmailUnread } from '../../context/ChatLauncherContext.jsx';
 import { youTubeThumbnail } from '../../components/editor/YouTubeEmbed.js';
 
 // 홈 화면에 내보내지 않는 위젯.
@@ -265,6 +265,10 @@ function PostLines({ title, posts, to, emptyText, showBoard = false }) {
 // 초 단위로 흐르는 시계. 날짜와 요일은 한국어로 읽히게 직접 조립한다.
 // 프로필 바로 아래 한 줄로 눕는다. 늘 같은 자리에 있으면 되는 정보라
 // 세로로 자리를 많이 차지할 이유가 없다.
+// 예전 '재경메일'(바깥 웹메일 새 탭) 바로가기는 그룹웨어 안 E-mail 화면으로 바꿔 연다.
+const toWebmailLink = (rows = []) => (Array.isArray(rows) ? rows.map((item) => (/mail\.jeakyung\.com/.test(item.url || '') || item.url === '/webmail'
+  ? { ...item, label: 'E-mail', url: '/webmail', open_in: 'frame' } : item)) : []);
+
 const ensureNewbizLink = (rows = []) => {
   const targetUrl = 'https://jeakyung.com/groupware/newbiz01/';
   if (!Array.isArray(rows)) return [];
@@ -293,6 +297,7 @@ export default function DashboardPage() {
   const auth = useAuth();
   const talkUnread = useTalkUnread();
   const mailUnread = useMailUnread();
+  const webmailUnread = useWebmailUnread();
   const [widgets, setWidgets] = useState([]);
   const [boards, setBoards] = useState([]);
   const [linkPages, setLinkPages] = useState([]);
@@ -321,7 +326,7 @@ export default function DashboardPage() {
       setNotices((noticeResult.value.items ?? []).slice(0, FEED_ROWS).map((item) => ({ ...item, board_slug: NOTICE_SLUG })));
     }
     if (recentResult.status === 'fulfilled') setRecent(recentResult.value);
-    if (quickResult.status === 'fulfilled') setQuickLinkRows(ensureNewbizLink(quickResult.value));
+    if (quickResult.status === 'fulfilled') setQuickLinkRows(ensureNewbizLink(toWebmailLink(quickResult.value)));
     // 앨범은 대표 이미지 주소를 한 장씩 따로 받아야 해서 뒤에서 채운다.
     // 권한이 없거나 게시판이 없으면 빈 배열로 두고 샘플 그림이 대신 선다.
     if (albumResult.status === 'fulfilled') {
@@ -378,10 +383,10 @@ export default function DashboardPage() {
   const shownWidgets = widgets.filter((widget) => !widget.is_hidden && !NOT_ON_HOME.has(widget.widget_type));
   const restorableWidgets = widgets.filter((widget) => widget.is_hidden && !NOT_ON_HOME.has(widget.widget_type));
 
-  const isComm = (item) => item.url === '/talk' || item.url === '/mailbox' || /mail\.jeakyung\.com/.test(item.url || '') || /메일/.test(item.label || '');
+  const isComm = (item) => item.url === '/talk' || item.url === '/mailbox' || item.url === '/webmail' || /mail\.jeakyung\.com/.test(item.url || '') || /메일/.test(item.label || '');
   const commLinks = quickLinkRows.filter(isComm);
   const otherLinks = quickLinkRows.filter((item) => !isComm(item));
-  const badgeOf = (item) => (item.url === '/talk' ? talkUnread : item.url === '/mailbox' ? mailUnread : 0);
+  const badgeOf = (item) => (item.url === '/talk' ? talkUnread : item.url === '/mailbox' ? mailUnread : item.url === '/webmail' ? webmailUnread : 0);
 
   return (
     <article className="gw-page gw-dashboard-page" aria-label="대시보드">

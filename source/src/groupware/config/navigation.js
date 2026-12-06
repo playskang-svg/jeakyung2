@@ -5,9 +5,8 @@
 // 여기에는 게시판별 항목을 두지 않는다.
 export const GROUPWARE_NAVIGATION = [
   { key: 'dashboard', label: '대시보드', path: '/dashboard' },
-  // 웹메일은 다른 화면 안에 실리는 것을 막아 둔다(X-Frame-Options). 액자에
-  // 넣으면 빈 화면만 남으므로 이것만 새 탭으로 연다.
-  { key: 'mail', label: '재경메일', href: 'https://mail.jeakyung.com/', newTab: true, quick: 10 },
+  // E-mail: 회사 메일(mail.jeakyung.com)을 그룹웨어 안에서 읽고 보낸다(Worker 가 IMAP/SMTP 로 대신 붙는다).
+  { key: 'mail', label: 'E-mail', path: '/webmail', quick: 10 },
   { key: 'newbiz', label: '공공사업권 DB', href: '/groupware/newbiz01/', newTab: true, quick: 999 },
   { key: 'approval', label: '전자결재', path: '/approval', quick: 20 },
   { key: 'organization', label: '조직도', path: '/organization', quick: 30 },
@@ -42,6 +41,7 @@ const TRAIL_RULES = [
   [/^\/organization$/, ['조직도', null]],
   [/^\/talk\/.+/, ['재경톡', '/talk'], ['대화', null]],
   [/^\/talk$/, ['재경톡', null]],
+  [/^\/webmail$/, ['E-mail', null]],
   [/^\/mailbox\/.+/, ['쪽지함', '/mailbox'], ['쪽지', null]],
   [/^\/mailbox$/, ['쪽지함', null]],
   [/^\/calendar$/, ['사내일정', null]],
