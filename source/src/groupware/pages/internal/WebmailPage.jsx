@@ -249,6 +249,9 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
   const [error, setError] = useState('');
   const [remote, setRemote] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  // 본문 글자 크기(%) — 한 번 정하면 다른 메일에도 그대로(이 기기에 저장)
+  const [zoom, setZoomState] = useState(() => { try { return Number(localStorage.getItem('gw.webmail.zoom')) || 100; } catch { return 100; } });
+  const setZoom = (z) => { const v = Math.min(200, Math.max(70, Math.round(z / 10) * 10)); setZoomState(v); try { localStorage.setItem('gw.webmail.zoom', String(v)); } catch { /* 무시 */ } };
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -297,6 +300,11 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
           {folders.filter((f) => f.path !== folder).map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}
         </select>
         <span className="gw-wm-spacer" />
+        <span className="gw-wm-zoom" role="group" aria-label="본문 글자 크기">
+          <button type="button" onClick={() => setZoom(zoom - 10)} disabled={zoom <= 70} title="본문 글자 작게" aria-label="본문 글자 작게"><small>A</small>−</button>
+          <output title="두 번 누르면 100%로" onDoubleClick={() => setZoom(100)}>{zoom}%</output>
+          <button type="button" onClick={() => setZoom(zoom + 10)} disabled={zoom >= 200} title="본문 글자 크게" aria-label="본문 글자 크게">A+</button>
+        </span>
         {onPopup && <button type="button" title="팝업 창으로 크게 보기" onClick={onPopup}>⧉</button>}
         {onWindow && <button type="button" title="새 창으로 따로 열기" onClick={onWindow}>↗ 새 창</button>}
         <button type="button" title="중요" aria-pressed={mail.flagged} className={mail.flagged ? 'is-on' : ''} onClick={() => { setMail({ ...mail, flagged: !mail.flagged }); act(() => webmailService.setFlag(folder, [uid], 'flagged', !mail.flagged)); }}>{mail.flagged ? '★' : '☆'}</button>
@@ -349,7 +357,7 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
         </section>
       )}
 
-      <div className="gw-wm-body"><MailFrame html={mail.html} allowRemote={remote} title={mail.subject} /></div>
+      <div className="gw-wm-body"><MailFrame html={mail.html} allowRemote={remote} title={mail.subject} zoom={zoom} /></div>
 
       {folderInfo?.role !== 'drafts' && (
         <div className="gw-wm-quick">

@@ -46,9 +46,18 @@ export function buildFrameDoc(html, allowRemote) {
   return `<!doctype html><html><head>${head}</head><body>${src}</body></html>`;
 }
 
-export default function MailFrame({ html, allowRemote = false, title = '메일 본문', minHeight = 120 }) {
+// zoom: 본문 글자 크기 배율(%). 읽기 화면 위 A− / A+ 로 바꾼다.
+const applyZoom = (frame, zoom) => {
+  try { const body = frame?.contentDocument?.body; if (body) body.style.zoom = String((zoom || 100) / 100); } catch { /* 무시 */ }
+};
+
+export default function MailFrame({ html, allowRemote = false, title = '메일 본문', minHeight = 120, zoom = 100 }) {
   const ref = useRef(null);
   const [height, setHeight] = useState(minHeight);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const measureRef = useRef(() => {});
+  useEffect(() => { applyZoom(ref.current, zoom); measureRef.current(); setTimeout(() => measureRef.current(), 60); }, [zoom]);
 
   useEffect(() => {
     const frame = ref.current;
@@ -58,11 +67,13 @@ export default function MailFrame({ html, allowRemote = false, title = '메일 �
       try {
         const doc = frame.contentDocument;
         if (!doc?.body) return;
-        setHeight(Math.max(minHeight, doc.documentElement.scrollHeight, doc.body.scrollHeight) + 4);
+        setHeight(Math.max(minHeight, doc.documentElement.scrollHeight, doc.body.scrollHeight * (zoomRef.current || 100) / 100) + 4);
       } catch { /* 다른 출처면 재지 못한다 */ }
     };
+    measureRef.current = measure;
     const onLoad = () => {
       try { makeReadable(frame.contentDocument, frame.clientWidth < 600); } catch { /* 무시 */ }
+      applyZoom(frame, zoomRef.current);
       measure();
       try {
         const doc = frame.contentDocument;

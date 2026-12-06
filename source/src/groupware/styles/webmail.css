@@ -395,3 +395,11 @@ body.gw-wm-resizing iframe { pointer-events: none; }
 /* 사이드바 접기 단추: 경계선 세로 가운데, 왼쪽(메일함 쪽)으로 붙은 길쭉한 손잡이 */
 .gw-wm > .gw-wm-collapse { top: 50%; left: calc(var(--wm-side) - 15px); width: 15px; height: 64px; transform: translateY(-50%); border-right: 0; border-radius: 9px 0 0 9px; font-size: 14px; line-height: 62px; box-shadow: -2px 0 6px rgba(17, 23, 43, .08); }
 .gw-wm.is-side-collapsed .gw-wm-side-head { padding-top: 0; }
+
+/* 읽기 화면: 본문 글자 크기 조절 */
+.gw-wm-zoom { display: inline-flex; align-items: center; height: 32px; border: 1px solid var(--gw-border); border-radius: 8px; background: #fff; overflow: hidden; }
+.gw-wm-zoom button { height: 100%; min-width: 34px; padding: 0 8px; border: 0; background: none; color: var(--gw-text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.gw-wm-zoom button small { font-size: 10px; }
+.gw-wm-zoom button:hover:not(:disabled) { background: #eef3ff; color: #2450f5; }
+.gw-wm-zoom button:disabled { opacity: .35; cursor: default; }
+.gw-wm-zoom output { min-width: 46px; padding: 0 4px; border-left: 1px solid var(--gw-border); border-right: 1px solid var(--gw-border); color: #2450f5; font-size: 12.5px; font-weight: 800; line-height: 30px; text-align: center; cursor: default; user-select: none; }
