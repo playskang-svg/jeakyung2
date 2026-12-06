@@ -83,11 +83,7 @@ export default function AppShell() {
         <header className="gw-topbar">
           <div className="gw-topbar-title">
             <GroupwareBrand to="/" />
-            {/* 그룹웨어 홈(대시보드). 오른쪽 '홈페이지'는 회사 웹사이트로 나가므로, 안으로 돌아오는 길을
-                로고 옆 왼쪽 위에 글자와 함께 둔다(사용자 지시 2026-11-16). */}
-            <Link className="gw-groupware-home" to="/dashboard" title="그룹웨어 홈" aria-label="그룹웨어 홈">
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 18v3" /></svg>
-            </Link>
+            {/* 그룹웨어 홈은 오른쪽 집 모양 단추가 맡는다(로고 옆 모니터 단추는 모바일에서 무엇인지 알 수 없어 뻐다, 2026-12-07). */}
           </div>
           <TopWeather />
           <TopComm where="desk" />
@@ -95,8 +91,12 @@ export default function AppShell() {
             <TopComm where="mobile" />
             <TopSearch />
             <TopClock />
-            <a className="gw-site-home-button" href="/" target="_blank" rel="noopener noreferrer" title="회사 홈페이지" aria-label="회사 홈페이지, 새 창">
+            <Link className="gw-site-home-button gw-gw-home-button" to="/dashboard" title="그룹웨어 홈" aria-label="그룹웨어 홈">
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11 12 4l9 7" /><path d="M6 10v9h12v-9" /></svg>
+              <span className="gw-tool-label">홈</span>
+            </Link>
+            <a className="gw-site-home-button gw-site-globe-button" href="https://jeakyung.com/" target="_blank" rel="noopener noreferrer" title="회사 홈페이지 (새 창)" aria-label="회사 홈페이지, 새 창">
+              <span className="gw-globe-icon" aria-hidden="true">🌐</span>
               <span className="gw-tool-label">홈페이지</span>
             </a>
             {isSuperAdmin && (

@@ -8229,3 +8229,40 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
 }
 .gw-groupware-home svg { display: inline-block !important; }
 @media (max-width: 760px) { .gw-groupware-home { width: 34px; min-height: 34px; padding: 0; border-radius: 50%; } }
+
+/* 상단 아이콘 정리(2026-12-07): 소통 이모지는 테두리 없이 작게, 홈=그룹웨어 대시보드, 🌐=회사 홈페이지 새 창 */
+.gw-topcomm { gap: 2px; }
+.gw-topcomm a { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; font-size: 16px; }
+.gw-topcomm a:hover, .gw-topcomm a.is-active { border: 0; background: #eef3ff; }
+.gw-topcomm-badge { top: -3px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 12px; }
+.gw-globe-icon { font-size: 15px; line-height: 1; }
+
+@media (max-width: 900px) {
+  .gw-topbar-tools { gap: 2px; }
+  .gw-topbar-tools > .gw-site-home-button,
+  .gw-topbar-tools > .gw-topclock { display: inline-flex !important; }
+  .gw-topbar-tools > a,
+  .gw-topbar-tools > .gw-topsearch-wrap .gw-topsearch:not(.is-open),
+  .gw-topbar-tools > .gw-topsearch-wrap .gw-topsearch:not(.is-open) button,
+  .gw-topbar-tools > .gw-topclock > a,
+  .gw-topbar-tools > .gw-topclock > button,
+  .gw-topbar-tools > .gw-notification-menu > button {
+    width: 30px !important; height: 30px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important;
+    border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; color: #1f2937 !important;
+  }
+  .gw-topbar-tools svg { width: 17px; height: 17px; }
+  .gw-topbar-tools .gw-tool-label { display: none !important; }
+  .gw-topcomm a { width: 28px; height: 28px; font-size: 15px; }
+}
+@media (max-width: 480px) {
+  .gw-topbar-title { flex: none; }
+  .gw-topbar-tools { min-width: 0; }
+  .gw-topbar-tools > a,
+  .gw-topbar-tools > .gw-topsearch-wrap .gw-topsearch:not(.is-open),
+  .gw-topbar-tools > .gw-topsearch-wrap .gw-topsearch:not(.is-open) button,
+  .gw-topbar-tools > .gw-topclock > a,
+  .gw-topbar-tools > .gw-topclock > button,
+  .gw-topbar-tools > .gw-notification-menu > button { width: 28px !important; height: 28px !important; }
+  .gw-topcomm a { width: 26px; height: 26px; font-size: 14px; }
+  .gw-topbar-tools > .gw-user-menu > summary { padding: 2px !important; min-width: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+}
