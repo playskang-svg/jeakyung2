@@ -1,7 +1,7 @@
 /* =====================================================================
    E-mail(웹메일) — 3단: 메일함 | 목록 | 읽기. 좁으면 목록↔읽기 전환.
    ===================================================================== */
-.gw-wm { --wm-h: calc(100vh - 168px); display: grid; grid-template-columns: 224px minmax(340px, 420px) minmax(0, 1fr); height: var(--wm-h); min-height: 560px; border: 1px solid var(--gw-border); border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 0 1px 3px rgba(17, 23, 43, .06); }
+.gw-wm { --wm-h: calc(100vh - 168px); display: grid; grid-template-columns: 224px var(--wm-list, 420px) minmax(0, 1fr); height: var(--wm-h); min-height: 560px; border: 1px solid var(--gw-border); border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 0 1px 3px rgba(17, 23, 43, .06); }
 .gw-wm.is-compose { grid-template-columns: 224px minmax(0, 1fr); }
 .gw-wm button { font: inherit; }
 .gw-wm-side { display: flex; flex-direction: column; gap: 10px; padding: 16px 12px; border-right: 1px solid var(--gw-border); background: #f8fafd; overflow-y: auto; }
@@ -288,7 +288,7 @@ body.groupware-root .gw-secondary-button.is-danger { color: var(--gw-danger); }
 .gw-wm-collapse { width: 28px; height: 28px; margin-right: 2px; border: 1px solid var(--gw-border); border-radius: 8px; background: #fff; color: var(--gw-muted); font-size: 15px; line-height: 1; cursor: pointer; }
 .gw-wm-collapse:hover { color: #2450f5; border-color: #2450f5; }
 .gw-wm-side-head h1 { flex: 1; margin-left: 4px !important; }
-.gw-wm.is-side-collapsed { grid-template-columns: 64px minmax(340px, 440px) minmax(0, 1fr); }
+.gw-wm.is-side-collapsed { grid-template-columns: 64px var(--wm-list, 420px) minmax(0, 1fr); }
 .gw-wm.is-side-collapsed.is-compose { grid-template-columns: 64px minmax(0, 1fr); }
 .gw-wm.is-side-collapsed .gw-wm-side { align-items: center; padding: 12px 6px; }
 .gw-wm.is-side-collapsed .gw-wm-side-head { flex-direction: column; gap: 8px; padding: 0; }
@@ -344,3 +344,50 @@ body.groupware-root .gw-wm.is-side-collapsed .gw-wm-write { width: 44px; min-hei
 .gw-wm-admin-form .gw-wm-error, .gw-wm-admin-form > small { grid-column: 1 / -1; margin: 0; }
 .gw-wm-admin-form-actions { display: flex; gap: 6px; }
 @media (max-width: 760px) { .gw-wm-admin-form { grid-template-columns: 1fr; } }
+
+/* 사이드바 접기 단추: 메일함과 목록 사이 경계선 위에 붙인다 */
+.gw-wm { position: relative; --wm-side: 224px; }
+.gw-wm.is-side-collapsed { --wm-side: 64px; }
+.gw-wm > .gw-wm-collapse { position: absolute; top: 20px; left: calc(var(--wm-side) - 12px); z-index: 6; width: 24px; height: 24px; margin: 0; padding: 0; border: 1px solid var(--gw-border); border-radius: 50%; background: #fff; color: #6b7280; font-size: 16px; line-height: 20px; box-shadow: 0 1px 4px rgba(17, 23, 43, .12); transition: left .2s ease; }
+.gw-wm > .gw-wm-collapse:hover { border-color: #2450f5; background: #2450f5; color: #fff; }
+.gw-wm.is-side-collapsed .gw-wm-side-head { padding-top: 34px; }
+
+/* 목록·읽기 경계선 끌어서 폭 조절 */
+.gw-wm-main--list { position: relative; overflow: visible; }
+.gw-wm-main--list > .gw-wm-list { overflow: hidden; }
+.gw-wm-split { position: absolute; top: 0; right: -5px; z-index: 4; width: 10px; height: 100%; cursor: col-resize; touch-action: none; }
+.gw-wm-split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .15s; }
+.gw-wm-split:hover::after, body.gw-wm-resizing .gw-wm-split::after { background: #2450f5; }
+body.gw-wm-resizing { cursor: col-resize; user-select: none; }
+body.gw-wm-resizing iframe { pointer-events: none; }
+
+/* 제목을 누르면 팝업 메일창 */
+.gw-wm-subject-link { cursor: pointer; }
+.gw-wm-subject-link:hover { color: #2450f5 !important; text-decoration: underline; text-underline-offset: 3px; }
+.gw-wm-popup { position: fixed; inset: 0; z-index: 940; display: grid; place-items: center; padding: 2.5vh 2.5vw; background: rgba(15, 20, 40, .45); }
+.gw-wm-popup-card { display: flex; flex-direction: column; width: min(1120px, 100%); height: 100%; max-height: 95vh; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 30px 80px rgba(0, 0, 0, .3); animation: gw-live-in .2s ease-out; }
+.gw-wm-popup-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px 10px 18px; border-bottom: 1px solid var(--gw-border); background: #f8fafd; }
+.gw-wm-popup-bar strong { font-size: 14px; }
+.gw-wm-popup-bar > button:not(.gw-wm-x) { height: 32px; padding: 0 12px; border: 1px solid var(--gw-border); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.gw-wm-popup-bar > button:not(.gw-wm-x):hover { border-color: #2450f5; color: #2450f5; }
+.gw-wm-popup-body { flex: 1; min-height: 0; overflow-y: auto; }
+.gw-wm-popup-body .gw-wm-reader-tools > .gw-wm-back { display: none; }
+.gw-wm-popup-body .gw-wm-compose-bar { margin: 0 -20px; }
+.gw-wm-popup-body .gw-wm-toolbar { top: 61px; }
+.gw-wm-window { display: flex; flex-direction: column; height: 100vh; background: #fff; }
+@media (max-width: 760px) { .gw-wm-popup { padding: 0; } .gw-wm-popup-card { max-height: 100vh; border-radius: 0; } }
+
+@media (max-width: 1180px) {
+  .gw-wm { --wm-side: 200px; }
+  .gw-wm-split { display: none; }
+}
+@media (max-width: 760px) {
+  .gw-wm > .gw-wm-collapse { display: none; }
+  .gw-wm.is-side-collapsed .gw-wm-side-head { padding-top: 0; }
+}
+
+/* 목록 위 보기 칩·도구 글자 작게 */
+.gw-wm-filters button { padding: 3px 9px; font-size: 11px; }
+.gw-wm-list-tools > button, .gw-wm-list-tools > select { height: 26px; font-size: 12px; }
+.gw-wm-picked, .gw-wm-range { font-size: 11.5px; }
+.gw-wm-scope { font-size: 11px; }

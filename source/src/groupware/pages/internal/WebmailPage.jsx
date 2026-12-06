@@ -221,7 +221,7 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
             <li key={row.uid} className={`gw-wm-row${row.seen ? '' : ' is-unread'}${selectedUid === row.uid ? ' is-selected' : ''}${picked.has(row.uid) ? ' is-picked' : ''}`}>
               <input type="checkbox" checked={picked.has(row.uid)} onChange={() => toggle(row.uid)} aria-label={`${row.subject} 고르기`} />
               <button type="button" className={`gw-wm-star${row.flagged ? ' is-on' : ''}`} onClick={() => star(row)} aria-label={row.flagged ? '중요 해제' : '중요 표시'} aria-pressed={row.flagged}>{row.flagged ? '★' : '☆'}</button>
-              <button type="button" className="gw-wm-row-main" onClick={() => onOpen(row)}>
+              <button type="button" className="gw-wm-row-main" onClick={() => onOpen(row)} onDoubleClick={() => onOpen(row, { popup: true })}>
                 <span className="gw-wm-row-top">
                   <span className="gw-wm-row-who">{isSentLike && <small>받는 사람</small>}{person || '(알 수 없음)'}</span>
                   <time dateTime={row.date || undefined} title={fullDate(row.date)}>{shortDate(row.date)}</time>
@@ -230,7 +230,7 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
                   {row.priority && <em className="gw-wm-badge is-urgent">긴급</em>}
                   {row.answered && <em className="gw-wm-badge" title="답장함">↩</em>}
                   {row.forwarded && <em className="gw-wm-badge" title="전달함">↪</em>}
-                  <strong>{row.subject}</strong>
+                  <strong className="gw-wm-subject-link" title="눌러서 팝업으로 열기" onClick={(e) => { e.stopPropagation(); onOpen(row, { popup: true }); }}>{row.subject}</strong>
                   {row.attachment && <span className="gw-wm-clip" aria-label="첨부 있음">📎</span>}
                 </span>
                 {row.preview && <span className="gw-wm-row-preview">{row.preview}</span>}
@@ -244,7 +244,7 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
 }
 
 // ---------------------------------------------------------------- 읽기
-function MailReader({ folder, folderInfo, roles, folders, uid, onClose, onChanged, onCompose }) {
+export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, onChanged, onCompose, onPopup, onWindow }) {
   const [mail, setMail] = useState(null);
   const [error, setError] = useState('');
   const [remote, setRemote] = useState(false);
@@ -297,6 +297,8 @@ function MailReader({ folder, folderInfo, roles, folders, uid, onClose, onChange
           {folders.filter((f) => f.path !== folder).map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}
         </select>
         <span className="gw-wm-spacer" />
+        {onPopup && <button type="button" title="팝업 창으로 크게 보기" onClick={onPopup}>⧉</button>}
+        {onWindow && <button type="button" title="새 창으로 따로 열기" onClick={onWindow}>↗ 새 창</button>}
         <button type="button" title="중요" aria-pressed={mail.flagged} className={mail.flagged ? 'is-on' : ''} onClick={() => { setMail({ ...mail, flagged: !mail.flagged }); act(() => webmailService.setFlag(folder, [uid], 'flagged', !mail.flagged)); }}>{mail.flagged ? '★' : '☆'}</button>
         <button type="button" title="안 읽음으로" onClick={() => act(() => webmailService.setFlag(folder, [uid], 'seen', false), true)}>✉</button>
         <button type="button" className="gw-wm-tool-extra" title="인쇄" onClick={printMail}>🖨</button>
@@ -361,7 +363,7 @@ function MailReader({ folder, folderInfo, roles, folders, uid, onClose, onChange
 }
 
 // ---------------------------------------------------------------- 쓰기
-function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDone, onCancel }) {
+export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDone, onCancel }) {
   const { profile } = useAuth();
   const [to, setTo] = useState(presetTo ? [{ name: '', address: presetTo }] : []);
   const [cc, setCc] = useState([]);
@@ -560,6 +562,38 @@ function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDone, onC
 }
 
 // ---------------------------------------------------------------- 화면
+// ---------------------------------------------------------------- 팝업 메일창(읽기·답장·전달을 창 안에서)
+export const openMailWindow = (folder, uid) => {
+  const url = `/groupware/webmail-window?folder=${encodeURIComponent(folder)}&uid=${uid}`;
+  window.open(url, `mail-${folder}-${uid}`, 'width=1040,height=860,resizable=yes,scrollbars=yes');
+};
+
+function MailPopup({ folder, uid, folderInfo, roles, folders, status, onClose, onChanged, onToast }) {
+  const [view, setView] = useState({ kind: 'read' });
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && view.kind === 'read') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [view.kind, onClose]);
+  return (
+    <div className="gw-wm-popup" role="dialog" aria-modal="true" aria-label="메일 창" onMouseDown={(e) => { if (e.target === e.currentTarget && view.kind === 'read') onClose(); }}>
+      <div className="gw-wm-popup-card">
+        <div className="gw-wm-popup-bar">
+          <strong>{view.kind === 'read' ? `✉️ ${folderInfo?.name || '메일'}` : '✏️ 메일 쓰기'}</strong>
+          <span className="gw-wm-spacer" />
+          {view.kind === 'read' && <button type="button" onClick={() => { openMailWindow(folder, uid); onClose(); }} title="브라우저 새 창으로 따로 열기">↗ 새 창</button>}
+          <button type="button" className="gw-wm-x" onClick={onClose} aria-label="닫기">×</button>
+        </div>
+        <div className="gw-wm-popup-body">
+          {view.kind === 'read'
+            ? <MailReader folder={folder} folderInfo={folderInfo} roles={roles} folders={folders} uid={uid} onClose={onClose} onChanged={onChanged} onCompose={(mode, src) => setView({ kind: 'compose', mode, src })} />
+            : <Compose mode={view.mode} srcFolder={folder} srcUid={view.src} status={status} roles={roles} onDone={(msg) => { onToast(msg); onChanged(); onClose(); }} onCancel={() => setView({ kind: 'read' })} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function WebmailPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -571,6 +605,28 @@ export default function WebmailPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('gw.webmail.side') === 'collapsed'; } catch { return false; } });
   const toggleSide = () => setCollapsed((v) => { try { localStorage.setItem('gw.webmail.side', v ? 'open' : 'collapsed'); } catch { /* 무시 */ } return !v; });
+  const [popup, setPopup] = useState(null); // { folder, uid } — 제목을 누르면 팝업 메일창
+  // 목록·읽기 경계선 끌어서 폭 조절(저장)
+  const [listW, setListW] = useState(() => { try { return Number(localStorage.getItem('gw.webmail.listW')) || 420; } catch { return 420; } });
+  const wmRef = useRef(null);
+  const startResize = (e) => {
+    e.preventDefault();
+    const box = wmRef.current?.getBoundingClientRect();
+    const sideW = wmRef.current?.querySelector('.gw-wm-side')?.getBoundingClientRect().width || 0;
+    if (!box) return;
+    let last = listW;
+    const move = (ev) => {
+      last = Math.round(Math.min(Math.max(ev.clientX - box.left - sideW, 300), box.width - sideW - 420));
+      setListW(last);
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+      document.body.classList.remove('gw-wm-resizing');
+      try { localStorage.setItem('gw.webmail.listW', String(last)); } catch { /* 무시 */ }
+    };
+    document.body.classList.add('gw-wm-resizing');
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+  };
 
   const folder = params.get('folder') || 'INBOX';
   const uid = Number(params.get('uid')) || null;
@@ -627,10 +683,10 @@ export default function WebmailPage() {
   const mode = compose ? 'compose' : uid ? 'read' : 'list';
 
   return (
-    <div className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`}>
+    <div ref={wmRef} className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`} style={{ '--wm-list': `${listW}px` }}>
+      <button type="button" className="gw-wm-collapse" onClick={toggleSide} title={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-label={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-expanded={!collapsed}>{collapsed ? '›' : '‹'}</button>
       <aside className="gw-wm-side" aria-label="메일함">
         <div className="gw-wm-side-head">
-          <button type="button" className="gw-wm-collapse" onClick={toggleSide} title={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-label={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-expanded={!collapsed}>{collapsed ? '»' : '«'}</button>
           <h1>E-mail</h1>
           <button type="button" className="gw-wm-gear" onClick={() => setSettings(true)} title="메일 설정" aria-label="메일 설정">⚙</button>
         </div>
@@ -667,11 +723,12 @@ export default function WebmailPage() {
         <>
           <div className="gw-wm-main gw-wm-main--list">
             <MailList folder={folder} folderInfo={folderInfo} roles={roles} folders={folders} selectedUid={uid} reloadKey={reloadKey}
-              onOpen={(row) => (folderInfo.role === 'drafts' ? go({ compose: 'draft', src: row.uid }) : go({ uid: row.uid }))} onChanged={loadFolders} />
+              onOpen={(row, opts) => (folderInfo.role === 'drafts' ? go({ compose: 'draft', src: row.uid }) : opts?.popup ? setPopup({ folder, uid: row.uid }) : go({ uid: row.uid }))} onChanged={loadFolders} />
+            <div className="gw-wm-split" role="separator" aria-orientation="vertical" aria-label="목록 폭 조절" title="끌어서 폭 조절 (두 번 누르면 처음대로)" onPointerDown={startResize} onDoubleClick={() => { setListW(420); try { localStorage.removeItem('gw.webmail.listW'); } catch { /* 무시 */ } }} />
           </div>
           <div className="gw-wm-main gw-wm-main--reader">
             {uid
-              ? <MailReader key={`${folder}-${uid}`} folder={folder} folderInfo={folderInfo} roles={roles} folders={folders} uid={uid} onClose={() => go({ uid: null })} onChanged={changed} onCompose={startCompose} />
+              ? <MailReader key={`${folder}-${uid}`} folder={folder} folderInfo={folderInfo} roles={roles} folders={folders} uid={uid} onClose={() => go({ uid: null })} onChanged={changed} onCompose={startCompose} onPopup={() => setPopup({ folder, uid })} />
               : (
                 <div className="gw-wm-placeholder">
                   <div aria-hidden="true">✉️</div>
@@ -683,6 +740,11 @@ export default function WebmailPage() {
         </>
       )}
 
+      {popup && (
+        <MailPopup key={`${popup.folder}-${popup.uid}`} folder={popup.folder} uid={popup.uid} status={status} roles={roles} folders={folders}
+          folderInfo={folders.find((f) => f.path === popup.folder) || folderInfo}
+          onClose={() => setPopup(null)} onChanged={changed} onToast={setToast} />
+      )}
       {settings && <SettingsDialog status={status} onClose={() => setSettings(false)} onSaved={loadStatus} />}
       {toast && <div className="gw-wm-toast" role="status">{toast}</div>}
     </div>

@@ -36,6 +36,7 @@ const BoardAdminPage = lazyRoute(() => import('./pages/internal/BoardAdminPage.j
 const TalkPage = lazyRoute(() => import('./pages/internal/TalkPage.jsx'));
 const MailboxPage = lazyRoute(() => import('./pages/internal/MailboxPage.jsx'));
 const WebmailPage = lazyRoute(() => import('./pages/internal/WebmailPage.jsx'));
+const WebmailWindowPage = lazyRoute(() => import('./pages/internal/WebmailWindowPage.jsx'));
 
 function TalkRoute() {
   return <LazyBoundary message="재경톡을 불러오고 있습니다."><TalkPage /></LazyBoundary>;
@@ -47,6 +48,10 @@ function MailboxRoute() {
 
 function WebmailRoute() {
   return <LazyBoundary message="E-mail 을 불러오고 있습니다."><WebmailPage /></LazyBoundary>;
+}
+
+function WebmailWindowRoute() {
+  return <LazyBoundary message="메일을 불러오고 있습니다."><WebmailWindowPage /></LazyBoundary>;
 }
 
 function EditorRoute() {
@@ -87,6 +92,8 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute />}>
+            {/* 메일 새 창: 그룹웨어 상단·메뉴 없이 메일만 */}
+            <Route path="webmail-window" element={<WebmailWindowRoute />} />
             <Route element={<AppShell />}>
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="profile" element={<MyProfilePage />} />

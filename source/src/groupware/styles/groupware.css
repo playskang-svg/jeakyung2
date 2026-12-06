@@ -8173,3 +8173,13 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
   .gw-quickbtn.is-unified { min-height: 52px; padding-top: 12px; padding-bottom: 12px; }
   .gw-quickgroup .gw-quickbtn.is-unified { min-height: 58px; padding-top: 14px; padding-bottom: 14px; }
 }
+
+/* 상단 그룹웨어 홈: 글자 없이 아이콘만 */
+.gw-groupware-home { justify-content: center; width: 34px; padding: 0; }
+
+/* 데스크탑: 출근·퇴근 / 내 기록 / 현재접속자를 한 줄로 */
+@media (min-width: 1024px) {
+  .gw-profile-side { flex-direction: row; align-items: center; gap: 14px; }
+  .gw-punch { grid-auto-flow: column; align-items: center; gap: 12px; }
+  .gw-online-peek { display: flex; align-items: center; gap: 6px; }
+}
