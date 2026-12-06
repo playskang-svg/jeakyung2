@@ -403,3 +403,9 @@ body.gw-wm-resizing iframe { pointer-events: none; }
 .gw-wm-zoom button:hover:not(:disabled) { background: #eef3ff; color: #2450f5; }
 .gw-wm-zoom button:disabled { opacity: .35; cursor: default; }
 .gw-wm-zoom output { min-width: 46px; padding: 0 4px; border-left: 1px solid var(--gw-border); border-right: 1px solid var(--gw-border); color: #2450f5; font-size: 12.5px; font-weight: 800; line-height: 30px; text-align: center; cursor: default; user-select: none; }
+
+/* 편집기 글꼴·크기·줄간격 선택 칸 글자 작게 */
+.gw-wm-toolbar .gw-wm-tb-select { height: 28px; padding: 0 4px; font-size: 12px !important; }
+.gw-wm-toolbar .gw-wm-tb-select:not(.gw-wm-tb-select--sm) { max-width: 118px; }
+.gw-wm-toolbar .gw-wm-tb-select--sm { max-width: 84px; }
+@media (max-width: 760px) { .gw-wm-toolbar .gw-wm-tb-select { font-size: 11.5px !important; } }
