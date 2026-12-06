@@ -5,7 +5,8 @@
 - 공식 SSO·API 가 없어 3순위인 서버 측 IMAP·SMTP 자체 UI 를 구현했다. 화면 `/groupware/webmail`(메뉴 이름 E-mail).
 - 서버: `api/routes/webmail.js`, `api/lib/{imap,smtp,mime,mailSocket,webmailCrypto}.js`. Worker 가 요청마다 `mail.jeakyung.com` 993(IMAP)·465(SMTP)에 TLS 로 붙었다 끊는다. 브라우저는 메일 서버에 직접 붙지 않는다.
 - 자격 증명: 메일 비밀번호는 AES-GCM(키: Worker 비밀값 `WEBMAIL_SECRET` 에서 HKDF 파생, 사용자 id 를 AAD 로)으로 암호화해 D1 `webmail_accounts.secret` 에만 둔다. 원문·브라우저 저장 없음.
-- 자동 연결: 그룹웨어 로그인 성공 직후 같은 비밀번호로 메일 로그인을 시도해 되면 저장한다(아래 '그룹웨어 비밀번호 재사용 금지' 원칙의 예외, 대표 지시). 다르면 화면에서 한 번 입력.
+- 투트랙(2026-12-07 대표 지시): 그룹웨어 로그인 계정과 메일 계정은 별도다. 그룹웨어 비밀번호는 직원이 바꿀 수 있고, 메일 주소·비밀번호는 iwinv 초기값으로 고정한다.
+- 메일 계정 등록·변경·해제는 `sk@jeakyung.com` 로그인에서만(관리자 > 메일 계정, 서버 `requireMailManager`). 직원은 메일 비밀번호를 입력·열람할 수 없다. 로그인 비밀번호를 메일에 재사용하지 않는다.
 - 새 메일 알림: 화면이 열려 있는 동안 1분마다 `/api/gw/webmail/check` → 새 메일을 `groupware_notifications`(type `webmail`)에 쌓고 실시간 푸시. `LiveAlerts` 가 E-mail·쪽지·재경톡을 화면 가운데 미니팝업으로 띄운다.
 - 받은 HTML 은 서버에서 스크립트·폼·이벤트를 제거하고, 화면에서는 스크립트 없는 sandbox iframe + CSP 로 그린다. 외부 그림은 기본 차단.
 - 아래 원칙·사전 확인 항목은 이력으로 남긴다.

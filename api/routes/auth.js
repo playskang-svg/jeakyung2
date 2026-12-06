@@ -8,7 +8,6 @@ import {
 import {
   assertStrongPassword, auditStmt, cleanText, clientIp, isDate, isEmail, normalizeEmail, rateCheck, rateClear, rateFail,
 } from '../lib/identity.js';
-import { linkOnSignin } from './webmail.js';
 
 const LOGIN_LIMIT = { max: 5, windowSec: 900, lockSec: 900 };      // 이메일당 15분 5회 실패 → 15분 잠금
 const LOGIN_IP_LIMIT = { max: 30, windowSec: 900, lockSec: 900 };  // IP당 15분 30회
@@ -72,8 +71,6 @@ async function signin(ctx) {
 
   if (existingKeys.length) await rateClear(env, existingKeys);
   const session = await createSession(env, user.id, request.headers.get('User-Agent') || '');
-  // 회사 메일 비밀번호가 같으면 E-mail 을 자동으로 연결한다(로그인 응답은 기다리지 않는다).
-  ctx.execCtx?.waitUntil(linkOnSignin(env, user, password));
   return { user: { id: user.id, email: user.email }, session: sessionBody(user, session) };
 }
 
@@ -145,7 +142,6 @@ async function changePassword(ctx) {
     stmt(ctx.env, 'DELETE FROM sessions WHERE user_id=? AND token_hash<>?', user.id, keep),
     auditStmt(ctx.env, user.id, 'password.changed', 'profile', user.id),
   ]);
-  ctx.execCtx?.waitUntil(linkOnSignin(ctx.env, user, String(body.password)));
   return { user };
 }
 

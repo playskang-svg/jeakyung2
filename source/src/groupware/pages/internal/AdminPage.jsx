@@ -13,6 +13,7 @@ import EmployeeProfilePanel from '../../components/admin/EmployeeProfilePanel.js
 import PresenceAdminPanel from '../../components/admin/PresenceAdminPanel.jsx';
 import AttendanceAdminPanel from '../../components/admin/AttendanceAdminPanel.jsx';
 import GoogleActivityAdminPanel from '../../components/admin/GoogleActivityAdminPanel.jsx';
+import WebmailAccountAdminPanel from '../../components/admin/WebmailAccountAdminPanel.jsx';
 import { EMPTY_DIRECTORY, getAdminOverview } from '../../services/adminOverviewService.js';
 
 const EMPTY_OVERVIEW = { directory: null, usage: null, approval: null, popups: null };
@@ -21,7 +22,7 @@ export default function AdminPage() {
   const [overview, setOverview] = useState(EMPTY_OVERVIEW);
   const [loading, setLoading] = useState(true);
   // 첫 화면은 점검 목록만 보이게 비워 둔다. 항목을 고른 뒤에야 해당 패널을 펼친다.
-  const [section, setSection] = useState('');
+  const [section, setSection] = useState(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('section') || '' : ''));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -73,6 +74,7 @@ export default function AdminPage() {
       {section === 'presence' && <PresenceAdminPanel />}
       {section === 'attendance' && <AttendanceAdminPanel />}
       {section === 'google' && <GoogleActivityAdminPanel />}
+      {section === 'webmail' && <WebmailAccountAdminPanel />}
       {section === 'usage' && <SystemUsagePanel usage={overview.usage} loading={loading} onReload={load} />}
     </article>
   );

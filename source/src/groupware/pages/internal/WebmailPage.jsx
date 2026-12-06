@@ -41,46 +41,26 @@ const bodyOf = (html) => {
   } catch { return html || ''; }
 };
 
-// ---------------------------------------------------------------- 연결(처음 한 번)
-function LinkGate({ status, onLinked }) {
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true); setError('');
-    try { await webmailService.link(password); onLinked(); }
-    catch (problem) { setError(problem?.message || '연결하지 못했습니다.'); setBusy(false); }
-  };
-  if (!status.company) {
-    return (
-      <div className="gw-wm-gate">
-        <h1>E-mail</h1>
-        <p>회사 메일(@jeakyung.com) 계정으로 가입한 직원만 그룹웨어 안에서 메일을 쓸 수 있습니다.</p>
-        <p><a href="https://mail.jeakyung.com/" target="_blank" rel="noopener noreferrer">mail.jeakyung.com 열기 ↗</a></p>
-      </div>
-    );
-  }
+// ---------------------------------------------------------------- 미등록 안내
+// 메일 계정은 관리자가 직원마다 한 번 등록해 고정한다(그룹웨어 로그인과 별도). 직원은 비밀번호를 넣지 않는다.
+function LinkGate({ status }) {
+  const navigate = useNavigate();
   return (
-    <form className="gw-wm-gate" onSubmit={submit}>
+    <div className="gw-wm-gate">
       <div className="gw-wm-gate-icon" aria-hidden="true">✉️</div>
-      <h1>{status.relink ? '메일 비밀번호를 다시 확인해 주세요' : '회사 메일 연결'}</h1>
+      <h1>{status.relink ? '메일 계정 확인이 필요합니다' : '메일 계정이 아직 등록되지 않았습니다'}</h1>
       <p>
         {status.relink
-          ? '메일 비밀번호가 바뀌어 연결이 끊겼습니다. 지금 쓰는 메일 비밀번호를 한 번만 입력하면 다시 이어집니다.'
-          : '그룹웨어와 메일 비밀번호가 같으면 로그인할 때 자동으로 연결됩니다. 비밀번호가 다르면 메일 비밀번호를 한 번만 입력해 주세요.'}
+          ? `등록된 메일(${status.email}) 비밀번호가 맞지 않아 메일을 열지 못했습니다. 관리자에게 문의하세요.`
+          : 'E-mail은 관리자가 회사 메일 계정을 등록해 두면 로그인만으로 바로 열립니다. 관리자에게 등록을 요청하세요.'}
       </p>
-      <label className="gw-field"><span>메일 주소</span><input value={status.email} readOnly /></label>
-      <label className="gw-field"><span>메일 비밀번호</span><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus /></label>
-      {error && <p className="gw-wm-error" role="alert">{error}</p>}
-      <button type="submit" className="gw-primary-button" disabled={busy || !password}>{busy ? '확인 중…' : '연결하기'}</button>
-      <small>비밀번호는 암호화해 서버에만 보관하고, 화면·브라우저에는 남기지 않습니다.</small>
-    </form>
+      {status.can_manage && <button type="button" className="gw-primary-button" onClick={() => navigate('/admin?section=webmail')}>관리자 · 메일 계정 등록하러 가기</button>}
+    </div>
   );
 }
 
 // ---------------------------------------------------------------- 설정
-function SettingsDialog({ status, onClose, onSaved, onUnlinked }) {
+function SettingsDialog({ status, onClose, onSaved }) {
   const [signature, setSignature] = useState(status.signature || '');
   const [notifyOn, setNotifyOn] = useState(status.notify);
   const [busy, setBusy] = useState(false);
@@ -89,10 +69,6 @@ function SettingsDialog({ status, onClose, onSaved, onUnlinked }) {
     setBusy(true); setError('');
     try { await webmailService.saveSettings({ signature: toEmailHtml(signature).replace(/^<div[^>]*>|<\/div>$/g, ''), notify: notifyOn }); onSaved(); onClose(); }
     catch (problem) { setError(problem?.message || '저장하지 못했습니다.'); setBusy(false); }
-  };
-  const unlink = async () => {
-    if (!window.confirm('메일 연결을 해제할까요? 저장된 메일 비밀번호(암호화)가 지워집니다.')) return;
-    await webmailService.unlink(); onUnlinked();
   };
   return (
     <div className="gw-wm-modal" role="dialog" aria-modal="true" aria-label="메일 설정" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -107,8 +83,8 @@ function SettingsDialog({ status, onClose, onSaved, onUnlinked }) {
           <label className="gw-wm-check"><input type="checkbox" checked={notifyOn} onChange={(e) => setNotifyOn(e.target.checked)} /> 새 메일이 오면 알림(상단 알림 + 화면 가운데 미니팝업)</label>
         </section>
         <section className="gw-wm-modal-meta">
-          <span>연결된 계정: <strong>{status.email}</strong></span>
-          <button type="button" className="gw-secondary-button is-danger" onClick={unlink}>연결 해제</button>
+          <span>메일 계정: <strong>{status.email}</strong></span>
+          <small>관리자가 등록한 고정 계정입니다. 그룹웨어 비밀번호를 바꿔도 그대로 열립니다.</small>
         </section>
         {error && <p className="gw-wm-error" role="alert">{error}</p>}
         <footer>
@@ -406,6 +382,7 @@ function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDone, onC
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
+  const [fieldsOpen, setFieldsOpen] = useState(true);
   const fileRef = useRef(null);
   const dirty = useRef(false);
 
@@ -520,7 +497,17 @@ function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDone, onC
         <button type="button" className="gw-secondary-button" onClick={saveDraft} disabled={!!busy}>{busy === 'draft' ? '저장 중…' : '임시저장'}</button>
         <button type="submit" className="gw-primary-button" disabled={!!busy}>{busy === 'send' ? '보내는 중…' : '보내기'}</button>
       </div>
-      <div className="gw-wm-fields">
+      {!fieldsOpen && (
+        <button type="button" className="gw-wm-fields-summary" onClick={() => setFieldsOpen(true)} aria-expanded="false" title="받는 사람·제목·첨부 펼치기">
+          <span><b>받는 사람</b> {to.length ? `${who(to[0])}${to.length + cc.length + bcc.length > 1 ? ` 외 ${to.length + cc.length + bcc.length - 1}명` : ''}` : (cc.length || bcc.length ? `참조 ${cc.length + bcc.length}명` : '없음')}</span>
+          <span className="gw-wm-fields-summary-subject"><b>제목</b> {subject || '(없음)'}</span>
+          {(files.length + fwdParts.length) > 0 && <span><b>첨부</b> {files.length + fwdParts.length}개</span>}
+          {priority && <em className="gw-wm-badge is-urgent">긴급</em>}
+          <span className="gw-wm-fields-toggle" aria-hidden="true">▼ 펼치기</span>
+        </button>
+      )}
+      <div className="gw-wm-fields" hidden={!fieldsOpen}>
+        <button type="button" className="gw-wm-fields-fold" onClick={() => setFieldsOpen(false)} aria-expanded="true" title="받는 사람·제목·첨부 접기">▲ 접기</button>
         <div className="gw-wm-field">
           <label htmlFor="wm-to">받는 사람</label>
           <RecipientInput id="wm-to" label="받는 사람" value={to} onChange={(v) => { dirty.current = true; setTo(v); }} autoFocus={mode === 'new' && !presetTo} />
@@ -633,7 +620,7 @@ export default function WebmailPage() {
 
   if (error && !status) return <div className="gw-wm-gate"><p className="gw-wm-error">{error}</p></div>;
   if (!status) return <div className="gw-wm-gate"><p className="gw-wm-empty">메일을 여는 중…</p></div>;
-  if (!status.linked) return <LinkGate status={status} onLinked={() => { loadStatus(); webmailService.check(true).catch(() => {}); }} />;
+  if (!status.linked) return <LinkGate status={status} />;
 
   const quota = boxes?.quota;
   const quotaPct = quota?.limitKb ? Math.min(100, (quota.usedKb / quota.limitKb) * 100) : 0;
@@ -670,7 +657,6 @@ export default function WebmailPage() {
             <small>용량 {(quota.usedKb / 1024).toFixed(0)}MB / {(quota.limitKb / 1024 / 1024).toFixed(0)}GB ({quotaPct.toFixed(1)}%)</small>
           </div>
         )}
-        <a className="gw-wm-ext" href="https://mail.jeakyung.com/" target="_blank" rel="noopener noreferrer">기존 웹메일 열기 ↗</a>
       </aside>
 
       {compose ? (
@@ -697,7 +683,7 @@ export default function WebmailPage() {
         </>
       )}
 
-      {settings && <SettingsDialog status={status} onClose={() => setSettings(false)} onSaved={loadStatus} onUnlinked={() => { setSettings(false); loadStatus(); navigate('/webmail'); }} />}
+      {settings && <SettingsDialog status={status} onClose={() => setSettings(false)} onSaved={loadStatus} />}
       {toast && <div className="gw-wm-toast" role="status">{toast}</div>}
     </div>
   );

@@ -19,6 +19,14 @@ const MAX_ATTACH_BYTES = 25 * 1024 * 1024;
 const MAX_RECIPIENTS = 100;
 const CHECK_MIN_GAP_MS = 20_000;
 const host = (env) => env.WEBMAIL_HOST || `mail.${DOMAIN}`;
+// 직원 메일 계정 등록·변경은 이 사람만 한다(대표 지시 2026-12-07).
+const MAIL_MANAGER = 'sk@jeakyung.com';
+const isMailManager = (env, user) => String(user?.email || '').toLowerCase() === String(env.WEBMAIL_MANAGER || MAIL_MANAGER).toLowerCase();
+async function requireMailManager(ctx) {
+  const { user } = await requireMember(ctx);
+  if (!isMailManager(ctx.env, user)) fail(403, '메일 계정은 지정된 관리자만 바꿀 수 있습니다.', 'forbidden');
+  return { user };
+}
 const isCompanyMail = (email) => String(email || '').toLowerCase().endsWith(`@${DOMAIN}`);
 
 const ROLES = [
@@ -44,8 +52,8 @@ function mailError(e) {
 async function account(ctx) {
   const { user } = await requireMember(ctx);
   const row = await first(ctx.env, 'SELECT * FROM webmail_accounts WHERE user_id=?', user.id);
-  if (!row) fail(409, '메일 연결이 필요합니다.', 'webmail_not_linked');
-  if (row.status === 'relink') fail(409, '메일 비밀번호가 바뀌어 다시 연결해야 합니다.', 'webmail_relink');
+  if (!row) fail(409, '아직 메일 계정이 등록되지 않았습니다. 관리자에게 문의하세요.', 'webmail_not_linked');
+  if (row.status === 'relink') fail(409, '등록된 메일 비밀번호가 맞지 않습니다. 관리자에게 문의하세요.', 'webmail_relink');
   return { user, row };
 }
 
@@ -55,14 +63,14 @@ async function withImap(env, row, fn) {
     const password = await openPassword(env, row.user_id, row.secret).catch(() => null);
     if (password == null) {
       await run(env, "UPDATE webmail_accounts SET status='relink', updated_at=? WHERE user_id=?", nowIso(), row.user_id);
-      fail(409, '메일 연결 정보를 다시 확인해야 합니다.', 'webmail_relink');
+      fail(409, '등록된 메일 정보를 다시 확인해야 합니다. 관리자에게 문의하세요.', 'webmail_relink');
     }
     client = await ImapClient.connect(host(env));
     try { await client.login(row.email, password); }
     catch (e) {
       if (e?.code === 'mail_auth_failed') {
         await run(env, "UPDATE webmail_accounts SET status='relink', updated_at=? WHERE user_id=?", nowIso(), row.user_id);
-        fail(409, '메일 비밀번호가 바뀌어 다시 연결해야 합니다.', 'webmail_relink');
+        fail(409, '등록된 메일 비밀번호가 맞지 않습니다. 관리자에게 문의하세요.', 'webmail_relink');
       }
       throw e;
     }
@@ -165,18 +173,9 @@ async function verifyAndStore(env, userId, email, password) {
   return status;
 }
 
-// 그룹웨어 로그인 성공 직후(auth.js signin) 같은 비밀번호로 메일 연결을 시도한다. 실패해도 로그인에는 영향이 없다.
-export async function linkOnSignin(env, user, password) {
-  try {
-    if (!isCompanyMail(user?.email) || !password) return;
-    const row = await first(env, 'SELECT status, secret FROM webmail_accounts WHERE user_id=?', user.id);
-    if (row && row.status === 'ok') {
-      const saved = await openPassword(env, user.id, row.secret).catch(() => null);
-      if (saved === password) return;
-    }
-    await verifyAndStore(env, user.id, String(user.email).toLowerCase(), password);
-  } catch { /* 메일 비밀번호가 다르거나 서버가 안 되면 화면에서 연결한다 */ }
-}
+// 투트랙(2026-12-07 대표 지시): 그룹웨어 로그인 계정과 메일 계정은 따로다.
+//  - 메일 주소·비밀번호는 관리자가 iwinv 에서 정한 초기값으로 직원마다 한 번 등록하고 고정한다(직원은 보거나 바꿀 수 없다).
+//  - 그룹웨어 비밀번호를 바꿔도 메일은 그대로 열린다. 로그인 비밀번호를 메일에 쓰지 않는다.
 
 // ---- 새 메일 확인 + 알림 ----
 async function checkNew(ctx, row, { force = false } = {}) {
@@ -233,30 +232,44 @@ export function register(router) {
   router.add('GET', `${P}/status`, async (ctx) => {
     const { user } = await requireMember(ctx);
     const row = await first(ctx.env, 'SELECT email,status,signature,notify,unseen FROM webmail_accounts WHERE user_id=?', user.id);
-    const me = await first(ctx.env, 'SELECT email FROM users WHERE id=?', user.id);
     return {
-      linked: !!row && row.status === 'ok', relink: row?.status === 'relink', email: row?.email || me?.email || '',
-      company: isCompanyMail(me?.email), signature: row?.signature || '', notify: row ? !!row.notify : true, unseen: row?.unseen || 0,
+      linked: !!row && row.status === 'ok', relink: row?.status === 'relink', email: row?.email || '',
+      can_manage: isMailManager(ctx.env, user), signature: row?.signature || '', notify: row ? !!row.notify : true, unseen: row?.unseen || 0,
     };
   });
 
-  router.add('POST', `${P}/link`, async (ctx) => {
-    const { user } = await requireMember(ctx);
+  // ---- 관리자: 직원별 메일 계정 등록(고정) ----
+  router.add('GET', `${P}/admin/accounts`, async (ctx) => {
+    await requireMailManager(ctx);
+    return all(ctx.env,
+      `SELECT p.id AS user_id, COALESCE(NULLIF(p.name,''), u.email) AS name, u.email AS login_email, d.name AS department,
+              w.email AS mail_email, w.status, w.updated_at, w.checked_at
+         FROM profiles p JOIN users u ON u.id=p.id LEFT JOIN departments d ON d.id=p.department_id
+         LEFT JOIN webmail_accounts w ON w.user_id=p.id
+        WHERE p.membership_status='approved'
+        ORDER BY (w.user_id IS NULL), p.name`);
+  });
+
+  router.add('POST', `${P}/admin/link`, async (ctx) => {
+    const { user: admin } = await requireMailManager(ctx);
     const body = await ctx.body();
-    const me = await first(ctx.env, 'SELECT email FROM users WHERE id=?', user.id);
-    const email = String(body.email || me?.email || '').trim().toLowerCase();
+    const target = await first(ctx.env, "SELECT p.id FROM profiles p WHERE p.id=? AND p.membership_status='approved'", String(body.user_id || ''));
+    if (!target) fail(404, '승인된 직원을 찾을 수 없습니다.', 'webmail_user_not_found');
+    const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password ?? '');
-    if (!isCompanyMail(email)) fail(400, `회사 메일(@${DOMAIN}) 주소만 연결할 수 있습니다.`, 'webmail_domain');
+    if (!isCompanyMail(email)) fail(400, `회사 메일(@${DOMAIN}) 주소만 등록할 수 있습니다.`, 'webmail_domain');
     if (!password || password.length > 200) fail(400, '메일 비밀번호를 입력하세요.', 'webmail_password_required');
-    try { await verifyAndStore(ctx.env, user.id, email, password); } catch (e) { mailError(e); }
-    await audit(ctx.env, user.id, 'webmail.linked', 'profile', user.id, null, { email });
+    try { await verifyAndStore(ctx.env, target.id, email, password); } catch (e) { mailError(e); }
+    await audit(ctx.env, admin.id, 'webmail.linked', 'profile', target.id, null, { email });
     return { linked: true, email };
   });
 
-  router.add('POST', `${P}/unlink`, async (ctx) => {
-    const { user } = await requireMember(ctx);
-    await run(ctx.env, 'DELETE FROM webmail_accounts WHERE user_id=?', user.id);
-    await audit(ctx.env, user.id, 'webmail.unlinked', 'profile', user.id);
+  router.add('POST', `${P}/admin/unlink`, async (ctx) => {
+    const { user: admin } = await requireMailManager(ctx);
+    const body = await ctx.body();
+    const userId = String(body.user_id || '');
+    await run(ctx.env, 'DELETE FROM webmail_accounts WHERE user_id=?', userId);
+    await audit(ctx.env, admin.id, 'webmail.unlinked', 'profile', userId);
     return { linked: false };
   });
 

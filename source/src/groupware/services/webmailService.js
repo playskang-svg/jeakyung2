@@ -22,8 +22,10 @@ export function announceWebmailUnread(n) {
 
 export const webmailService = {
   status: () => call('/status'),
-  link: (password) => call('/link', { method: 'POST', body: { password } }),
-  unlink: () => call('/unlink', { method: 'POST', body: {} }),
+  // 관리자: 직원별 메일 계정 등록(고정)
+  adminAccounts: () => call('/admin/accounts'),
+  adminLink: (userId, email, password) => call('/admin/link', { method: 'POST', body: { user_id: userId, email, password } }),
+  adminUnlink: (userId) => call('/admin/unlink', { method: 'POST', body: { user_id: userId } }),
   saveSettings: (settings) => call('/settings', { method: 'POST', body: settings }),
   async check(force = false) {
     const r = await call('/check', { method: 'POST', body: { force } });
