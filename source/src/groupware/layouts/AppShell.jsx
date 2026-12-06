@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase.js';
 import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/approvalService.js';
 import PopupLayer from '../../shared/popup/PopupLayer.jsx';
 import LiveAlerts from '../components/LiveAlerts.jsx';
+import { useMailUnread, useTalkUnread, useWebmailUnread } from '../context/ChatLauncherContext.jsx';
 // import PresenceList from '../components/messenger/PresenceList.jsx';
 
 function getPopupTarget(pathname) {
@@ -89,7 +90,9 @@ export default function AppShell() {
             </Link>
           </div>
           <TopWeather />
+          <TopComm where="desk" />
           <div className="gw-topbar-tools" aria-label="사용자와 업무 도구">
+            <TopComm where="mobile" />
             <TopSearch />
             <TopClock />
             <a className="gw-site-home-button" href="/" target="_blank" rel="noopener noreferrer" title="회사 홈페이지" aria-label="회사 홈페이지, 새 창">
@@ -164,6 +167,29 @@ function TopWeather() {
 //
 // 좁은 화면에서는 입력칸을 접고 돋보기만 남긴다. 누르면 펼쳐지며 커서가
 // 들어간다 — 접힌 채로는 무엇을 하는 버튼인지 알 수 없으니 aria-label 을 둔다.
+// 상단 소통 바로가기: E-mail·쪽지·재경톡. 어느 화면에서든 한 번에 이동하고 안 읽은 수를 보여 준다.
+function TopComm({ where }) {
+  const location = useLocation();
+  const webmail = useWebmailUnread();
+  const mail = useMailUnread();
+  const talk = useTalkUnread();
+  const items = [
+    ['/webmail', '📬', 'E-mail', webmail],
+    ['/mailbox', '📮', '쪽지함', mail],
+    ['/talk', '💬', '재경톡', talk],
+  ];
+  return (
+    <nav className={`gw-topcomm is-${where}`} aria-label="소통 바로가기">
+      {items.map(([to, icon, label, n]) => (
+        <Link key={to} to={to} className={location.pathname.startsWith(to) ? 'is-active' : undefined} title={n > 0 ? `${label} (안 읽음 ${n})` : label} aria-label={n > 0 ? `${label}, 안 읽음 ${n}` : label}>
+          <span aria-hidden="true">{icon}</span>
+          {n > 0 && <b className="gw-topcomm-badge">{n > 99 ? '99+' : n}</b>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function TopSearch() {
   const navigate = useNavigate();
   const location = useLocation();

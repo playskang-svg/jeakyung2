@@ -8191,3 +8191,41 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
   .gw-wm { --wm-h: calc(100vh - 112px); }
 }
 .gw-dashboard-page > .gw-panel { margin-top: 0; margin-bottom: 16px; }
+
+/* 상단 소통 바로가기(E-mail·쪽지·재경톡) */
+.gw-topcomm { display: inline-flex; flex: none; align-items: center; gap: 4px; }
+.gw-topcomm a { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--gw-border); border-radius: 50%; background: #fff; font-size: 17px; line-height: 1; text-decoration: none; transition: border-color .15s, background .15s; }
+.gw-topcomm a:hover { border-color: #9eafe9; background: #eef3ff; }
+.gw-topcomm a.is-active { border-color: var(--gw-blue-600); background: #eef3ff; }
+.gw-topcomm-badge { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border: 2px solid #fff; border-radius: 999px; background: #e5484d; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 14px; text-align: center; }
+@media (max-width: 640px) {
+  .gw-topcomm { gap: 2px; }
+  .gw-topcomm a { width: 32px; height: 32px; font-size: 15px; }
+}
+
+/* 데스크탑 상단 검색: 돋보기만 보이고 누르면 입력칸이 펼쳐진다 */
+@media (min-width: 1024px) {
+  .gw-topsearch:not(.is-open) { justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+  .gw-topsearch:not(.is-open) input { width: 0; padding: 0; border: 0; opacity: 0; }
+  .gw-topsearch.is-open { padding: 0 6px 0 10px; }
+  .gw-topsearch.is-open input { width: 200px; padding: 0 4px; opacity: 1; }
+}
+
+/* 소통 바로가기 위치: 데스크탑은 날씨 바로 옆, 좁은 화면은 오른쪽 도구 줄 앞 */
+.gw-topcomm.is-desk { margin-right: auto; }
+.gw-topcomm.is-mobile { display: none; }
+@media (max-width: 900px) {
+  .gw-topcomm.is-desk { display: none; }
+  .gw-topcomm.is-mobile { display: inline-flex; }
+  .gw-topbar-tools:has(.gw-topsearch.is-open) > .gw-topcomm { display: none; }
+}
+
+/* 대시보드 '문서 만들기' 상자: 단추들이 상자 안에 들어오고 아래 여백이 남게(PC·모바일) */
+.gw-panel.gw-doc-create { height: auto; min-height: 0; max-height: none; padding: 16px 18px 18px; overflow: visible; }
+@media (max-width: 760px) { .gw-panel.gw-doc-create { padding: 14px 14px 16px; } }
+.gw-topbar > .gw-topweather { margin-right: 0; }
+@media (max-width: 480px) {
+  .gw-topbar-tools > .gw-site-home-button, .gw-topbar-tools > .gw-topclock { display: none; }
+}
+.gw-groupware-home svg { display: inline-block !important; }
+@media (max-width: 760px) { .gw-groupware-home { width: 34px; min-height: 34px; padding: 0; border-radius: 50%; } }
