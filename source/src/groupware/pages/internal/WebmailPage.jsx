@@ -5,7 +5,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { WEBMAIL_MAX_ATTACH, WEBMAIL_UNREAD_EVENT, getWebmailUnread, webmailService } from '../../services/webmailService.js';
 import MailEditor, { toEmailHtml } from '../../components/webmail/MailEditor.jsx';
 import MailFrame from '../../components/webmail/MailFrame.jsx';
-import RecipientInput, { isEmail } from '../../components/webmail/RecipientInput.jsx';
+import RecipientInput, { isEmail, parseAddresses } from '../../components/webmail/RecipientInput.jsx';
+import AddressBook, { AddressPicker } from '../../components/webmail/AddressBook.jsx';
 
 // E-mail: 회사 메일(mail.jeakyung.com)을 그룹웨어 안에서. 왼쪽 메일함 · 가운데 목록 · 오른쪽 읽기(넓은 화면 3단).
 // 주소: /webmail?folder=INBOX&page=1&filter=unseen&q=…&uid=123   쓰기: &compose=new|reply|replyall|forward|draft&src=<uid>&to=<주소>
@@ -149,6 +150,27 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
     finally { setBusy(false); }
   };
   const uids = [...picked];
+  const importRef = useRef(null);
+  const [notice, setNotice] = useState('');
+  const exportMail = async (list) => {
+    setBusy(true); setError(''); setNotice('내보내는 중…');
+    try {
+      const meta = await webmailService.exportMail(folder, list);
+      setNotice(`${meta?.count || ''}통을 내려받았습니다.${meta?.partial ? ' (한 번에 최근 300통·60MB까지)' : ''}`);
+    } catch (p) { setError(p?.message || '내보내지 못했습니다.'); setNotice(''); }
+    finally { setBusy(false); }
+  };
+  const importMail = async (files) => {
+    if (!files.length) return;
+    setBusy(true); setError(''); setNotice('가져오는 중…');
+    try {
+      const r = await webmailService.importMail(folder, files);
+      setNotice(`${r.imported}통을 가져왔습니다.${r.failed?.length ? ` (${r.failed.length}통 실패)` : ''}`);
+      await load(true); onChanged();
+    } catch (p) { setError(p?.message || '가져오지 못했습니다.'); setNotice(''); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => { if (!notice || busy) return undefined; const t = setTimeout(() => setNotice(''), 5000); return () => clearTimeout(t); }, [notice, busy]);
   const permanent = ['trash', 'junk'].includes(folderInfo?.role);
   const remove = () => {
     if (!uids.length) return;
@@ -198,10 +220,14 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
               <option value="">이동…</option>
               {folders.filter((f) => f.path !== folder).map((f) => <option key={f.path} value={f.path}>{f.name}</option>)}
             </select>
+            <button type="button" onClick={() => exportMail(uids)} disabled={busy} title="고른 메일을 .eml(여러 통이면 ZIP)로 내려받기">⤓ 내보내기</button>
           </>
         ) : (
           <>
             <button type="button" onClick={() => load()} title="새로고침" aria-label="새로고침">⟳</button>
+            <button type="button" onClick={() => exportMail(null)} disabled={busy || !data?.total} title="이 메일함을 ZIP(.eml 묶음)으로 내려받기(최근 300통)">⤓ 내보내기</button>
+            <button type="button" onClick={() => importRef.current?.click()} disabled={busy} title=".eml·.mbox 파일을 이 메일함으로 가져오기">⤒ 가져오기</button>
+            <input ref={importRef} type="file" accept=".eml,.mbox,message/rfc822" multiple hidden onChange={(e) => { importMail([...e.target.files]); e.target.value = ''; }} />
             {folderInfo?.unseen > 0 && <button type="button" onClick={() => act(() => webmailService.markAllRead(folder))} disabled={busy}>모두 읽음</button>}
             {permanent && data?.total > 0 && <button type="button" className="is-danger" onClick={emptyBox} disabled={busy}>비우기</button>}
           </>
@@ -212,6 +238,7 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
         <button type="button" aria-label="다음 쪽" disabled={!data || page >= data.pages} onClick={() => setParam({ page: page + 1 })}>›</button>
       </div>
       {error && <p className="gw-wm-error" role="alert">{error}</p>}
+      {notice && <p className="gw-wm-info" role="status">{notice}</p>}
       {loading && !data && <ul className="gw-wm-rows is-skeleton">{Array.from({ length: 8 }, (_, i) => <li key={i}><span /><span /></li>)}</ul>}
       {!loading && data && rows.length === 0 && <p className="gw-wm-empty">{q ? '검색 결과가 없습니다.' : filter !== 'all' ? '조건에 맞는 메일이 없습니다.' : '메일이 없습니다.'}</p>}
       <ul className={`gw-wm-rows${loading ? ' is-loading' : ''}`}>
@@ -373,7 +400,13 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
 // ---------------------------------------------------------------- 쓰기
 export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDone, onCancel }) {
   const { profile } = useAuth();
-  const [to, setTo] = useState(presetTo ? [{ name: '', address: presetTo }] : []);
+  const [to, setTo] = useState(presetTo ? parseAddresses(presetTo) : []);
+  const [picker, setPicker] = useState(false);
+  const addFromBook = (field, list) => {
+    const merge = (cur) => [...cur, ...list.filter((a) => !cur.some((c) => c.address.toLowerCase() === a.address.toLowerCase()))];
+    dirty.current = true;
+    if (field === 'cc') { setCc(merge); setShowCc(true); } else if (field === 'bcc') { setBcc(merge); setShowCc(true); } else setTo(merge);
+  };
   const [cc, setCc] = useState([]);
   const [bcc, setBcc] = useState([]);
   const [showCc, setShowCc] = useState(false);
@@ -521,7 +554,9 @@ export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDo
         <div className="gw-wm-field">
           <label htmlFor="wm-to">받는 사람</label>
           <RecipientInput id="wm-to" label="받는 사람" value={to} onChange={(v) => { dirty.current = true; setTo(v); }} autoFocus={mode === 'new' && !presetTo} />
+          <button type="button" className="gw-wm-book-btn" onClick={() => setPicker(true)} title="주소록에서 고르기">📇 주소록</button>
           {!showCc && <button type="button" className="gw-wm-link" onClick={() => setShowCc(true)}>참조·숨은참조</button>}
+          {picker && <AddressPicker onAdd={addFromBook} onClose={() => setPicker(false)} />}
         </div>
         {showCc && (
           <>
@@ -639,6 +674,8 @@ export default function WebmailPage() {
   const folder = params.get('folder') || 'INBOX';
   const uid = Number(params.get('uid')) || null;
   const compose = params.get('compose');
+  const view = params.get('view');
+  const composeTo = (list) => go({ compose: 'new', src: null, view: null, to: list.map((a) => (a.name ? `${a.name.replace(/[<>;,]/g, ' ')} <${a.address}>` : a.address)).join('; ') });
 
   const loadStatus = useCallback(() => webmailService.status().then(setStatus).catch((problem) => setError(problem?.message || '메일 상태를 확인하지 못했습니다.')), []);
   const loadFolders = useCallback(() => webmailService.folders().then(setBoxes).catch((problem) => {
@@ -688,7 +725,7 @@ export default function WebmailPage() {
 
   const quota = boxes?.quota;
   const quotaPct = quota?.limitKb ? Math.min(100, (quota.usedKb / quota.limitKb) * 100) : 0;
-  const mode = compose ? 'compose' : uid ? 'read' : 'list';
+  const mode = compose || view === 'contacts' ? 'compose' : uid ? 'read' : 'list';
 
   return (
     <div ref={wmRef} className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`} style={{ '--wm-list': `${listW}px` }}>
@@ -701,9 +738,14 @@ export default function WebmailPage() {
         <button type="button" className="gw-primary-button gw-wm-write" onClick={() => startCompose('new')} title="메일 쓰기">✏️<span className="gw-wm-side-label"> 메일 쓰기</span></button>
         <button type="button" className="gw-secondary-button gw-wm-write-me" onClick={() => go({ compose: 'new', src: null, to: status.email })}>📝 내게 쓰기</button>
         <nav className="gw-wm-folders">
+          <div className={`gw-wm-folder gw-wm-folder--book${view === 'contacts' && !compose ? ' is-active' : ''}`}>
+            <button type="button" onClick={() => setParams(new URLSearchParams({ view: 'contacts' }))} title="주소록">
+              <span aria-hidden="true">📇</span><span className="gw-wm-folder-name">주소록</span>
+            </button>
+          </div>
           {!boxes && <p className="gw-wm-empty">메일함 불러오는 중…</p>}
           {folders.map((f) => (
-            <div key={f.path} className={`gw-wm-folder${folder === f.path && !compose ? ' is-active' : ''}`}>
+            <div key={f.path} className={`gw-wm-folder${folder === f.path && !compose && view !== 'contacts' ? ' is-active' : ''}`}>
               <button type="button" onClick={() => openFolder(f.path)} aria-current={folder === f.path ? 'page' : undefined} title={`${f.name}${f.unseen ? ` (안 읽음 ${f.unseen})` : ''}`}>
                 <span aria-hidden="true">{ICONS[f.role] || '📁'}</span>
                 <span className="gw-wm-folder-name">{f.name}</span>
@@ -726,6 +768,10 @@ export default function WebmailPage() {
       {compose ? (
         <div className="gw-wm-main gw-wm-main--compose">
           <Compose key={params.toString()} mode={compose} srcFolder={folder} srcUid={Number(params.get('src')) || null} presetTo={params.get('to')} status={status} roles={roles} onDone={closeCompose} onCancel={() => closeCompose('')} />
+        </div>
+      ) : view === 'contacts' ? (
+        <div className="gw-wm-main gw-wm-main--contacts">
+          <AddressBook onCompose={composeTo} onToast={setToast} />
         </div>
       ) : (
         <>

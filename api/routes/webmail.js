@@ -151,6 +151,8 @@ function cleanHtml(html, cidMap) {
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const textToHtml = (t) => `<div style="white-space:pre-wrap;font-family:inherit">${escapeHtml(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</div>`;
 
+// 바이트 ↔ 1바이트 글자(latin1) 그대로 옮기기(TextDecoder('latin1') 은 windows-1252 라 0x80~0x9F 가 바뀐다)
+const bin = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return s; };
 const toB64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 
 // ---- 연결 ----
@@ -508,14 +510,94 @@ export function register(router) {
     const recent = await all(ctx.env,
       `SELECT name, address FROM webmail_contacts WHERE user_id=? AND (?='' OR name LIKE ? OR address LIKE ?)
         ORDER BY used_count DESC, last_used_at DESC LIMIT 12`, user.id, q, like, like);
+    const book = await all(ctx.env,
+      `SELECT b.name, b.email AS address, TRIM(b.company || ' ' || b.department) AS department, g.name AS group_name
+         FROM webmail_address_book b LEFT JOIN webmail_address_groups g ON g.id=b.group_id
+        WHERE b.user_id=? AND (?='' OR b.name LIKE ? OR b.email LIKE ? OR b.company LIKE ? OR b.department LIKE ? OR g.name LIKE ?)
+        ORDER BY b.starred DESC, b.name LIMIT 12`, user.id, q, like, like, like, like, like).catch(() => []);
     const seen = new Set();
     const out = [];
-    for (const p of [...recent.map((r) => ({ ...r, kind: 'recent' })), ...people.map((p) => ({ ...p, kind: 'staff' }))]) {
+    for (const p of [...book.map((r) => ({ ...r, kind: 'book' })), ...recent.map((r) => ({ ...r, kind: 'recent' })), ...people.map((p) => ({ ...p, kind: 'staff' }))]) {
       const key = String(p.address || '').toLowerCase();
       if (!key || seen.has(key)) continue;
       seen.add(key); out.push(p);
     }
     return out.slice(0, 15);
+  });
+
+  // ---- 메일 내보내기: 고른 메일 또는 메일함 전체(최근 300통)를 .eml 묶음 ZIP 으로(한 통이면 .eml) ----
+  router.add('GET', `${P}/export`, async (ctx) => {
+    const { row } = await account(ctx);
+    const folder = String(ctx.query.folder || 'INBOX');
+    const LIMIT = 300; const MAX_BYTES = 60 * 1024 * 1024;
+    const out = await withImap(ctx.env, row, async (client) => {
+      const info = await client.select(folder, true);
+      let uids = ctx.query.uids ? String(ctx.query.uids).split(',').map(Number).filter((n) => n > 0) : (info.exists ? await client.sortUids(['ALL']) : []);
+      const partial = uids.length > LIMIT;
+      uids = uids.slice(0, LIMIT);
+      const files = []; let total = 0; let cut = false;
+      for (let i = 0; i < uids.length && !cut; i += 20) {
+        const rows = await client.fetch(uids.slice(i, i + 20).join(','), 'UID INTERNALDATE ENVELOPE BODY.PEEK[]');
+        rows.sort((a, b) => b.UID - a.UID);
+        for (const r of rows) {
+          const bytes = litBytes(r['BODY[]']);
+          if (total + bytes.length > MAX_BYTES) { cut = true; break; }
+          total += bytes.length;
+          const date = internalDate(litText(r.INTERNALDATE));
+          const stamp = date ? new Date(Date.parse(date) + 9 * 3600_000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_') : String(r.UID);
+          const subject = (decodeWords(litText(r.ENVELOPE?.[1])) || '제목없음').replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim().slice(0, 60);
+          files.push({ name: `${stamp}_${subject}.eml`, bytes, date: date ? new Date(date) : new Date() });
+        }
+      }
+      return { files, partial: partial || cut };
+    });
+    if (!out.files.length) fail(404, '내보낼 메일이 없습니다.', 'webmail_export_empty');
+    const { makeZip } = await import('../lib/zipStore.js');
+    const single = out.files.length === 1;
+    const name = single ? out.files[0].name : `메일_${folder}_${new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10).replace(/-/g, '')}.zip`;
+    return new Response(single ? out.files[0].bytes : makeZip(out.files), {
+      headers: {
+        'Content-Type': single ? 'message/rfc822' : 'application/zip',
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+        'X-Export-Count': String(out.files.length), 'X-Export-Partial': out.partial ? '1' : '0',
+        'Access-Control-Expose-Headers': 'X-Export-Count, X-Export-Partial', 'Cache-Control': 'no-store',
+      },
+    });
+  });
+
+  // ---- 메일 가져오기: .eml(여러 개)·.mbox 파일을 고른 메일함에 넣는다 ----
+  router.add('POST', `${P}/import`, async (ctx) => {
+    const { row } = await account(ctx);
+    const form = await ctx.request.formData();
+    const folder = String(form.get('folder') || 'INBOX');
+    const files = form.getAll('files').filter((f) => f && typeof f === 'object' && 'arrayBuffer' in f);
+    if (!files.length) fail(400, '가져올 파일을 고르세요.', 'webmail_import_empty');
+    const messages = [];
+    let total = 0;
+    for (const f of files) {
+      total += f.size;
+      if (total > 40 * 1024 * 1024) fail(413, '한 번에 40MB까지 가져올 수 있습니다.', 'webmail_import_too_big');
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (/\.mbox$/i.test(f.name) || /^From /.test(bin(bytes.subarray(0, 5)))) {
+        // mbox: 줄 머리 'From ' 으로 나뉠다. '>From ' 은 원래 글로 되돌린다.
+        const text = bin(bytes);
+        for (const chunk of text.split(/\r?\n(?=From [^\r\n]*\r?\n)/)) {
+          const body = chunk.replace(/^From [^\r\n]*\r?\n/, '').replace(/^>(>*From )/gm, '$1');
+          if (body.trim()) messages.push(Uint8Array.from(body, (ch) => ch.charCodeAt(0) & 255));
+        }
+      } else messages.push(bytes);
+    }
+    if (messages.length > 500) fail(400, '한 번에 500통까지 가져올 수 있습니다.', 'webmail_import_too_many');
+    return withImap(ctx.env, row, async (client) => {
+      let ok = 0; const failed = [];
+      for (const [i, m] of messages.entries()) {
+        // 줄바꿈을 CRLF 로 맞춘다(메일 서버 규칙)
+        const text = bin(m).replace(/\r?\n/g, '\r\n');
+        const raw = Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 255);
+        try { await client.append(folder, raw, '\\Seen'); ok += 1; } catch { failed.push(i + 1); }
+      }
+      return { imported: ok, failed };
+    });
   });
 
   router.add('POST', `${P}/send`, async (ctx) => {
