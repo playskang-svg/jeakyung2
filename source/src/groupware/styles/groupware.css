@@ -8162,3 +8162,14 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
 /* 재경톡: 내 글 옆 안 읽은 사람 수 */
 .gw-chat-foot { display: inline-flex; align-items: center; gap: 5px; }
 .gw-chat-unread { color: #f5a300; font-size: 11px; font-weight: 800; line-height: 1; }
+
+/* 데스크탑: 본문 상자를 화면 폭에 맞춰 넓게(좌우 2.5%씩 같은 여백). 대표 지시 2026-12-07.
+   버튼 모양·가로 크기는 그대로 두고 높이만 조금 키운다. */
+@media (min-width: 1024px) {
+  .gw-content,
+  .gw-app-shell--flat .gw-content { width: 95%; max-width: none; margin-left: auto; margin-right: auto; padding-left: 0; padding-right: 0; }
+  .gw-page,
+  .gw-approval-page { max-width: none; }
+  .gw-quickbtn.is-unified { min-height: 52px; padding-top: 12px; padding-bottom: 12px; }
+  .gw-quickgroup .gw-quickbtn.is-unified { min-height: 58px; padding-top: 14px; padding-bottom: 14px; }
+}
