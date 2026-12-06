@@ -391,3 +391,7 @@ body.gw-wm-resizing iframe { pointer-events: none; }
 .gw-wm-list-tools > button, .gw-wm-list-tools > select { height: 26px; font-size: 12px; }
 .gw-wm-picked, .gw-wm-range { font-size: 11.5px; }
 .gw-wm-scope { font-size: 11px; }
+
+/* 사이드바 접기 단추: 경계선 세로 가운데, 왼쪽(메일함 쪽)으로 붙은 길쭉한 손잡이 */
+.gw-wm > .gw-wm-collapse { top: 50%; left: calc(var(--wm-side) - 15px); width: 15px; height: 64px; transform: translateY(-50%); border-right: 0; border-radius: 9px 0 0 9px; font-size: 14px; line-height: 62px; box-shadow: -2px 0 6px rgba(17, 23, 43, .08); }
+.gw-wm.is-side-collapsed .gw-wm-side-head { padding-top: 0; }
