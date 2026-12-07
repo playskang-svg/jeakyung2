@@ -8475,3 +8475,12 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 .gw-mnav-sub { display: grid; gap: 1px; margin: 2px 0 6px 18px; padding: 0 0 0 10px; border-left: 2px solid #e3e7f0; list-style: none; }
 .gw-mnav-sub a { min-height: 40px !important; font-size: 14px !important; font-weight: 600 !important; }
 .gw-mnav-sub-empty { padding: 8px 10px; color: #8a94a8; font-size: 13px; }
+/* 소통 단추(E-mail·재경톡·레터): 데스크탑은 프로필 줄 빈자리에, 그보다 좁으면 '페이지' 상자 앞에 둔다. */
+.gw-profile-comm { display: none; }
+@media (min-width: 1024px) {
+  .gw-profile-card-hero { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+  .gw-profile-comm { display: flex; justify-content: center; min-width: 0; }
+  .gw-quickgroup--profile { width: auto; flex-wrap: nowrap; }
+  .gw-quickgroup--profile .gw-quickbtn.is-unified { flex: 0 0 auto; min-width: 104px; min-height: 46px; padding: 8px 16px; }
+  .gw-quickgroup--inpanel { display: none !important; }
+}

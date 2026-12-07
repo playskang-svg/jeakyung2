@@ -6,12 +6,12 @@
 export const GROUPWARE_NAVIGATION = [
   { key: 'dashboard', label: '대시보드', path: '/dashboard' },
   // E-mail: 회사 메일(mail.jeakyung.com)을 그룹웨어 안에서 읽고 보낸다(Worker 가 IMAP/SMTP 로 대신 붙는다).
-  { key: 'mail', label: 'E-mail', path: '/webmail', quick: 10 },
+  { key: 'mail', label: '이메일', path: '/webmail', quick: 10 },
   { key: 'newbiz', label: '공공사업권 DB', href: '/groupware/newbiz01/', newTab: true, quick: 999 },
   { key: 'approval', label: '전자결재', path: '/approval', quick: 20 },
   { key: 'organization', label: '조직도', path: '/organization', quick: 30 },
   { key: 'talk', label: '재경톡', path: '/talk' },
-  { key: 'mailbox', label: '레터함', path: '/mailbox' },
+  { key: 'mailbox', label: '레터', path: '/mailbox' },
   // 사내일정은 구글 캘린더 '재경 사내일정'을 Worker(/api/calendar)가 읽어 그린다.
   { key: 'schedule', label: '사내일정', path: '/calendar' },
   // 증명서 발급(재직증명서부터). 사번·소속·입사일은 프로필, 회사 정보·직인은 관리자 설정에서 온다.
@@ -42,9 +42,9 @@ const TRAIL_RULES = [
   [/^\/organization$/, ['조직도', null]],
   [/^\/talk\/.+/, ['재경톡', '/talk'], ['대화', null]],
   [/^\/talk$/, ['재경톡', null]],
-  [/^\/webmail$/, ['E-mail', null]],
-  [/^\/mailbox\/.+/, ['레터함', '/mailbox'], ['레터', null]],
-  [/^\/mailbox$/, ['레터함', null]],
+  [/^\/webmail$/, ['이메일', null]],
+  [/^\/mailbox\/.+/, ['레터', '/mailbox'], ['레터 읽기', null]],
+  [/^\/mailbox$/, ['레터', null]],
   [/^\/calendar$/, ['사내일정', null]],
   [/^\/certificates$/, ['증명서 발급', null]],
   [/^\/files$/, ['공유폴더', null]],

@@ -267,7 +267,7 @@ function PostLines({ title, posts, to, emptyText, showBoard = false }) {
 // 세로로 자리를 많이 차지할 이유가 없다.
 // 예전 '재경메일'(바깥 웹메일 새 탭) 바로가기는 그룹웨어 안 E-mail 화면으로 바꿔 연다.
 const toWebmailLink = (rows = []) => (Array.isArray(rows) ? rows.map((item) => (/mail\.jeakyung\.com/.test(item.url || '') || item.url === '/webmail'
-  ? { ...item, label: 'E-mail', url: '/webmail', open_in: 'frame' } : item)) : []);
+  ? { ...item, label: '이메일', url: '/webmail', open_in: 'frame' } : item)) : []);
 
 const ensureNewbizLink = (rows = []) => {
   const targetUrl = 'https://jeakyung.com/groupware/newbiz01/';
@@ -390,7 +390,11 @@ export default function DashboardPage() {
 
   return (
     <article className="gw-page gw-dashboard-page" aria-label="대시보드">
-      <ProfileCard />
+      <ProfileCard middle={commLinks.length > 0 ? (
+        <div className="gw-quickgroup gw-quickgroup--profile" role="group" aria-label="소통">
+          {commLinks.map((item) => <QuickLinkButton key={item.id} link={item} badge={badgeOf(item)} />)}
+        </div>
+      ) : null} />
 
       <div className="gw-panel gw-panel--feeds">
         <PostLines title="공지사항" posts={notices} to={`/boards/${NOTICE_SLUG}`} emptyText="등록된 공지가 없습니다." />
@@ -409,7 +413,7 @@ export default function DashboardPage() {
         <div className="gw-quickrow">
           {/* 소통 버튼(재경메일·재경톡·사내레터)은 한 묶음으로 앞에 두껍게 세운다(사용자 지시 2026-11-16). */}
           {commLinks.length > 0 && (
-            <div className="gw-quickgroup" role="group" aria-label="소통">
+            <div className="gw-quickgroup gw-quickgroup--inpanel" role="group" aria-label="소통">
               {commLinks.map((item) => <QuickLinkButton key={item.id} link={item} badge={badgeOf(item)} />)}
             </div>
           )}

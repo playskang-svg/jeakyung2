@@ -87,7 +87,7 @@ function LinkGate({ status }) {
       <p>
         {status.relink
           ? `등록된 메일(${status.email}) 비밀번호가 맞지 않아 메일을 열지 못했습니다. 관리자에게 문의하세요.`
-          : 'E-mail은 관리자가 회사 메일 계정을 등록해 두면 로그인만으로 바로 열립니다. 관리자에게 등록을 요청하세요.'}
+          : '이메일은 관리자가 회사 메일 계정을 등록해 두면 로그인만으로 바로 열립니다. 관리자에게 등록을 요청하세요.'}
       </p>
       {status.can_manage && <button type="button" className="gw-primary-button" onClick={() => navigate('/admin?section=webmail')}>관리자 · 메일 계정 등록하러 가기</button>}
     </div>

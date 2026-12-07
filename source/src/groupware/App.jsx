@@ -44,11 +44,11 @@ function TalkRoute() {
 }
 
 function MailboxRoute() {
-  return <LazyBoundary message="레터함을 불러오고 있습니다."><MailboxPage /></LazyBoundary>;
+  return <LazyBoundary message="레터를 불러오고 있습니다."><MailboxPage /></LazyBoundary>;
 }
 
 function WebmailRoute() {
-  return <LazyBoundary message="E-mail 을 불러오고 있습니다."><WebmailPage /></LazyBoundary>;
+  return <LazyBoundary message="이메일을 불러오고 있습니다."><WebmailPage /></LazyBoundary>;
 }
 
 function WebmailWindowRoute() {

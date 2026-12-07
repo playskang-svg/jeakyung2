@@ -11,8 +11,8 @@ import { webmailService } from '../services/webmailService.js';
 // 상단 알림(벨)은 그대로 쌓이고, 이 창은 그 위에 더해지는 즉시 알림이다.
 // E-mail 은 메일 서버가 알려 주지 않으므로, 화면이 열려 있는 동안 1분마다(창을 다시 볼 때도) 새 메일을 확인한다.
 const KIND = {
-  webmail: { icon: '✉️', label: 'E-mail' },
-  mail: { icon: '📨', label: '사내레터' },
+  webmail: { icon: '📬', label: '이메일' },
+  mail: { icon: '✉️', label: '레터' },
   talk: { icon: '💬', label: '재경톡' },
 };
 const MAX_SHOWN = 4;
