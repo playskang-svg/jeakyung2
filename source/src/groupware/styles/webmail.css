@@ -528,3 +528,9 @@ body.groupware-root .gw-wm-fields-fold { bottom: -9px; }
 .gw-wm-addcontact:disabled { cursor: default; }
 .gw-wm-addcontact.is-added, .gw-wm-addcontact.is-exists { border-color: #b9e1c6; background: #effaf2; color: #1d7a3d; }
 .gw-wm-addcontact.is-error { border-color: #f2c0c0; background: #fff3f3; color: #b42318; }
+
+/* 2026-12-07 지시: '주소록에 추가'는 외곽 상자 없이 작은 글자 링크로 */
+.gw-wm-addcontact { margin-left: 6px; padding: 0; border: 0 !important; border-radius: 0; background: none !important; color: #4a63c9; font-size: 11.5px; font-weight: 600; vertical-align: 0; }
+.gw-wm-addcontact:hover:not(:disabled) { background: none !important; text-decoration: underline; color: #1d3f9e; }
+.gw-wm-addcontact.is-added, .gw-wm-addcontact.is-exists { color: #1d7a3d; }
+.gw-wm-addcontact.is-error { color: #b42318; }

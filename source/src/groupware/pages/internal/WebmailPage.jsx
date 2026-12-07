@@ -49,7 +49,7 @@ function AddToAddressBook({ person }) {
       setState(e?.code === 'addressbook_duplicate' || /이미/.test(e?.message || '') ? 'exists' : 'error');
     }
   };
-  const label = { idle: '📇 주소록에 추가', saving: '추가 중…', added: '✓ 주소록에 추가됨', exists: '✓ 이미 주소록에 있음', error: '추가 실패 · 다시' }[state];
+  const label = { idle: '+ 주소록에 추가', saving: '추가 중…', added: '✓ 주소록에 추가됨', exists: '✓ 이미 주소록에 있음', error: '추가 실패 · 다시' }[state];
   return (
     <button type="button" className={`gw-wm-addcontact is-${state}`} onClick={add}
       disabled={state === 'saving' || state === 'added' || state === 'exists'} title={`${person.address} 을(를) 내 주소록에 추가`}>
