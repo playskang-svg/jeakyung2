@@ -195,7 +195,9 @@ function TopComm({ where }) {
 
 // 모바일 주메뉴(햄버거). 좁은 화면(760px 이하)에서는 상단 아이콘을 여기로 모은다(2026-12-07 대표 지시).
 const MENU_ICONS = { dashboard: '🏠', approval: '📝', organization: '👥', schedule: '📅', certificates: '📄', files: '📁', boards: '📋', album: '🖼️', 'safety-eval': '✅', ceo: '💼', 'payment-link': '💳', newbiz: '🗂️', admin: '🛡️' };
-const MENU_ORDER = ['dashboard', 'approval', 'organization', 'schedule', 'certificates', 'files', 'boards', 'safety-eval', 'ceo', 'payment-link', 'newbiz'];
+// 전자결재·조직도·사내일정·증명서 발급·공유폴더·적격수급평가·대표님 전용·결제 링크 발송은 '페이지' 묶음(대시보드 페이지 버튼)에서 나온다.
+// 같은 항목을 아래 메뉴에 또 두지 않는다(2026-12-07 지시: 겹치는 것 정리).
+const MENU_ORDER = ['dashboard', 'boards', 'newbiz'];
 
 function MobileMenu({ isSuperAdmin }) {
   const location = useLocation();
@@ -223,12 +225,13 @@ function MobileMenu({ isSuperAdmin }) {
     items.splice(boardsAt + 1, 0, { key: 'album', label: '사내앨범', path: '/boards/photo-album' });
     items.splice(boardsAt, 0, { key: 'pages' });
   }
-  const [pagesOpen, setPagesOpen] = useState(false);
+  const [pagesOpen, setPagesOpen] = useState(true);
   const [pageLinks, setPageLinks] = useState(null);
-  const togglePages = () => {
-    setPagesOpen((v) => !v);
-    if (pageLinks === null) getQuickLinks().then((rows) => setPageLinks(rows.filter((l) => !['/webmail', '/mailbox', '/talk'].includes(l.url)))).catch(() => setPageLinks([]));
-  };
+  useEffect(() => {
+    if (!open || pageLinks !== null) return;
+    getQuickLinks().then((rows) => setPageLinks(rows.filter((l) => !['/webmail', '/mailbox', '/talk'].includes(l.url)))).catch(() => setPageLinks([]));
+  }, [open, pageLinks]);
+  const togglePages = () => setPagesOpen((v) => !v);
   if (isSuperAdmin) items.push(GROUPWARE_NAVIGATION.find((item) => item.key === 'admin'));
   const label = (item) => (item.key === 'dashboard' ? '그룹웨어 홈' : item.key === 'admin' ? '관리자 모드' : item.label);
   const submit = (event) => { event.preventDefault(); const q = term.trim(); if (!q) return; setTerm(''); setOpen(false); navigate(`/search?q=${encodeURIComponent(q)}`); };
