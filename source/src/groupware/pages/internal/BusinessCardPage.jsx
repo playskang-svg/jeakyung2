@@ -632,11 +632,11 @@ ${card.name || '이름'} ${[card.department, card.title].filter(Boolean).join(' 
                     <span>{[card.department, card.title].filter(Boolean).join(' · ') || '부서 · 직책'}</span>
                   </div>
                   <dl className="gw-card-preview-contact">
-                    {card.mobile && <div><dt>M</dt><dd>{card.mobile}</dd></div>}
+                    {card.mobile && <div className="is-mobile"><dt>M</dt><dd>{card.mobile}</dd></div>}
                     {card.office && <div><dt>T</dt><dd>{card.office}</dd></div>}
                     {card.email && <div><dt>E</dt><dd>{card.email}</dd></div>}
-                    {card.address && <div><dt>A</dt><dd>{card.address}</dd></div>}
                     <div><dt>W</dt><dd>{COMPANY.site}</dd></div>
+                    {card.address && <div className="is-address"><dt>A</dt><dd>{card.address}</dd></div>}
                   </dl>
                 </div>
 
@@ -707,13 +707,13 @@ ${card.name || '이름'} ${[card.department, card.title].filter(Boolean).join(' 
                       </span>
                     </div>
                     <dl className="gw-card-preview-contact">
-                      {card.mobile && <div><dt>M</dt><dd>{card.mobile}</dd></div>}
+                      {card.mobile && <div className="is-mobile"><dt>M</dt><dd>{card.mobile}</dd></div>}
                       {card.office && <div><dt>T</dt><dd>{card.office}</dd></div>}
                       {card.email && <div><dt>E</dt><dd>{card.email}</dd></div>}
-                      {(card.enAddress || card.address) && (
-                        <div><dt>A</dt><dd>{card.enAddress || translateAddress(card.address)}</dd></div>
-                      )}
                       <div><dt>W</dt><dd>{COMPANY.site}</dd></div>
+                      {(card.enAddress || card.address) && (
+                        <div className="is-address"><dt>A</dt><dd>{card.enAddress || translateAddress(card.address)}</dd></div>
+                      )}
                     </dl>
                   </div>
 
