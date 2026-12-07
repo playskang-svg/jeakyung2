@@ -321,7 +321,7 @@ export default function MailboxPage() {
   return (
     <div className="gw-mail">
       <aside className="gw-mail-side" aria-label="레터 메뉴">
-        <h1>레터</h1>
+        <h1>사내레터</h1>
         <Link to={`/mailbox?compose=1&box=${box}`} className={`gw-primary-button gw-mail-write${current === 'compose' && !params.get('reply') ? ' is-active' : ''}`}>✏️ 레터 쓰기</Link>
         <nav className="gw-mail-menu">
           {menu.map(([key, icon, label]) => {

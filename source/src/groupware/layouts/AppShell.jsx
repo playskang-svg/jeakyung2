@@ -178,7 +178,7 @@ function TopComm({ where }) {
   const talk = useTalkUnread();
   const items = [
     ['/webmail', '📬', '이메일', webmail],
-    ['/mailbox', '📩', '레터', mail],
+    ['/mailbox', '📩', '사내레터', mail],
     ['/talk', '💬', '재경톡', talk],
   ];
   return (
@@ -217,7 +217,7 @@ function MobileMenu({ isSuperAdmin }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('gw-mnav-lock'); };
   }, [open]);
 
-  const comm = [['/webmail', '📬', '이메일', webmail], ['/mailbox', '📩', '레터', mail], ['/talk', '💬', '재경톡', talk]];
+  const comm = [['/webmail', '📬', '이메일', webmail], ['/mailbox', '📩', '사내레터', mail], ['/talk', '💬', '재경톡', talk]];
   const items = MENU_ORDER.map((key) => GROUPWARE_NAVIGATION.find((item) => item.key === key)).filter(Boolean);
   // '페이지'(대시보드 '페이지' 버튼들)는 게시판 위에 접힌 묶음으로, '사내앨범'은 게시판 바로 아래에 둔다.
   const boardsAt = items.findIndex((item) => item.key === 'boards');
