@@ -25,3 +25,5 @@ source/node_modules
 .impeccable
 chat
 inquiry
+boardSeo.js
+feed.js

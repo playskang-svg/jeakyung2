@@ -1,5 +1,6 @@
 // jeakyung.com 네이버/구글 서치콘솔 호환 사이트맵 및 RSS 2.0 피드 생성 모듈
 import { listPublicArticles } from './api/lib/publicSite.js';
+import { boardUrl } from './boardSeo.js';
 
 const BASE_URL = 'https://jeakyung.com';
 
@@ -23,16 +24,28 @@ export async function fetchArticles(env) {
   }
 }
 
+// 홈페이지 게시판 글(최대 50건).
+export async function fetchBoardArticles(env) {
+  try {
+    return await listPublicArticles(env, { limit: 50, serviceKey: 'board' });
+  } catch (err) {
+    console.error('Error fetching board articles for sitemap/rss:', err);
+    return [];
+  }
+}
+
 const STATIC_PAGES = [
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/services/', priority: '0.9', changefreq: 'weekly' },
   { path: '/news/', priority: '0.9', changefreq: 'daily' },
+  { path: '/board/', priority: '0.8', changefreq: 'daily' },
   { path: '/company-profile/', priority: '0.8', changefreq: 'monthly' },
   { path: '/privacy/', priority: '0.3', changefreq: 'yearly' },
 ];
 
 export async function generateSitemap(env) {
   const articles = await fetchArticles(env);
+  const boardArticles = await fetchBoardArticles(env);
   const today = new Date().toISOString().split('T')[0];
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
@@ -59,12 +72,20 @@ export async function generateSitemap(env) {
     xml += `  </url>\n`;
   }
 
+  // 홈페이지 게시판 글: 고유 주소(/board/<slug>/), 고친 날짜를 lastmod 로.
+  for (const art of boardArticles) {
+    if (!art.slug) continue;
+    const lastmod = String(art.updated_at || art.published_at || today).split('T')[0];
+    xml += `  <url>\n    <loc>${escapeXml(boardUrl(art.slug))}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
+  }
+
   xml += `</urlset>\n`;
   return xml;
 }
 
 export async function generateRss(env) {
   const articles = await fetchArticles(env);
+  const boardArticles = await fetchBoardArticles(env);
   const now = new Date().toUTCString();
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
@@ -102,6 +123,15 @@ export async function generateRss(env) {
     if (art.author) {
       xml += `      <author>${escapeXml(art.author)}</author>\n`;
     }
+    xml += `    </item>\n`;
+  }
+
+  for (const art of boardArticles) {
+    if (!art.slug) continue;
+    const link = boardUrl(art.slug);
+    const pubDate = art.published_at ? new Date(art.published_at).toUTCString() : now;
+    xml += `    <item>\n      <title>${escapeXml(art.title)}</title>\n      <link>${escapeXml(link)}</link>\n      <description>${escapeXml(art.summary || art.title)}</description>\n      <pubDate>${pubDate}</pubDate>\n      <guid isPermaLink="true">${escapeXml(link)}</guid>\n`;
+    if (art.category) xml += `      <category>${escapeXml(art.category)}</category>\n`;
     xml += `    </item>\n`;
   }
 

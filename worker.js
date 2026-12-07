@@ -3,7 +3,8 @@
 import { handleChat, handleChatStatus } from './chat/handler.js';
 import { handleInquiry, handleInquiryStatus, purgeOldInquiries } from './inquiry/handler.js';
 import { generateSitemap, generateRss, fetchArticles } from './feed.js';
-import { getPublicArticle } from './api/lib/publicSite.js';
+import { getPublicArticle, getPublicArticleBySlug, listPublicArticles } from './api/lib/publicSite.js';
+import { boardMeta, boardHeadExtras, boardArticleSsr, boardListSsr, boardListLd, boardPath, llmsTxt } from './boardSeo.js';
 
 // 검색엔진·광고 검토 크롤러는 스크립트를 돌리지 않아도 본문을 볼 수 있어야 한다.
 // 뉴스 화면의 <main> 안에 서버에서 본문을 미리 채워 두고, 브라우저에서는 React(createRoot)가 그대로 덮어쓴다.
@@ -135,6 +136,21 @@ export default {
     const lastSegment = url.pathname.split('/').pop() || '';
     const isFile = lastSegment.includes('.');
 
+    if (url.pathname === '/llms.txt') {
+      const [board, news] = await Promise.all([
+        listPublicArticles(env, { limit: 50, serviceKey: 'board' }).catch(() => []),
+        listPublicArticles(env, { limit: 50 }).catch(() => []),
+      ]);
+      return new Response(llmsTxt(board, news), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+    }
+    // 게시판 글 고유 주소 /board/<slug>/ : 같은 게시판 화면(board/index.html)에 그 글의 메타태그·구조화 데이터·본문을 채워 보낸다.
+    const boardMatch = /^\/board\/([^/]+)\/?$/.exec(url.pathname);
+    if (boardMatch && !isFile) return serveBoardArticle(request, env, url, boardMatch[1]);
+    // 예전 방식(?article=<id>)으로 들어오면 고유 주소로 영구 이동.
+    if ((url.pathname === '/board/' || url.pathname === '/board') && url.searchParams.get('article')) {
+      const old = await getPublicArticle(env, url.searchParams.get('article')).catch(() => null);
+      if (old?.slug && old.service_key === 'board') return Response.redirect(new URL(boardPath(old.slug), CANONICAL_ORIGIN).href, 301);
+    }
     let response = await env.ASSETS.fetch(request);
 
     // Fallback to /groupware/ for client-side SPA routes (not missing files)
@@ -183,6 +199,17 @@ export default {
         }
       }
 
+      if (url.pathname === '/board/' || url.pathname === '/board') {
+        try {
+          const list = await listPublicArticles(env, { limit: 50, serviceKey: 'board' });
+          response = new HTMLRewriter()
+            .on('head', { element(e) { e.append(boardListLd(list), { html: true }); } })
+            .on('main#main-content', { element(e) { e.setInnerContent(boardListSsr(list), { html: true }); } })
+            .transform(response);
+        } catch {
+          // fallback silently
+        }
+      }
       if (!articleId && (url.pathname === '/news/' || url.pathname === '/news')) {
         try {
           const articles = await fetchArticles(env);
@@ -207,3 +234,42 @@ export default {
     return applyCommonHeaders(response, url.pathname);
   },
 };
+
+// 게시판 글 한 편을 검색엔진이 읽을 수 있게 서버에서 채운다. 없는 주소면 404 + noindex.
+async function serveBoardArticle(request, env, url, rawSlug) {
+  let slug;
+  try { slug = decodeURIComponent(rawSlug).normalize('NFC'); } catch { slug = ''; }
+  if (!url.pathname.endsWith('/')) return Response.redirect(new URL(`${url.pathname}/${url.search}`, url.origin).href, 301);
+  const article = slug ? await getPublicArticleBySlug(env, slug).catch(() => null) : null;
+  const shell = await env.ASSETS.fetch(new Request(new URL('/board/', url.origin), request));
+  let response;
+  if (!article) {
+    response = new HTMLRewriter()
+      .on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow">', { html: true }); } })
+      .transform(shell);
+    response = new Response(response.body, { status: 404, headers: response.headers });
+  } else {
+    const m = boardMeta(article);
+    const set = (attr, value) => ({ element(e) { e.setAttribute(attr, value); } });
+    response = new HTMLRewriter()
+      .on('title', { element(e) { e.setInnerContent(m.pageTitle); } })
+      .on('meta[name="description"]', set('content', m.description))
+      .on('meta[name="keywords"]', { element(e) { e.remove(); } })
+      .on('meta[name="robots"]', { element(e) { e.remove(); } })
+      .on('meta[property="og:type"]', set('content', 'article'))
+      .on('meta[property="og:title"]', set('content', m.pageTitle))
+      .on('meta[property="og:description"]', set('content', m.description))
+      .on('meta[property="og:url"]', set('content', m.url))
+      .on('meta[property="og:image"]', set('content', m.image))
+      .on('meta[property="og:image:alt"]', set('content', m.title))
+      .on('meta[property="og:image:width"]', { element(e) { e.remove(); } })
+      .on('meta[property="og:image:height"]', { element(e) { e.remove(); } })
+      .on('link[rel="canonical"]', set('href', m.url))
+      .on('head', { element(e) { e.append(boardHeadExtras(article), { html: true }); } })
+      .on('main#main-content', { element(e) { e.setInnerContent(boardArticleSsr(article), { html: true }); } })
+      .transform(shell);
+  }
+  const out = applyCommonHeaders(response, url.pathname);
+  out.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return out;
+}

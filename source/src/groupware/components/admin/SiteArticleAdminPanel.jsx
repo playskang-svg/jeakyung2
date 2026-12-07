@@ -4,6 +4,7 @@ import PopupRichEditor from '../editor/PopupRichEditor.jsx';
 import PopupDocumentContent from '../../../shared/popup/PopupDocumentContent.jsx';
 import { sanitizePopupHtml } from '../../../shared/popup/popupHtml.js';
 import { SERVICE_NAMES } from '../../../public-site/data/services.js';
+import BoardSeoFields from './BoardSeoFields.jsx';
 import {
   deleteSiteArticle,
   getSiteArticleAdminCatalog,
@@ -46,6 +47,11 @@ const createEmptyArticle = () => ({
   is_active: true,
   is_pinned: false,
   archived: false,
+  slug: '',
+  seo_title: '',
+  meta_description: '',
+  keywords: '',
+  faq: [],
 });
 
 function deliveryState(article) {
@@ -135,6 +141,11 @@ export default function SiteArticleAdminPanel() {
       summary: article.summary ?? '',
       author: article.author ?? '',
       thumbnail_url: article.thumbnail_url ?? '',
+      slug: article.slug ?? '',
+      seo_title: article.seo_title ?? '',
+      meta_description: article.meta_description ?? '',
+      keywords: article.keywords ?? '',
+      faq: Array.isArray(article.faq) ? article.faq : [],
       published_at: localDateTime(article.published_at),
       archived: Boolean(article.archived_at),
     });
@@ -318,6 +329,8 @@ export default function SiteArticleAdminPanel() {
           />
         </label>
       </div>
+
+      {form.service_key === 'board' && <BoardSeoFields form={form} patch={patch} />}
 
       <fieldset className="gw-builder-fieldset">
         <legend>썸네일</legend>

@@ -4447,9 +4447,9 @@ p {
 .site-board-table .col-cat { width: 130px; }
 .site-board-table .col-date { width: 120px; }
 .site-board-table td.col-title { text-align: left; }
-.site-board-table td.col-title button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 0; border: 0; background: none; color: #1a1f36; font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
-.site-board-table td.col-title button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.site-board-table td.col-title button:hover span, .site-board-table td.col-title button:focus-visible span { color: #2450f5; text-decoration: underline; }
+.site-board-table td.col-title a, .site-board-table td.col-title button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 0; border: 0; background: none; color: #1a1f36; font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.site-board-table td.col-title a span, .site-board-table td.col-title button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-board-table td.col-title a:hover span, .site-board-table td.col-title a:focus-visible span { color: #2450f5; text-decoration: underline; }
 .site-board-table td.col-title small { display: block; margin-top: 4px; overflow: hidden; color: #7a8194; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .site-board-table tr.is-pinned td { background: #f8faff; }
 .site-board-notice { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #0b1560; color: #fff; font-size: 12px; font-weight: 700; }
@@ -4466,3 +4466,15 @@ p {
   .site-board-table td, .site-board-table th { padding: 12px 6px; font-size: 14px; }
   .site-board-search, .site-board-search input { width: 100%; }
 }
+.site-board-table td.col-title a { text-decoration: none; }
+/* 게시판 팝업: 핵심 요약(답 먼저) · FAQ · 태그 */
+.board-answer { margin: 0 0 18px; padding: 14px 18px; border-left: 4px solid #2450f5; border-radius: 10px; background: #f3f6ff; }
+.board-answer strong { display: block; margin-bottom: 4px; color: #1d3f9e; font-size: 14px; }
+.board-answer p { margin: 0; color: #1a1f36; font-size: 16px; line-height: 1.65; }
+.board-faq { margin-top: 26px; padding-top: 18px; border-top: 1px solid #e3e7f0; }
+.board-faq h3 { margin: 0 0 10px; font-size: 18px; }
+.board-faq details { margin-bottom: 8px; padding: 12px 14px; border: 1px solid #e3e7f0; border-radius: 10px; background: #fafbfe; }
+.board-faq summary { cursor: pointer; font-weight: 700; color: #1a1f36; }
+.board-faq details p { margin: 8px 0 0; color: #3c4356; line-height: 1.65; }
+.board-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.board-tags span { padding: 3px 10px; border-radius: 999px; background: #eef1f8; color: #4a5266; font-size: 13px; }

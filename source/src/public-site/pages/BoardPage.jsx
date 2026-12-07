@@ -19,6 +19,17 @@ const shortDate = (value) => {
 };
 
 const articleParam = () => new URLSearchParams(window.location.search).get('article');
+const LIST_TITLE = '게시판 | 재경로지스｜물류';
+// 글마다 고유 주소 /board/<slug>/ (검색엔진이 글 하나를 한 페이지로 색인한다).
+const slugFromPath = () => {
+  const m = /^\/board\/([^/]+)\/?$/.exec(window.location.pathname);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]).normalize('NFC'); } catch { return null; }
+};
+const articlePath = (a) => (a.slug ? `/board/${encodeURIComponent(a.slug)}/` : `/board/?article=${encodeURIComponent(a.id)}`);
+const parseFaq = (value) => {
+  try { const list = typeof value === 'string' ? JSON.parse(value) : value; return Array.isArray(list) ? list.filter((f) => f?.q && f?.a) : []; } catch { return []; }
+};
 
 export default function BoardPage() {
   const [articles, setArticles] = useState([]);
@@ -57,11 +68,8 @@ export default function BoardPage() {
     setDetail(null);
     setDetailError('');
     setDetailLoading(true);
-    if (push) {
-      const url = new URL(window.location.href);
-      url.searchParams.set('article', article.id);
-      window.history.pushState({ article: article.id }, '', url);
-    }
+    if (push) window.history.pushState({ article: article.id }, '', articlePath(article));
+    document.title = `${article.seo_title || article.title} | 재경로지스｜물류`;
     try {
       const [{ publicSupabase }, { getPublicSiteArticle }] = await Promise.all([
         import('../../shared/supabaseAnon.js'),
@@ -79,26 +87,24 @@ export default function BoardPage() {
 
   const closeArticle = useCallback(() => {
     setActive(null);
-    if (articleParam()) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('article');
-      window.history.pushState({}, '', url);
-    }
+    document.title = LIST_TITLE;
+    if (slugFromPath() || articleParam()) window.history.pushState({}, '', '/board/');
   }, []);
 
-  // 주소에 ?article= 이 있으면 바로 연다(공유 링크). 브라우저 뒤로가기는 팝업을 닫는다.
+  // 글 주소(/board/<slug>/ 또는 예전 ?article=)로 들어오면 바로 연다. 브라우저 뒤로가기는 팝업을 닫는다.
   useEffect(() => {
     if (!loaded) return undefined;
-    const id = articleParam();
-    if (id) {
-      const found = articles.find((a) => a.id === id);
-      if (found) openArticle(found, { push: false });
-    }
+    const findCurrent = () => {
+      const slug = slugFromPath();
+      const id = articleParam();
+      return slug ? articles.find((a) => a.slug === slug) : id ? articles.find((a) => a.id === id) : null;
+    };
+    const first = findCurrent();
+    if (first) openArticle(first, { push: false });
     const onPop = () => {
-      const pid = articleParam();
-      if (!pid) { setActive(null); return; }
-      const found = articles.find((a) => a.id === pid);
-      if (found) openArticle(found, { push: false });
+      const found = findCurrent();
+      if (!found) { setActive(null); document.title = LIST_TITLE; return; }
+      openArticle(found, { push: false });
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -163,9 +169,14 @@ export default function BoardPage() {
                   <td className="col-no">{article.is_pinned ? <span className="site-board-notice">공지</span> : numberOf(article)}</td>
                   <td className="col-cat">{article.category || '-'}</td>
                   <td className="col-title">
-                    <button type="button" onClick={() => openArticle(article)}>
+                    {/* 진짜 링크(글 고유 주소)라 검색엔진이 따라가고, 사람은 누르면 팝업으로 본다. 새 창(Ctrl+클릭)은 그 글 페이지로. */}
+                    <a href={articlePath(article)} onClick={(e) => {
+                      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      openArticle(article);
+                    }}>
                       <span>{article.title}</span>
-                    </button>
+                    </a>
                     {article.summary && <small>{article.summary}</small>}
                   </td>
                   <td className="col-date"><time dateTime={article.published_at}>{shortDate(article.published_at)}</time></td>
@@ -188,7 +199,25 @@ export default function BoardPage() {
       </section>
 
       {active && (
-        <ArticleDialog article={active} detail={detail} loading={detailLoading} error={detailError} onClose={closeArticle} />
+        <ArticleDialog
+          article={active} detail={detail} loading={detailLoading} error={detailError} onClose={closeArticle}
+          lead={detail?.summary ? <section className="board-answer" aria-label="핵심 요약"><strong>핵심 요약</strong><p>{detail.summary}</p></section> : null}
+        >
+          {parseFaq(detail?.faq_json).length > 0 && (
+            <section className="board-faq" aria-label="자주 묻는 질문">
+              <h3>자주 묻는 질문</h3>
+              {parseFaq(detail.faq_json).map((f) => (
+                <details key={f.q} open>
+                  <summary>Q. {f.q}</summary>
+                  <p>A. {f.a}</p>
+                </details>
+              ))}
+            </section>
+          )}
+          {detail?.keywords && (
+            <p className="board-tags">{detail.keywords.split(',').map((k) => k.trim()).filter(Boolean).map((k) => <span key={k}>#{k}</span>)}</p>
+          )}
+        </ArticleDialog>
       )}
     </>
   );

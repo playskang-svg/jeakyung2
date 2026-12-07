@@ -31,7 +31,7 @@ async function queryPublicArticles(env, { limit = 12, serviceKey } = {}) {
   const key = serviceKey === undefined ? null : String(serviceKey ?? '').trim();
   if (serviceKey !== undefined && !key) return [];
   const rows = await all(env,
-    `SELECT id, title, category, summary, author, thumbnail_url, published_at, is_pinned,
+    `SELECT id, title, category, summary, author, thumbnail_url, published_at, is_pinned, slug, updated_at,
             CASE WHEN thumbnail_url IS NULL THEN substr(content_html, 1, 20000) END AS head
        FROM site_articles
       WHERE is_active = 1 AND archived_at IS NULL AND published_at <= ?
@@ -47,8 +47,21 @@ export const getPublicArticle = (env, id) => (id ? cached(`one:${id}`, () => que
 
 async function queryPublicArticle(env, id) {
   const rows = await all(env,
-    `SELECT id, title, category, summary, author, thumbnail_url, content_html, published_at
+    `SELECT id, title, category, summary, author, thumbnail_url, content_html, published_at, updated_at,
+            service_key, slug, seo_title, meta_description, keywords, faq_json
        FROM site_articles
       WHERE id = ? AND is_active = 1 AND archived_at IS NULL AND published_at <= ?`, String(id), nowIso());
+  return rows[0] ?? null;
+}
+
+// 게시판 글을 주소(/board/<slug>/)로 찾는다. 검색엔진용 서버 렌더링과 화면이 같이 쓴다.
+export const getPublicArticleBySlug = (env, slug) => (slug ? cached(`slug:${slug}`, () => queryPublicArticleBySlug(env, slug)) : null);
+
+async function queryPublicArticleBySlug(env, slug) {
+  const rows = await all(env,
+    `SELECT id, title, category, summary, author, thumbnail_url, content_html, published_at, updated_at,
+            service_key, slug, seo_title, meta_description, keywords, faq_json
+       FROM site_articles
+      WHERE slug = ? AND service_key = 'board' AND is_active = 1 AND archived_at IS NULL AND published_at <= ?`, String(slug), nowIso());
   return rows[0] ?? null;
 }

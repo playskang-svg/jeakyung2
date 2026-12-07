@@ -11,7 +11,25 @@ const SERVICE_KEY_RE = /^[a-z0-9_-]{1,40}$/;
 // 서버에서도 위험한 태그·핸들러를 막는다(팝업 문서와 같은 기준).
 const UNSAFE_HTML = [/<\s*(script|iframe|object|embed|form|input|button|meta|link|base)(\s|>)/i, /\son[a-z]+\s*=/i, /(javascript|vbscript):/i];
 
-const articleOut = (a) => ({ ...a, is_active: !!a.is_active, is_pinned: !!a.is_pinned });
+const articleOut = (a) => ({ ...a, is_active: !!a.is_active, is_pinned: !!a.is_pinned, faq: parseJson(a.faq_json, []) });
+
+// 게시판 글 주소(/board/<slug>/). 한글·영문 소문자·숫자를 하이픈으로 잇는다. 비우면 제목으로 만든다.
+const SLUG_RE = /^[a-z0-9가-힣]+(?:-[a-z0-9가-힣]+)*$/;
+export const slugify = (text) => String(text ?? '').toLowerCase().normalize('NFC')
+  .replace(/[^a-z0-9가-힣\s-]/g, ' ').trim().replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+async function uniqueSlug(env, base, selfId) {
+  const root = base || 'post';
+  for (let n = 1; n < 50; n += 1) {
+    const candidate = n === 1 ? root : `${root.slice(0, 76)}-${n}`;
+    const hit = await first(env, 'SELECT id FROM site_articles WHERE slug=? AND id<>?', candidate, selfId ?? '');
+    if (!hit) return candidate;
+  }
+  return `${root.slice(0, 70)}-${Date.now().toString(36)}`;
+}
+function cleanFaq(value) {
+  const list = Array.isArray(value) ? value : parseJson(value, []);
+  return (Array.isArray(list) ? list : []).map((f) => ({ q: trimmed(f?.q).slice(0, 200), a: trimmed(f?.a).slice(0, 1500) })).filter((f) => f.q && f.a).slice(0, 10);
+}
 const withoutHtml = ({ content_html, ...rest }) => rest;
 
 async function manageArticle(ctx, { p_article: a = {} }) {
@@ -25,6 +43,14 @@ async function manageArticle(ctx, { p_article: a = {} }) {
   const mode = nullIfEmpty(a.content_mode) ?? 'editor';
   const html = trimmed(a.content_html);
   const serviceKey = nullIfEmpty(a.service_key);
+  const seoTitle = nullIfEmpty(a.seo_title);
+  const metaDescription = nullIfEmpty(a.meta_description);
+  const keywords = nullIfEmpty(String(a.keywords ?? '').split(',').map((k) => k.trim()).filter(Boolean).slice(0, 15).join(', '));
+  const faq = cleanFaq(a.faq ?? a.faq_json);
+  let slug = nullIfEmpty(a.slug) ? slugify(a.slug) : null;
+  if (seoTitle !== null && seoTitle.length > 70) bad('SEO 제목은 70자 이내로 적어 주세요.', 'invalid_article_seo_title');
+  if (metaDescription !== null && metaDescription.length > 200) bad('메타 설명은 200자 이내로 적어 주세요.', 'invalid_article_meta_description');
+  if (slug !== null && !SLUG_RE.test(slug)) bad('주소(슬러그)는 한글·영문 소문자·숫자와 하이픈만 쓸 수 있습니다.', 'invalid_article_slug');
   if (title.length < 1 || title.length > 160) bad('invalid_article_title', 'invalid_article_title');
   if (category !== null && category.length > 40) bad('invalid_article_category', 'invalid_article_category');
   if (summary !== null && summary.length > 500) bad('invalid_article_summary', 'invalid_article_summary');
@@ -45,16 +71,20 @@ async function manageArticle(ctx, { p_article: a = {} }) {
   const before = id ? await first(env, 'SELECT * FROM site_articles WHERE id=?', id) : null;
   if (id && !before) missing('article_not_found');
   const articleId = id ?? uuid();
+  // 게시판 글은 주소가 꼭 있어야 한다. 비우면 제목으로 만들고, 겹치면 -2, -3 을 붙인다.
+  if (serviceKey === 'board' && !slug) slug = before?.slug || slugify(title);
+  if (slug !== null) slug = await uniqueSlug(env, slug, articleId);
+  const seoBinds = [slug, seoTitle, metaDescription, keywords, faq.length ? JSON.stringify(faq) : null];
   if (!before) {
     await run(env,
-      `INSERT INTO site_articles (id,title,category,summary,author,thumbnail_url,content_mode,content_html,service_key,published_at,sort_order,is_active,is_pinned,archived_at,created_by,updated_by,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      articleId, title, category, summary, author, thumbnail, mode, html, serviceKey, publishedAt, order, active, pinned, archived ? now : null, user.id, user.id, now, now);
+      `INSERT INTO site_articles (id,title,category,summary,author,thumbnail_url,content_mode,content_html,service_key,published_at,sort_order,is_active,is_pinned,archived_at,created_by,updated_by,created_at,updated_at,slug,seo_title,meta_description,keywords,faq_json)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      articleId, title, category, summary, author, thumbnail, mode, html, serviceKey, publishedAt, order, active, pinned, archived ? now : null, user.id, user.id, now, now, ...seoBinds);
   } else {
     await run(env,
-      `UPDATE site_articles SET title=?,category=?,summary=?,author=?,thumbnail_url=?,content_mode=?,content_html=?,service_key=?,published_at=?,sort_order=?,is_active=?,is_pinned=?,archived_at=?,updated_by=?,updated_at=? WHERE id=?`,
+      `UPDATE site_articles SET title=?,category=?,summary=?,author=?,thumbnail_url=?,content_mode=?,content_html=?,service_key=?,published_at=?,sort_order=?,is_active=?,is_pinned=?,archived_at=?,updated_by=?,updated_at=?,slug=?,seo_title=?,meta_description=?,keywords=?,faq_json=? WHERE id=?`,
       title, category, summary, author, thumbnail, mode, html, serviceKey, publishedAt, order, active, pinned,
-      archived ? (before.archived_at ?? now) : null, user.id, now, articleId);
+      archived ? (before.archived_at ?? now) : null, user.id, now, ...seoBinds, articleId);
   }
   const after = await first(env, 'SELECT * FROM site_articles WHERE id=?', articleId);
   await audit(env, user.id, before ? 'site_article.updated' : 'site_article.created', 'site_article', articleId,
@@ -113,7 +143,7 @@ async function managePopup(ctx, { p_document: d = {} }) {
       popupId, title, mode, html, size, JSON.stringify(targets), startsAt, endsAt, order, active, archived ? now : null, user.id, user.id, now, now);
   } else {
     await run(env,
-      `UPDATE popup_documents SET title=?,content_mode=?,content_html=?,size=?,targets=?,starts_at=?,ends_at=?,sort_order=?,is_active=?,archived_at=?,updated_by=?,updated_at=? WHERE id=?`,
+      `UPDATE popup_documents SET title=?,content_mode=?,content_html=?,size=?,targets=?,starts_at=?,ends_at=?,sort_order=?,is_active=?,archived_at=?,updated_by=?,updated_at=?,slug=?,seo_title=?,meta_description=?,keywords=?,faq_json=? WHERE id=?`,
       title, mode, html, size, JSON.stringify(targets), startsAt, endsAt, order, active, archived ? (before.archived_at ?? now) : null, user.id, now, popupId);
   }
   const after = await first(env, 'SELECT * FROM popup_documents WHERE id=?', popupId);

@@ -17,7 +17,8 @@ const formatDate = (value) => {
   return date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
-export function ArticleDialog({ article, detail, loading, error, onClose }) {
+// lead: 본문 위에 놓일 내용(게시판의 '핵심 요약'), children: 본문 아래(게시판 FAQ).
+export function ArticleDialog({ article, detail, loading, error, onClose, lead = null, children = null }) {
   const closeButtonRef = useRef(null);
 
   useEffect(() => {
@@ -55,7 +56,9 @@ export function ArticleDialog({ article, detail, loading, error, onClose }) {
         <div className="site-popup-body">
           {loading && <p className="site-news-dialog-state" role="status">본문을 불러오고 있습니다.</p>}
           {!loading && error && <p className="site-news-dialog-state" role="alert">{error}</p>}
+          {!loading && !error && detail && lead}
           {!loading && !error && detail && <PopupDocumentContent html={detail.content_html} />}
+          {!loading && !error && detail && children}
         </div>
         <footer>
           <div className="site-popup-footer-actions">

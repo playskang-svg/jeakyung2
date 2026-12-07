@@ -36,7 +36,7 @@ function WorkSystemLink({ mobile = false, onClick }) {
 
 export default function PublicHeader({ page }) {
   const navigation = navigationByPage[page];
-  const homeHref = page === 'home' ? '#top' : '../';
+  const homeHref = page === 'home' ? '#top' : page === 'board' ? '/' : '../';
   const activeHref = useSectionNavigation(page, navigation);
   const {
     closeMenu,
@@ -56,8 +56,8 @@ export default function PublicHeader({ page }) {
             <a
               key={item.href}
               href={item.href}
-              className={(activeHref === item.href || (page === 'board' && item.href === './')) ? 'active' : undefined}
-              aria-current={(activeHref === item.href || (page === 'board' && item.href === './')) ? 'location' : undefined}
+              className={(activeHref === item.href || (page === 'board' && item.href === '/board/')) ? 'active' : undefined}
+              aria-current={(activeHref === item.href || (page === 'board' && item.href === '/board/')) ? 'location' : undefined}
             >
               {item.label}
             </a>
