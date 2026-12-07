@@ -534,3 +534,4 @@ body.groupware-root .gw-wm-fields-fold { bottom: -9px; }
 .gw-wm-addcontact:hover:not(:disabled) { background: none !important; text-decoration: underline; color: #1d3f9e; }
 .gw-wm-addcontact.is-added, .gw-wm-addcontact.is-exists { color: #1d7a3d; }
 .gw-wm-addcontact.is-error { color: #b42318; }
+.gw-wm-sender .gw-wm-addcontact { font-size: 11.5px !important; line-height: 1.2; min-height: 0; height: auto; }
