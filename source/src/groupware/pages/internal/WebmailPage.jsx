@@ -35,6 +35,27 @@ export function contactFromAddress(a) {
   return { name: raw || a.address.split('@')[0], email: a.address };
 }
 
+// 받는 사람·참조 이름표. 마우스를 올리면 작은 '+'가 나타나고, 누르면 주소록에 바로 추가한다(화면이 복잡해지지 않게 평소에는 숨김).
+function RecipientChip({ person }) {
+  const [state, setState] = useState('idle');
+  const add = async () => {
+    setState('saving');
+    try { await webmailService.saveContact(contactFromAddress(person)); setState('added'); } catch (e) {
+      setState(e?.code === 'addressbook_duplicate' || /이미/.test(e?.message || '') ? 'exists' : 'error');
+    }
+  };
+  const done = state === 'added' || state === 'exists';
+  const tip = { idle: `${person.address} — 주소록에 추가`, saving: '추가 중…', added: '주소록에 추가됨', exists: '이미 주소록에 있음', error: '추가하지 못했습니다. 다시 누르세요' }[state];
+  return (
+    <span className={`gw-wm-to-chip${done ? ' is-saved' : ''}`} title={person.address}>
+      {who(person)}
+      <button type="button" className={`gw-wm-chip-add is-${state}`} onClick={add} disabled={state === 'saving' || done} title={tip} aria-label={tip}>
+        {done ? '✓' : '+'}
+      </button>
+    </span>
+  );
+}
+
 // 메일 읽기 화면 보낸 사람 옆 '주소록에 추가' 단추. 누르면 바로 저장하고, 이미 있으면 그렇다고 알려 준다.
 function AddToAddressBook({ person }) {
   const [state, setState] = useState('idle');
@@ -469,7 +490,7 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
             <AddToAddressBook person={mail.from} />
             <div className="gw-wm-to">
               <span>받는 사람</span>
-              {(showAll ? recipients : recipients.slice(0, 4)).map((a) => <span key={a.address} className="gw-wm-to-chip" title={a.address}>{who(a)}</span>)}
+              {(showAll ? recipients : recipients.slice(0, 4)).map((a) => <RecipientChip key={a.address} person={a} />)}
               {recipients.length > 4 && <button type="button" className="gw-wm-link" onClick={() => setShowAll(!showAll)}>{showAll ? '접기' : `외 ${recipients.length - 4}명`}</button>}
             </div>
           </div>

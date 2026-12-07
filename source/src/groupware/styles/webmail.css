@@ -535,3 +535,12 @@ body.groupware-root .gw-wm-fields-fold { bottom: -9px; }
 .gw-wm-addcontact.is-added, .gw-wm-addcontact.is-exists { color: #1d7a3d; }
 .gw-wm-addcontact.is-error { color: #b42318; }
 .gw-wm-sender .gw-wm-addcontact { font-size: 11.5px !important; line-height: 1.2; min-height: 0; height: auto; }
+
+/* 받는 사람 이름표의 '+'(주소록 추가): 평소엔 숨기고 마우스를 올릴 때만 보인다. 터치 화면은 항상 작게 보인다. */
+.gw-wm-to-chip { display: inline-flex; align-items: center; gap: 2px; }
+.gw-wm-chip-add { display: inline-grid; place-items: center; width: 0; height: 15px; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 50%; background: transparent; color: #4a63c9; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; opacity: 0; transition: width .12s, opacity .12s; }
+.gw-wm-to-chip:hover .gw-wm-chip-add, .gw-wm-chip-add:focus-visible, .gw-wm-chip-add.is-saving, .gw-wm-chip-add.is-error { width: 15px; margin-left: 2px; opacity: 1; }
+.gw-wm-chip-add:hover:not(:disabled) { background: #e4ebfd; }
+.gw-wm-chip-add.is-added, .gw-wm-chip-add.is-exists { width: 15px; margin-left: 2px; opacity: 1; color: #1d7a3d; cursor: default; }
+.gw-wm-chip-add.is-error { color: #b42318; }
+@media (hover: none) { .gw-wm-chip-add { width: 15px; margin-left: 2px; opacity: .7; } }
