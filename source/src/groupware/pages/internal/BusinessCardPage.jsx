@@ -38,6 +38,24 @@ const COMPANY = {
 const STORAGE_KEY = 'groupware:business-card';
 const BUSINESS_CARD_WIDTH = 510;
 
+// 커스텀 명함 그림: 가로 1800px 이내 JPG로 줄여 데이터 주소로 보관(명함 저장 한도 1MB 안에 앞·뒷면이 들어가게).
+async function compressCardImage(file) {
+  if (!/^image\//.test(file.type)) throw new Error('그림 파일(PNG·JPG)만 올릴 수 있습니다.');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const scale = Math.min(1, 1800 / img.naturalWidth);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+    const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+    for (const q of [0.9, 0.82, 0.72, 0.6]) {
+      const out = cv.toDataURL('image/jpeg', q);
+      if (out.length < 380_000) return out;
+    }
+    return cv.toDataURL('image/jpeg', 0.5);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 // 벡터 약도 그래픽 컴포넌트 (선명한 SVG 고해상도 인포그래픽)
 function CardMapGraphic() {
   return (
@@ -452,8 +470,7 @@ Beyond Logistics, Better Solutions.`;
     setIsCapturing(true);
     setShareToast('명함 이미지를 생성하고 있습니다…');
     try {
-      const frontElement = frontCardRef.current;
-      const blob = await generateCardBlob(frontElement);
+      const blob = await cardImageBlob('front');
       if (!blob) throw new Error('명함 이미지를 생성하지 못했습니다.');
 
       const cleanName = (card.name || '재경로지스').replace(/\s+/g, '_');
@@ -521,18 +538,34 @@ ${card.name || '이름'} ${[card.department, card.title].filter(Boolean).join(' 
     }
   };
 
+  // 커스텀 명함 이미지(디자인 완성본)를 올려 두면 양식 대신 그 그림을 보여 주고 저장·공유한다.
+  const handleCustomUpload = async (side, file) => {
+    if (!file) return;
+    try {
+      const dataUrl = await compressCardImage(file);
+      patch(side === 'front' ? 'customFront' : 'customBack', dataUrl);
+      setShareToast(`커스텀 ${side === 'front' ? '앞면' : '뒷면'} 이미지를 넣었습니다. '명함 정보 저장'을 눌러야 보관됩니다.`);
+      setTimeout(() => setShareToast(''), 5000);
+    } catch (err) { alert(err?.message || '이미지를 읽지 못했습니다.'); }
+  };
+  const cardImageBlob = async (type) => {
+    const custom = type === 'front' ? card.customFront : card.customBack;
+    if (custom) return (await fetch(custom)).blob();
+    const element = type === 'front' ? frontCardRef.current : backCardRef.current;
+    if (!element) throw new Error('명함 미리보기를 찾을 수 없습니다.');
+    return generateCardBlob(element);
+  };
+
   // 명함 이미지 파일 다운로드 (앞면 / 뒷면)
   const handleDownloadCard = async (type = 'front') => {
     setIsCapturing(true);
     setShareToast(`명함 ${type === 'front' ? '앞면' : '뒷면'} 이미지를 저장하고 있습니다…`);
     try {
-      const element = type === 'front' ? frontCardRef.current : backCardRef.current;
-      if (!element) throw new Error('명함 미리보기를 찾을 수 없습니다.');
-      const blob = await generateCardBlob(element);
+      const blob = await cardImageBlob(type);
       if (!blob) throw new Error('이미지를 생성하지 못했습니다.');
 
       const cleanName = (card.name || '재경로지스').replace(/\s+/g, '_');
-      const fileName = `${cleanName}_명함_${type === 'front' ? '앞면' : '뒷면'}.png`;
+      const fileName = `${cleanName}_명함_${type === 'front' ? '앞면' : '뒷면'}.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`;
 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -579,7 +612,8 @@ ${card.name || '이름'} ${[card.department, card.title].filter(Boolean).join(' 
         {/* ========================================================================= */}
         <section className="gw-card-preview-wrap" aria-label="명함 미리보기">
           {/* 1. 명함 앞면 (라운드 외곽 + 3D 입체 그림자 + 우측 프로필 사진) */}
-          <div className="gw-card-preview-stage" ref={frontCardStageRef}>
+          <div className={`gw-card-preview-stage${card.customFront ? ' has-custom' : ''}`} ref={frontCardStageRef}>
+            {card.customFront && <img className="gw-card-custom-img" src={card.customFront} alt="명함 앞면 (커스텀 디자인)" />}
             <div className="gw-card-preview" id="gw-business-card-front" ref={frontCardRef}>
               <div className="gw-card-preview-top">
               <CompanyMark className="gw-card-mark" />
@@ -645,7 +679,8 @@ ${card.name || '이름'} ${[card.department, card.title].filter(Boolean).join(' 
           </div>
 
           {/* 3. 명함 뒷면 (선택된 템플릿 렌더링) */}
-          <div className="gw-card-preview-stage" ref={backCardStageRef}>
+          <div className={`gw-card-preview-stage${card.customBack ? ' has-custom' : ''}`} ref={backCardStageRef}>
+            {card.customBack && <img className="gw-card-custom-img" src={card.customBack} alt="명함 뒷면 (커스텀 디자인)" />}
             {card.backType === 'english' && (
               <div className="gw-card-preview gw-card-preview--back gw-card-preview--english" id="gw-business-card-back" ref={backCardRef}>
                 <div className="gw-card-preview-top">
@@ -804,6 +839,21 @@ ${card.name || '이름'} ${[card.department, card.title].filter(Boolean).join(' 
         {/* 우측: 정보 입력 폼 영역 (앞면 기본값 + 프로필 사진 관리 + 뒷면 양식별 입력) */}
         {/* ========================================================================= */}
         <section className="gw-card-form" aria-label="명함 값">
+          <h2>커스텀 명함 (디자인 완성본)</h2>
+          <div className="gw-card-custom-box">
+            <p className="gw-field-hint">따로 디자인한 명함 그림(PNG·JPG)을 올리면 아래 양식 대신 그 그림이 내 명함으로 쓰입니다(미리보기·사진 저장·카카오톡 공유). 올린 뒤 '명함 정보 저장'을 누르세요. QR 연락처와 이메일 공유는 아래 입력값을 씁니다.</p>
+            {[['front', '앞면', card.customFront], ['back', '뒷면', card.customBack]].map(([side, label, src]) => (
+              <div key={side} className="gw-card-custom-row">
+                <span className="gw-card-custom-thumb">{src ? <img src={src} alt={`커스텀 ${label}`} /> : <em>없음</em>}</span>
+                <label className="gw-secondary-button">
+                  {src ? `${label} 바꾸기` : `${label} 그림 올리기`}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { handleCustomUpload(side, e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+                {src && <button type="button" className="gw-secondary-button" onClick={() => patch(side === 'front' ? 'customFront' : 'customBack', '')}>양식으로 되돌리기</button>}
+              </div>
+            ))}
+          </div>
+
           <h2>명함 앞면 정보</h2>
 
           {/* 프로필 사진 관리 박스 */}
