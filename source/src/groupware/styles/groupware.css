@@ -8484,3 +8484,6 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
   .gw-quickgroup--profile .gw-quickbtn.is-unified { flex: 0 0 auto; min-width: 104px; min-height: 46px; padding: 8px 16px; }
   .gw-quickgroup--inpanel { display: none !important; }
 }
+
+/* 2026-12-07: 커스텀 명함 그림은 올린 그림 비율 그대로(94x54mm 재단 여유본 포함) */
+.gw-card-custom-img { aspect-ratio: auto !important; height: auto !important; object-fit: contain !important; }

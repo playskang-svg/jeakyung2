@@ -38,19 +38,19 @@ const COMPANY = {
 const STORAGE_KEY = 'groupware:business-card';
 const BUSINESS_CARD_WIDTH = 510;
 
-// 커스텀 명함 그림: 가로 1800px 이내 JPG로 줄여 데이터 주소로 보관(명함 저장 한도 1MB 안에 앞·뒷면이 들어가게).
+// 커스텀 명함 그림: 가로 2220px(94mm 600dpi, 재단 여유 포함 인쇄 크기) 이내 JPG로 줄여 데이터 주소로 보관(명함 저장 한도 1MB 안에 앞·뒷면이 들어가게).
 async function compressCardImage(file) {
   if (!/^image\//.test(file.type)) throw new Error('그림 파일(PNG·JPG)만 올릴 수 있습니다.');
   const url = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = url; await img.decode();
-    const scale = Math.min(1, 1800 / img.naturalWidth);
+    const scale = Math.min(1, 2220 / img.naturalWidth);
     const cv = document.createElement('canvas');
     cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
     const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
-    for (const q of [0.9, 0.82, 0.72, 0.6]) {
+    for (const q of [0.92, 0.9, 0.85, 0.8, 0.72, 0.6]) {
       const out = cv.toDataURL('image/jpeg', q);
-      if (out.length < 380_000) return out;
+      if (out.length < 420_000) return out;
     }
     return cv.toDataURL('image/jpeg', 0.5);
   } finally { URL.revokeObjectURL(url); }
