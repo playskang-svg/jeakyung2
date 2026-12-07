@@ -202,7 +202,7 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
       </form>
       <div className="gw-wm-filters" role="tablist" aria-label="보기">
         {FILTERS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={filter === key} className={filter === key ? 'is-active' : ''} onClick={() => setParam({ filter: key === 'all' ? null : key, page: null })}>{label}</button>
+          <button key={key} type="button" role="tab" aria-selected={filter === key} className={filter === key ? 'is-active' : ''} onClick={() => setParam({ filter: key === 'all' ? null : key, page: null })}>{label}{typeof data?.counts?.[key] === 'number' && <span className="gw-wm-filter-n">{data.counts[key].toLocaleString()}</span>}</button>
         ))}
       </div>
       <div className="gw-wm-list-tools">
@@ -670,6 +670,22 @@ export default function WebmailPage() {
     document.body.classList.add('gw-wm-resizing');
     document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
   };
+  // 메일함(왼쪽)·목록 경계선도 끌어서 폭 조절(저장). 접힌 상태에서는 쓰지 않는다.
+  const [sideW, setSideW] = useState(() => { try { return Number(localStorage.getItem('gw.webmail.sideW')) || 224; } catch { return 224; } });
+  const startSideResize = (e) => {
+    e.preventDefault();
+    const box = wmRef.current?.getBoundingClientRect();
+    if (!box) return;
+    let last = sideW;
+    const move = (ev) => { last = Math.round(Math.min(Math.max(ev.clientX - box.left, 170), 420)); setSideW(last); };
+    const up = () => {
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+      document.body.classList.remove('gw-wm-resizing');
+      try { localStorage.setItem('gw.webmail.sideW', String(last)); } catch { /* 무시 */ }
+    };
+    document.body.classList.add('gw-wm-resizing');
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+  };
 
   const folder = params.get('folder') || 'INBOX';
   const uid = Number(params.get('uid')) || null;
@@ -728,7 +744,8 @@ export default function WebmailPage() {
   const mode = compose || view === 'contacts' ? 'compose' : uid ? 'read' : 'list';
 
   return (
-    <div ref={wmRef} className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`} style={{ '--wm-list': `${listW}px` }}>
+    <div ref={wmRef} className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`} style={{ '--wm-list': `${listW}px`, ...(collapsed ? {} : { '--wm-side': `${sideW}px` }) }}>
+      {!collapsed && <div className="gw-wm-side-split" role="separator" aria-orientation="vertical" aria-label="메일함 폭 조절" title="끌어서 폭 조절 (두 번 누르면 처음대로)" onPointerDown={startSideResize} onDoubleClick={() => { setSideW(224); try { localStorage.removeItem('gw.webmail.sideW'); } catch { /* 무시 */ } }} />}
       <button type="button" className="gw-wm-collapse" onClick={toggleSide} title={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-label={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-expanded={!collapsed}>{collapsed ? '›' : '‹'}</button>
       <aside className="gw-wm-side" aria-label="메일함">
         <button type="button" className="gw-primary-button gw-wm-write" onClick={() => startCompose('new')} title="메일 쓰기" aria-label="메일 쓰기">✏️<span className="gw-wm-side-label"> 메일 쓰기</span></button>
@@ -748,8 +765,8 @@ export default function WebmailPage() {
               <button type="button" onClick={() => openFolder(f.path)} aria-current={folder === f.path ? 'page' : undefined} title={`${f.name}${f.unseen ? ` (안 읽음 ${f.unseen})` : ''}`}>
                 <span aria-hidden="true">{ICONS[f.role] || '📁'}</span>
                 <span className="gw-wm-folder-name">{f.name}</span>
-                {f.role !== 'sent' && f.role !== 'trash' && f.unseen > 0 && <span className="gw-wm-count">{f.unseen > 999 ? '999+' : f.unseen}</span>}
-                {(f.role === 'drafts' || f.role === 'sent') && f.total > 0 && <span className="gw-wm-count is-muted">{f.total}</span>}
+                {f.role !== 'sent' && f.role !== 'trash' && f.role !== 'drafts' && f.unseen > 0 && <span className="gw-wm-count" title={`안 읽음 ${f.unseen}`}>{f.unseen > 999 ? '999+' : f.unseen}</span>}
+                {typeof f.total === 'number' && <span className="gw-wm-count is-muted" title={`전체 ${f.total}`}>{f.total > 9999 ? '9999+' : f.total.toLocaleString()}</span>}
               </button>
               {!f.role && <button type="button" className="gw-wm-folder-del" onClick={() => deleteFolder(f)} aria-label={`${f.name} 지우기`}>×</button>}
             </div>

@@ -343,12 +343,24 @@ export function register(router) {
     const scope = String(ctx.query.scope || 'basic');
     return withImap(ctx.env, row, async (client) => {
       const info = await client.select(folder, true);
-      const criteria = [{ unseen: 'UNSEEN', flagged: 'FLAGGED', attach: 'HEADER Content-Type "multipart/mixed"', priority: 'HEADER X-Priority "1"' }[filter] || 'ALL'];
-      if (q) {
-        if (scope === 'body') criteria.push(' OR OR OR SUBJECT ', literal(q), ' FROM ', literal(q), ' TO ', literal(q), ' BODY ', literal(q));
-        else criteria.push(' OR OR SUBJECT ', literal(q), ' FROM ', literal(q), ' TO ', literal(q));
-      }
+      const FILTER_CRIT = { unseen: 'UNSEEN', flagged: 'FLAGGED', attach: 'HEADER Content-Type "multipart/mixed"', priority: 'HEADER X-Priority "1"' };
+      const qPart = !q ? [] : scope === 'body'
+        ? [' OR OR OR SUBJECT ', literal(q), ' FROM ', literal(q), ' TO ', literal(q), ' BODY ', literal(q)]
+        : [' OR OR SUBJECT ', literal(q), ' FROM ', literal(q), ' TO ', literal(q)];
+      const criteria = [FILTER_CRIT[filter] || 'ALL', ...qPart];
       const uids = info.exists ? await client.sortUids(criteria) : [];
+      // 보기 칩(전체·안 읽음·중요·첨부·긴급) 옆에 붙일 개수. 검색어가 있으면 그 안에서 센다.
+      const counts = { all: 0, unseen: 0, flagged: 0, attach: 0, priority: 0 };
+      if (info.exists) {
+        for (const key of Object.keys(counts)) {
+          if (key === filter || (key === 'all' && !FILTER_CRIT[filter])) { counts[key] = uids.length; continue; }
+          try {
+            const res = await client.ok('UID SEARCH CHARSET UTF-8 ', FILTER_CRIT[key] || 'ALL', ...qPart);
+            const hit = res.untagged.find((t) => String(t[0]).toUpperCase() === 'SEARCH');
+            counts[key] = hit ? hit.slice(1).filter((n) => Number(n) > 0).length : 0;
+          } catch { counts[key] = null; }
+        }
+      }
       const total = uids.length;
       const pageUids = uids.slice((page - 1) * size, page * size);
       let rows = [];
@@ -360,7 +372,7 @@ export function register(router) {
         const byUid = new Map(fetched.map((r) => [r.UID, summaryRow(r)]));
         rows = pageUids.map((u) => byUid.get(u)).filter(Boolean);
       }
-      return { folder, page, size, total, pages: Math.max(1, Math.ceil(total / size)), rows };
+      return { folder, page, size, total, pages: Math.max(1, Math.ceil(total / size)), rows, counts };
     });
   });
 
