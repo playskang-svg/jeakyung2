@@ -731,12 +731,11 @@ export default function WebmailPage() {
     <div ref={wmRef} className={`gw-wm is-${mode}${collapsed ? ' is-side-collapsed' : ''}`} style={{ '--wm-list': `${listW}px` }}>
       <button type="button" className="gw-wm-collapse" onClick={toggleSide} title={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-label={collapsed ? '메일함 펼치기' : '메일함 접기'} aria-expanded={!collapsed}>{collapsed ? '›' : '‹'}</button>
       <aside className="gw-wm-side" aria-label="메일함">
-        <div className="gw-wm-side-head">
-          <h1>E-mail</h1>
+        <button type="button" className="gw-primary-button gw-wm-write" onClick={() => startCompose('new')} title="메일 쓰기" aria-label="메일 쓰기">✏️<span className="gw-wm-side-label"> 메일 쓰기</span></button>
+        <div className="gw-wm-side-row">
+          <button type="button" className="gw-secondary-button gw-wm-write-me" onClick={() => go({ compose: 'new', src: null, to: status.email })}>📝 내게 쓰기</button>
           <button type="button" className="gw-wm-gear" onClick={() => setSettings(true)} title="메일 설정" aria-label="메일 설정">⚙</button>
         </div>
-        <button type="button" className="gw-primary-button gw-wm-write" onClick={() => startCompose('new')} title="메일 쓰기">✏️<span className="gw-wm-side-label"> 메일 쓰기</span></button>
-        <button type="button" className="gw-secondary-button gw-wm-write-me" onClick={() => go({ compose: 'new', src: null, to: status.email })}>📝 내게 쓰기</button>
         <nav className="gw-wm-folders">
           <div className={`gw-wm-folder gw-wm-folder--book${view === 'contacts' && !compose ? ' is-active' : ''}`}>
             <button type="button" onClick={() => setParams(new URLSearchParams({ view: 'contacts' }))} title="주소록">
@@ -756,6 +755,7 @@ export default function WebmailPage() {
             </div>
           ))}
           {boxes && <button type="button" className="gw-wm-link gw-wm-add-folder" onClick={addFolder}>＋ 메일함 추가</button>}
+          <button type="button" className="gw-wm-gear gw-wm-gear--m" onClick={() => setSettings(true)} title="메일 설정" aria-label="메일 설정">⚙</button>
         </nav>
         {quota && (
           <div className="gw-wm-quota" title={`${(quota.usedKb / 1024).toFixed(0)}MB / ${(quota.limitKb / 1024 / 1024).toFixed(1)}GB`}>

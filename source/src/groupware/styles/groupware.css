@@ -8266,3 +8266,7 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
   .gw-topcomm a { width: 26px; height: 26px; font-size: 14px; }
   .gw-topbar-tools > .gw-user-menu > summary { padding: 2px !important; min-width: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
 }
+
+/* 2026-12-07 대표 지시: 기본(주요) 버튼 배경을 밝은 파랑 대신 남색 톤으로, 인트라넷 전체 공통 */
+body.groupware-root .gw-primary-button { background: #1b2a66; box-shadow: 0 1px 2px rgba(7, 16, 55, 0.22); }
+body.groupware-root .gw-primary-button:hover { background: #0f1c4d; box-shadow: 0 2px 6px rgba(7, 16, 55, 0.28); }

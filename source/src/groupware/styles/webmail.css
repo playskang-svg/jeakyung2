@@ -466,3 +466,29 @@ body.gw-wm-resizing iframe { pointer-events: none; }
   .gw-ab-picker-body { grid-template-columns: 1fr; }
   .gw-wm-field { grid-template-columns: 1fr; }
 }
+
+/* 2026-12-07: 'E-mail' 제목 줄 없앰. 설정(⚙)은 '내게 쓰기' 옆으로. */
+.gw-wm-side-row { display: flex; align-items: center; gap: 6px; }
+.gw-wm-side-row .gw-wm-write-me { flex: 1; min-width: 0; }
+.gw-wm-side-row .gw-wm-gear { flex: 0 0 34px; width: 34px; height: 34px; }
+.gw-wm-gear--m { display: none; }
+.gw-wm.is-side-collapsed .gw-wm-side-row { justify-content: center; }
+.gw-wm.is-side-collapsed .gw-wm-side-row .gw-wm-gear { width: 44px; height: 40px; flex-basis: 44px; }
+
+/* 작은 화면: 메일 쓰기는 오른쪽 아래 둥근 사각 플로팅, 위 여백 최소화 */
+@media (max-width: 760px) {
+  .gw-content:has(> .gw-wm) { padding-top: 6px; }
+  .gw-content:has(> .gw-wm) > .gw-routebar { margin-bottom: 6px; }
+  .gw-wm-side { padding: 6px 8px; gap: 0; }
+  .gw-wm-side-row { display: none; }
+  .gw-wm-folders { align-items: center; }
+  .gw-wm-gear--m { display: inline-grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; margin-left: 2px; border: 0; background: transparent; font-size: 17px; }
+  body.groupware-root .gw-wm .gw-wm-write,
+  body.groupware-root .gw-wm.is-side-collapsed .gw-wm-write {
+    position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 930;
+    display: inline-grid; place-items: center; width: 56px; height: 56px; min-height: 56px; padding: 0;
+    border-radius: 16px; font-size: 24px; box-shadow: 0 8px 22px rgba(36, 80, 245, .38);
+  }
+  .gw-wm .gw-wm-write .gw-wm-side-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 760px) { body.groupware-root .gw-wm .gw-wm-write { box-shadow: 0 8px 22px rgba(11, 21, 83, .38); } }
