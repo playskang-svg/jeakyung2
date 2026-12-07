@@ -7,7 +7,7 @@ import UserAccountMenu from '../components/profile/UserAccountMenu.jsx';
 import ProfileAvatar from '../components/profile/ProfileAvatar.jsx';
 import EmployeeProfileDialog from '../components/profile/EmployeeProfileDialog.jsx';
 import { searchEmployees } from '../services/directoryService.js';
-import { getRouteTrail } from '../config/navigation.js';
+import { getRouteTrail, GROUPWARE_NAVIGATION } from '../config/navigation.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { supabase } from '../lib/supabase.js';
 import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/approvalService.js';
@@ -107,6 +107,7 @@ export default function AppShell() {
             )}
             <div className="gw-notification-menu" ref={notificationRef}><button type="button" className={headerState.unread_count > 0 ? 'has-unread' : undefined} aria-expanded={notificationsOpen} aria-controls="groupware-notification-panel" title={headerState.unread_count > 0 ? `개인 알림 (안 읽은 알림 ${headerState.unread_count}개)` : '개인 알림'} onClick={() => setNotificationsOpen((current) => !current)}><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>{headerState.unread_count > 0 && <span className="gw-bell-dot" aria-hidden="true" />}<span className="gw-tool-label">알림</span>{headerState.unread_count > 0 && <span className="gw-topbar-count">{headerState.unread_count}</span>}</button>{notificationsOpen && <div className="gw-notification-panel" id="groupware-notification-panel"><header><strong>개인 알림</strong>{headerState.unread_count > 0 && <button type="button" onClick={async () => { await approvalService.markNotificationRead(); setHeaderState((current) => ({ ...current, unread_count: 0, notifications: current.notifications.map((item) => ({ ...item, read_at: item.read_at ?? new Date().toISOString() })) })); }}>모두 읽음</button>}</header><div>{headerState.notifications.map((item) => <button type="button" className={item.read_at ? '' : 'is-unread'} key={item.id} onClick={async () => { if (!item.read_at) await approvalService.markNotificationRead(item.id); setNotificationsOpen(false); if (item.route) navigate(item.route); }}><strong>{item.title}</strong><span>{item.message}</span><time>{new Date(item.created_at).toLocaleString('ko-KR')}</time></button>)}</div>{headerState.notifications.length === 0 && <p>새 알림이 없습니다.</p>}</div>}</div>
             <UserAccountMenu onSignOutError={setSignOutError} />
+            <MobileMenu isSuperAdmin={isSuperAdmin} />
           </div>
         </header>
         <main className="gw-content" id="groupware-content" tabIndex="-1">
@@ -187,6 +188,75 @@ function TopComm({ where }) {
         </Link>
       ))}
     </nav>
+  );
+}
+
+// 모바일 주메뉴(햄버거). 좁은 화면(760px 이하)에서는 상단 아이콘을 여기로 모은다(2026-12-07 대표 지시).
+const MENU_ICONS = { dashboard: '🏠', approval: '📝', organization: '👥', schedule: '📅', files: '📁', boards: '📋', consignment: '🚚', 'safety-eval': '✅', ceo: '💼', 'payment-link': '💳', newbiz: '🗂️', admin: '🛡️' };
+const MENU_ORDER = ['dashboard', 'approval', 'organization', 'schedule', 'files', 'boards', 'consignment', 'safety-eval', 'ceo', 'payment-link', 'newbiz'];
+
+function MobileMenu({ isSuperAdmin }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [term, setTerm] = useState('');
+  const webmail = useWebmailUnread();
+  const mail = useMailUnread();
+  const talk = useTalkUnread();
+
+  useEffect(() => { setOpen(false); }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    document.body.classList.add('gw-mnav-lock');
+    return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('gw-mnav-lock'); };
+  }, [open]);
+
+  const comm = [['/webmail', '📬', 'E-mail', webmail], ['/mailbox', '📮', '쪽지함', mail], ['/talk', '💬', '재경톡', talk]];
+  const items = MENU_ORDER.map((key) => GROUPWARE_NAVIGATION.find((item) => item.key === key)).filter(Boolean);
+  if (isSuperAdmin) items.push(GROUPWARE_NAVIGATION.find((item) => item.key === 'admin'));
+  const label = (item) => (item.key === 'dashboard' ? '그룹웨어 홈' : item.key === 'admin' ? '관리자 모드' : item.label);
+  const submit = (event) => { event.preventDefault(); const q = term.trim(); if (!q) return; setTerm(''); setOpen(false); navigate(`/search?q=${encodeURIComponent(q)}`); };
+
+  return (
+    <>
+      <button type="button" className="gw-mnav-toggle" onClick={() => setOpen(true)} aria-label="전체 메뉴 열기" aria-expanded={open} aria-controls="gw-mnav">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        {(webmail + mail + talk) > 0 && <span className="gw-mnav-dot" aria-hidden="true" />}
+      </button>
+      {open && createPortal(
+        <div className="gw-mnav" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <nav id="gw-mnav" className="gw-mnav-panel" aria-label="전체 메뉴">
+            <header>
+              <strong>메뉴</strong>
+              <button type="button" className="gw-mnav-close" onClick={() => setOpen(false)} aria-label="메뉴 닫기">×</button>
+            </header>
+            <form className="gw-mnav-search" role="search" onSubmit={submit}>
+              <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="게시글·직원 검색" aria-label="검색어" />
+              <button type="submit" aria-label="검색">🔍</button>
+            </form>
+            <div className="gw-mnav-comm">
+              {comm.map(([to, icon, text, n]) => (
+                <Link key={to} to={to} className={location.pathname.startsWith(to) ? 'is-active' : undefined}>
+                  <span aria-hidden="true">{icon}</span>{text}{n > 0 && <b>{n > 99 ? '99+' : n}</b>}
+                </Link>
+              ))}
+            </div>
+            <ul className="gw-mnav-list">
+              {items.map((item) => {
+                const inner = <><span aria-hidden="true">{MENU_ICONS[item.key] || '•'}</span>{label(item)}</>;
+                if (item.path) return <li key={item.key}><Link to={item.path} className={location.pathname.startsWith(item.path) ? 'is-active' : undefined}>{inner}</Link></li>;
+                if (item.newTab) return <li key={item.key}><a href={item.href} target="_blank" rel="noopener noreferrer">{inner}<small>새 창</small></a></li>;
+                return <li key={item.key}><Link to={`/view/${item.key}`}>{inner}</Link></li>;
+              })}
+              <li><a href="https://jeakyung.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🌐</span>회사 홈페이지<small>새 창</small></a></li>
+            </ul>
+          </nav>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 

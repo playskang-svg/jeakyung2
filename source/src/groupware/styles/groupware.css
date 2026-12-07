@@ -8272,3 +8272,38 @@ body.groupware-root .gw-primary-button { background: #1b2a66; box-shadow: 0 1px 
 body.groupware-root .gw-primary-button:hover { background: #0f1c4d; box-shadow: 0 2px 6px rgba(7, 16, 55, 0.28); }
 /* 2026-12-07: 로고 아래 GROUPWARE 글자도 남색(버튼과 통일) */
 body.groupware-root .gw-brand-copy small { color: #1b2a66; }
+
+/* 2026-12-07 대표 지시: 모바일(760px 이하) 주메뉴는 햄버거 방식. 상단에는 로고·알림·프로필·☰만 남긴다. */
+.gw-mnav-toggle { display: none; }
+@media (max-width: 760px) {
+  .gw-topbar-tools > .gw-topcomm,
+  .gw-topbar-tools > .gw-topsearch-wrap,
+  .gw-topbar-tools > .gw-topclock,
+  .gw-topbar-tools > .gw-site-home-button,
+  .gw-topbar-tools > .gw-admin-mode-button { display: none !important; }
+  .gw-topbar-tools { margin-left: auto; gap: 6px !important; }
+  .gw-mnav-toggle { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: #1b2a66; color: #fff; cursor: pointer; }
+  .gw-mnav-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border: 2px solid #1b2a66; border-radius: 50%; background: #ff4d4f; }
+}
+.gw-mnav { position: fixed; inset: 0; z-index: 960; display: flex; justify-content: flex-end; background: rgba(7, 16, 55, .45); animation: gw-mnav-fade .15s ease-out; }
+.gw-mnav-panel { display: flex; flex-direction: column; gap: 12px; width: min(300px, 84vw); height: 100%; padding: 14px 14px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; background: #fff; box-shadow: -10px 0 30px rgba(7, 16, 55, .25); animation: gw-mnav-in .2s ease-out; }
+.gw-mnav-panel > header { display: flex; align-items: center; justify-content: space-between; }
+.gw-mnav-panel > header strong { color: #1b2a66; font-size: 17px; font-weight: 900; }
+.gw-mnav-close { width: 34px; height: 34px; border: 0; border-radius: 10px; background: #f1f4fa; color: #1b2a66; font-size: 22px; line-height: 1; cursor: pointer; }
+.gw-mnav-search { display: flex; height: 40px; border: 1px solid var(--gw-border); border-radius: 10px; overflow: hidden; }
+.gw-mnav-search input { flex: 1; min-width: 0; padding: 0 12px; border: 0; font: inherit; font-size: 14px; outline: none; }
+.gw-mnav-search button { width: 40px; border: 0; background: #f1f4fa; cursor: pointer; }
+.gw-mnav-comm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gw-mnav-comm a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 1px solid #e3e8f4; border-radius: 12px; background: #f8fafd; color: #1b2a66; font-size: 12.5px; font-weight: 800; text-decoration: none; }
+.gw-mnav-comm a span { font-size: 20px; }
+.gw-mnav-comm a.is-active { border-color: #1b2a66; background: #eef1fa; }
+.gw-mnav-comm a b { position: absolute; top: 4px; right: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #ff4d4f; color: #fff; font-size: 10px; line-height: 18px; }
+.gw-mnav-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.gw-mnav-list a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: #1f2937; font-size: 15px; font-weight: 700; text-decoration: none; }
+.gw-mnav-list a > span { width: 22px; text-align: center; font-size: 17px; }
+.gw-mnav-list a small { margin-left: auto; color: #8a94a8; font-size: 11px; font-weight: 600; }
+.gw-mnav-list a:hover, .gw-mnav-list a.is-active { background: #eef1fa; color: #1b2a66; }
+body.gw-mnav-lock { overflow: hidden; }
+@keyframes gw-mnav-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes gw-mnav-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 761px) { .gw-mnav { display: none; } }
