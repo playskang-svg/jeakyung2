@@ -275,7 +275,21 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
       {notice && <p className="gw-wm-info" role="status">{notice}</p>}
       {loading && !data && <ul className="gw-wm-rows is-skeleton">{Array.from({ length: 8 }, (_, i) => <li key={i}><span /><span /></li>)}</ul>}
       {!loading && data && rows.length === 0 && <p className="gw-wm-empty">{q ? '검색 결과가 없습니다.' : filter !== 'all' ? '조건에 맞는 메일이 없습니다.' : '메일이 없습니다.'}</p>}
-      <ul className={`gw-wm-rows${loading ? ' is-loading' : ''}`}>
+      <ul className={`gw-wm-rows${loading ? ' is-loading' : ''}`} onKeyDown={(e) => {
+        // ↑↓ 키: 목록을 굴리지 않고 위·아래 메일로 한 칸씩 옮겨 바로 연다.
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !rows.length) return;
+        e.preventDefault();
+        const li = e.target.closest?.('li');
+        const fromIndex = li ? [...e.currentTarget.children].indexOf(li) : rows.findIndex((r) => r.uid === selectedUid);
+        const base = fromIndex >= 0 ? fromIndex : (e.key === 'ArrowDown' ? -1 : rows.length);
+        const next = Math.min(rows.length - 1, Math.max(0, base + (e.key === 'ArrowDown' ? 1 : -1)));
+        if (next === fromIndex) return;
+        const target = e.currentTarget.children[next];
+        target?.querySelector('.gw-wm-row-main')?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'nearest' });
+        onOpen(rows[next]);
+      }}>
         {rows.map((row) => {
           const person = isSentLike ? (row.to?.length ? `${who(row.to[0])}${row.to.length > 1 ? ` 외 ${row.to.length - 1}명` : ''}` : '(받는 사람 없음)') : who(row.from);
           return (
