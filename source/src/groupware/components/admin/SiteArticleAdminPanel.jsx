@@ -21,6 +21,7 @@ const SERVICE_OPTIONS = [
   ['transport', '기업운송 칼럼 (/services/?service=transport)'],
   ['storage', '보관물류 칼럼 (/services/?service=storage)'],
   ['consulting', '물류컨설팅 칼럼 (/services/?service=consulting)'],
+  ['board', '홈페이지 게시판 (/board/, 방문자는 읽기만)'],
 ];
 
 function localDateTime(value = new Date()) {
@@ -440,7 +441,7 @@ export default function SiteArticleAdminPanel() {
           {filteredArticles.map((article) => {
             const isEditing = editingId === article.id;
             const serviceLabel = article.service_key
-              ? (SERVICE_NAMES[article.service_key] || article.service_key)
+              ? (SERVICE_NAMES[article.service_key] || (article.service_key === 'board' ? '홈페이지 게시판' : article.service_key))
               : '소식/정보';
 
             return (

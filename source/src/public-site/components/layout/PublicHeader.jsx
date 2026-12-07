@@ -56,8 +56,8 @@ export default function PublicHeader({ page }) {
             <a
               key={item.href}
               href={item.href}
-              className={activeHref === item.href ? 'active' : undefined}
-              aria-current={activeHref === item.href ? 'location' : undefined}
+              className={(activeHref === item.href || (page === 'board' && item.href === './')) ? 'active' : undefined}
+              aria-current={(activeHref === item.href || (page === 'board' && item.href === './')) ? 'location' : undefined}
             >
               {item.label}
             </a>

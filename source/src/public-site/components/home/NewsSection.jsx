@@ -17,7 +17,7 @@ const formatDate = (value) => {
   return date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
-function ArticleDialog({ article, detail, loading, error, onClose }) {
+export function ArticleDialog({ article, detail, loading, error, onClose }) {
   const closeButtonRef = useRef(null);
 
   useEffect(() => {

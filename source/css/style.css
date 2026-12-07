@@ -4432,3 +4432,37 @@ p {
     .logistics-card, .logistics-card-thumb img { transition: none; }
     .logistics-card:hover { transform: none; }
 }
+
+/* ── 홈페이지 게시판 (/board/) : 표 목록 + 소식/정보와 같은 팝업 ───────── */
+.site-board-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.site-board-toolbar .news-categories { margin: 0; }
+.site-board-search input { width: 240px; max-width: 100%; height: 40px; padding: 0 14px; border: 1px solid #d6dbe6; border-radius: 10px; font: inherit; font-size: 15px; }
+.site-board-search input:focus { outline: 2px solid #2450f5; outline-offset: 1px; }
+.site-board-count { margin: 0 0 8px; color: #5b6273; font-size: 14px; }
+.site-board-count b { color: #0b1560; }
+.site-board-table { width: 100%; border-collapse: collapse; border-top: 2px solid #0b1560; table-layout: fixed; background: #fff; }
+.site-board-table th { padding: 14px 10px; border-bottom: 1px solid #d6dbe6; background: #f6f8fc; color: #1a1f36; font-size: 15px; font-weight: 700; }
+.site-board-table td { padding: 14px 10px; border-bottom: 1px solid #e8ebf2; font-size: 15px; vertical-align: middle; text-align: center; color: #3c4356; }
+.site-board-table .col-no { width: 80px; }
+.site-board-table .col-cat { width: 130px; }
+.site-board-table .col-date { width: 120px; }
+.site-board-table td.col-title { text-align: left; }
+.site-board-table td.col-title button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 0; border: 0; background: none; color: #1a1f36; font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.site-board-table td.col-title button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-board-table td.col-title button:hover span, .site-board-table td.col-title button:focus-visible span { color: #2450f5; text-decoration: underline; }
+.site-board-table td.col-title small { display: block; margin-top: 4px; overflow: hidden; color: #7a8194; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.site-board-table tr.is-pinned td { background: #f8faff; }
+.site-board-notice { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #0b1560; color: #fff; font-size: 12px; font-weight: 700; }
+.site-board-empty { padding: 48px 10px !important; color: #7a8194 !important; }
+.site-board-pages { display: flex; justify-content: center; gap: 6px; margin-top: 22px; }
+.site-board-pages button { min-width: 36px; height: 36px; border: 1px solid #d6dbe6; border-radius: 8px; background: #fff; color: #3c4356; font: inherit; cursor: pointer; }
+.site-board-pages button.is-active { border-color: #0b1560; background: #0b1560; color: #fff; font-weight: 700; }
+.site-board-pages button:disabled { opacity: .4; cursor: default; }
+.site-board-readonly { margin: 18px 0 0; color: #8a91a3; font-size: 13px; text-align: right; }
+@media (max-width: 720px) {
+  .site-board-table .col-cat, .site-board-table th:nth-child(2), .site-board-table td:nth-child(2) { display: none; }
+  .site-board-table .col-no { width: 52px; }
+  .site-board-table .col-date { width: 86px; }
+  .site-board-table td, .site-board-table th { padding: 12px 6px; font-size: 14px; }
+  .site-board-search, .site-board-search input { width: 100%; }
+}

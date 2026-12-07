@@ -77,6 +77,7 @@ export default defineConfig(({ command, mode }) => {
           // (2026-09 서비스 페이지 백지 사고). 진입점 이름을 다르게 둬 겹치지
           // 않게 한다.
           servicesPage: fileURLToPath(new URL('services/index.html', import.meta.url)),
+          boardPage: fileURLToPath(new URL('board/index.html', import.meta.url)),
           groupware: fileURLToPath(new URL('groupware/index.html', import.meta.url)),
         },
       },
