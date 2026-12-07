@@ -16,6 +16,28 @@ export function parseAddresses(text) {
   }).filter(Boolean);
 }
 
+// 이름표의 작은 '+': 누르면 그 주소를 주소록에 저장한다(이름 "홍길동/과장/영업부/회사" 형식이면 나눠서 저장).
+function toContact(a) {
+  const parts = String(a?.name || '').split('/').map((x) => x.trim()).filter(Boolean);
+  if (parts.length >= 3) return { name: parts[0], email: a.address, company: parts[parts.length - 1], department: parts[parts.length - 2], title: parts.slice(1, -2).join('/') };
+  return { name: parts[0] || a.address.split('@')[0], email: a.address };
+}
+
+function SaveContactButton({ person }) {
+  const [state, setState] = useState('idle');
+  const done = state === 'added' || state === 'exists';
+  const save = async (e) => {
+    e.stopPropagation();
+    if (done || state === 'saving') return;
+    setState('saving');
+    try { await webmailService.saveContact(toContact(person)); setState('added'); } catch (err) {
+      setState(err?.code === 'addressbook_duplicate' || /이미/.test(err?.message || '') ? 'exists' : 'error');
+    }
+  };
+  const tip = { idle: '주소록에 추가', saving: '추가 중…', added: '주소록에 추가됨', exists: '이미 주소록에 있음', error: '추가 실패 — 다시 누르세요' }[state];
+  return <button type="button" className={`gw-wm-chip-plus is-${state}`} onClick={save} onMouseDown={(e) => e.preventDefault()} title={tip} aria-label={`${person.name || person.address} ${tip}`}>{done ? '✓' : '+'}</button>;
+}
+
 export default function RecipientInput({ id, label, value, onChange, autoFocus = false }) {
   const [text, setText] = useState('');
   const [items, setItems] = useState([]);
@@ -77,6 +99,7 @@ export default function RecipientInput({ id, label, value, onChange, autoFocus =
       {value.map((a, i) => (
         <span key={a.address} className={`gw-wm-chip${isEmail(a.address) ? '' : ' is-invalid'}`} title={a.address}>
           {a.name ? <>{a.name}<small>{a.address}</small></> : a.address}
+          {isEmail(a.address) && <SaveContactButton person={a} />}
           <button type="button" aria-label={`${a.name || a.address} 빼기`} onClick={(e) => { e.stopPropagation(); onChange(value.filter((_, k) => k !== i)); }}>×</button>
         </span>
       ))}
