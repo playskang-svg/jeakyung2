@@ -8431,3 +8431,8 @@ body.gw-mnav-lock { overflow: hidden; }
 .gw-board-shortcuts:has(.is-latest-year) .gw-board-shortcut-btn:not(.is-latest-year) { background: #9aacbf; }
 .gw-board-shortcut-btn.is-latest-year { background: #0b1560; font-weight: 800; box-shadow: 0 4px 12px rgba(11, 21, 96, .35); }
 .gw-board-shortcut-btn.is-latest-year:hover { background: #050b3d; }
+/* 2026-12-07 대표 지시: 좌측 상단 타이틀 '재경솔루션' + 아랫줄 '재경로지스 | 물류' */
+body.groupware-root .gw-brand-copy strong { font-size: 22px; font-weight: 900; color: #1a1f36; letter-spacing: -0.02em; }
+body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: center; margin-top: 4px; color: #1b2a66; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; }
+.gw-brand-sep { display: inline-block; width: 1.5px; height: 0.85em; margin: 0 7px; background: #9aa3b5; }
+.gw-sidebar .gw-brand-sep { background: rgba(255, 255, 255, .6); }
