@@ -521,3 +521,10 @@ body.gw-wm-resizing .gw-wm { transition: none; }
 body.groupware-root .gw-wm-fields-fold, body.groupware-root .gw-wm-fields-toggle { font-size: 11px !important; line-height: 1.4; padding: 1px 9px; min-height: 0; height: auto; font-weight: 600; }
 body.groupware-root .gw-wm-fields-fold { bottom: -9px; }
 .gw-wm-snap { margin: 0; padding: 6px 16px; background: #eef1fa; color: #1b2a66; font-size: 12.5px; font-weight: 700; }
+
+/* 메일 읽기: 보낸 사람 옆 '주소록에 추가' */
+.gw-wm-addcontact { margin-left: 8px; padding: 2px 9px; border: 1px solid #c9d4f2; border-radius: 999px; background: #f3f6fe; color: #1d3f9e; font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: 1px; white-space: nowrap; }
+.gw-wm-addcontact:hover:not(:disabled) { background: #e4ebfd; border-color: #9fb3ea; }
+.gw-wm-addcontact:disabled { cursor: default; }
+.gw-wm-addcontact.is-added, .gw-wm-addcontact.is-exists { border-color: #b9e1c6; background: #effaf2; color: #1d7a3d; }
+.gw-wm-addcontact.is-error { border-color: #f2c0c0; background: #fff3f3; color: #b42318; }

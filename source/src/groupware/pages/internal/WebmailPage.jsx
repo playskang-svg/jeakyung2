@@ -23,6 +23,40 @@ const shortDate = (iso) => {
 };
 const fullDate = (iso) => (iso ? new Date(iso).toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'short' }) : '');
 const who = (a) => (a ? a.name || a.address : '');
+
+// 보낸 사람 이름 '김종훈(Jonghoon Kim)/프로/CPO.통합구매팀/HL홀딩스' 처럼 '/'로 나뉜 서명은
+// 이름·직함·부서·회사로 나눠 주소록에 넣는다. 나눌 수 없으면 이름만.
+export function contactFromAddress(a) {
+  const raw = String(a?.name || '').trim();
+  const parts = raw.split('/').map((s) => s.trim()).filter(Boolean);
+  if (parts.length >= 3) {
+    return { name: parts[0], email: a.address, company: parts[parts.length - 1], department: parts[parts.length - 2], title: parts.slice(1, -2).join('/') };
+  }
+  return { name: raw || a.address.split('@')[0], email: a.address };
+}
+
+// 메일 읽기 화면 보낸 사람 옆 '주소록에 추가' 단추. 누르면 바로 저장하고, 이미 있으면 그렇다고 알려 준다.
+function AddToAddressBook({ person }) {
+  const [state, setState] = useState('idle');
+  useEffect(() => { setState('idle'); }, [person?.address]);
+  if (!person?.address) return null;
+  const add = async () => {
+    setState('saving');
+    try {
+      await webmailService.saveContact(contactFromAddress(person));
+      setState('added');
+    } catch (e) {
+      setState(e?.code === 'addressbook_duplicate' || /이미/.test(e?.message || '') ? 'exists' : 'error');
+    }
+  };
+  const label = { idle: '📇 주소록에 추가', saving: '추가 중…', added: '✓ 주소록에 추가됨', exists: '✓ 이미 주소록에 있음', error: '추가 실패 · 다시' }[state];
+  return (
+    <button type="button" className={`gw-wm-addcontact is-${state}`} onClick={add}
+      disabled={state === 'saving' || state === 'added' || state === 'exists'} title={`${person.address} 을(를) 내 주소록에 추가`}>
+      {label}
+    </button>
+  );
+}
 const fileIcon = (type, name) => {
   if (/^image\//.test(type)) return '🖼️';
   if (/pdf/.test(type) || /\.pdf$/i.test(name)) return '📕';
@@ -418,6 +452,7 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
           <div>
             <strong>{mail.from?.name || mail.from?.address}</strong>
             {mail.from?.name && <small>&lt;{mail.from.address}&gt;</small>}
+            <AddToAddressBook person={mail.from} />
             <div className="gw-wm-to">
               <span>받는 사람</span>
               {(showAll ? recipients : recipients.slice(0, 4)).map((a) => <span key={a.address} className="gw-wm-to-chip" title={a.address}>{who(a)}</span>)}
