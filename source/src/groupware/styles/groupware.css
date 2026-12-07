@@ -8187,7 +8187,7 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
 /* 데스크탑: 위아래 여백 절반, 대시보드 상자 사이 간격 일정하게 */
 @media (min-width: 1024px) {
   .gw-content, .gw-app-shell--flat .gw-content { padding-top: clamp(9px, 1vw, 14px); padding-bottom: clamp(9px, 1vw, 14px); }
-  .gw-routebar { margin-bottom: 7px; }
+  .gw-routebar { margin-bottom: 14px; }
   .gw-wm { --wm-h: calc(100vh - 112px); }
 }
 .gw-dashboard-page > .gw-panel { margin-top: 0; margin-bottom: 16px; }
