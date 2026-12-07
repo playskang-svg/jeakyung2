@@ -7,7 +7,7 @@ import { uploadInlineBoardImage, uploadGeneralAttachment, runBoardAttachmentClea
 import '../routes/boards.js';
 
 const root = new URL('../../d1/migrations/', import.meta.url);
-const env = createEnv(['0001_core.sql', '0010_identity.sql', '0100_boards.sql'].map((f) => new URL(f, root)));
+const env = createEnv(['0001_core.sql', '0010_identity.sql', '0100_boards.sql', '0510_board_post_exclude_recent.sql'].map((f) => new URL(f, root)));
 const exec = (sql, ...a) => env.sqlite.prepare(sql).run(...a);
 const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
 
@@ -136,6 +136,14 @@ test('댓글·반응·즐겨찾기·검색·피드', async () => {
   assert.equal((await call('outsider', 'search_board_posts', { p_query: '수정 본문' })).length, 0);
   assert.equal((await call('author', 'get_my_recent_board_posts', {}))[0].board_slug, 'test-board');
   assert.equal((await call('author', 'get_board_posts', { p_slug: 'test-board' })).items[0].comment_count, 2);
+  // 최근게시 미포함: 최근글 피드에서는 빠지고 게시판 목록·상세에는 그대로 남는다.
+  const save = (ex) => call('manager', 'save_board_post', { p_post_id: postId, p_board_id: boardId, p_title: '관리자 수정', p_content_document: doc('수정 본문'), p_category_id: categoryId, p_status: 'published', p_exclude_from_recent: ex });
+  await save(true);
+  assert.equal((await call('author', 'get_my_recent_board_posts', {})).some((r) => r.id === postId), false);
+  assert.equal((await call('author', 'get_board_posts', { p_slug: 'test-board' })).items.some((r) => r.id === postId), true);
+  assert.equal((await call('author', 'get_board_post', { p_post_id: postId })).post.exclude_from_recent, true);
+  await save(false);
+  assert.equal((await call('author', 'get_my_recent_board_posts', {})).some((r) => r.id === postId), true);
 });
 
 const upload = (who, fn, fields, file) => {

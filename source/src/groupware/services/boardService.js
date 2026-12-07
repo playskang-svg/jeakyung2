@@ -50,6 +50,7 @@ export const saveBoardPost = (post) => rpc('save_board_post', {
   p_is_notice: Boolean(post.isNotice),
   p_is_important: Boolean(post.isImportant),
   p_is_pinned: Boolean(post.isPinned),
+  p_exclude_from_recent: Boolean(post.excludeFromRecent),
   p_status: post.status ?? 'published',
   p_cover_attachment_id: post.coverAttachmentId ?? null,
 });

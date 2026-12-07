@@ -150,6 +150,7 @@ export default function PostWritePage() {
         isNotice: overview.permissions.notice && (form.get('notice') === 'on' || (overview.board.board_type === 'notice' && form.get('notice') !== 'off')),
         isImportant: overview.permissions.notice && form.get('important') === 'on',
         isPinned: overview.permissions.pin && form.get('pinned') === 'on',
+        excludeFromRecent: form.get('excludeRecent') === 'on',
         coverAttachmentId: coverAttachmentId || null,
         status,
       });
@@ -229,6 +230,7 @@ export default function PostWritePage() {
         {overview.permissions.notice && overview.board.settings.allow_notices !== false && <label><input name="notice" type="checkbox" defaultChecked={post?.is_notice ?? false} /> 공지글</label>}
         {overview.permissions.notice && overview.board.settings.allow_important !== false && <label><input name="important" type="checkbox" defaultChecked={post?.is_important ?? false} /> 중요글</label>}
         {overview.permissions.pin && overview.board.settings.use_pinned !== false && <label><input name="pinned" type="checkbox" defaultChecked={post?.is_pinned ?? false} /> 상단 고정</label>}
+        <label title="체크하면 대시보드·최근 게시글 목록에 나오지 않습니다"><input name="excludeRecent" type="checkbox" defaultChecked={post?.exclude_from_recent ?? false} /> 최근게시 미포함</label>
       </div>
       {error && <div className="gw-notice gw-notice--warning" role="alert" style={{ margin: '16px 0 8px' }}>{error}</div>}
       <div className="gw-admin-actions">

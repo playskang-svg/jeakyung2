@@ -53,7 +53,7 @@ async function latestPosts(ctx, noticeOnly) {
     const rows = await all(ctx.env,
       `SELECT p.id, p.title, p.created_at, p.board_id, b.slug AS board_slug, b.name AS board_name
          FROM board_posts p JOIN boards b ON b.id = p.board_id
-        WHERE p.status = 'published' AND p.deleted_at IS NULL ${noticeOnly ? 'AND p.is_notice = 1' : ''}
+        WHERE p.status = 'published' AND p.deleted_at IS NULL ${noticeOnly ? 'AND p.is_notice = 1' : 'AND COALESCE(p.exclude_from_recent,0) = 0'}
           ${inSql} AND ${postVisibleSql('p')}
         ORDER BY p.created_at DESC LIMIT ${inSql ? 5 : 200}`,
       ...(inSql ? readable : []), ...postVisibleBinds(ctx._user?.id));

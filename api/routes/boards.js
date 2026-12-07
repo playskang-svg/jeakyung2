@@ -101,7 +101,7 @@ async function feed(ctx, access, boardIds, { where = '', binds = [], limit }) {
 
 rpc('get_my_recent_board_posts', async (ctx, p) => {
   const access = await openBoardAccess(ctx);
-  return feed(ctx, access, await listableBoardIds(access, { requireRecent: true }), { limit: clamp(p.p_limit, 5, 1, 20) });
+  return feed(ctx, access, await listableBoardIds(access, { requireRecent: true }), { where: 'AND COALESCE(p.exclude_from_recent,0)=0', limit: clamp(p.p_limit, 5, 1, 20) });
 });
 
 // 라이브 DB 에만 있던 함수(마이그레이션 파일 없음). 화면(SearchPage)이 쓰는 필드로 다시 만들었다: 제목·본문 검색, 최신순.
@@ -244,6 +244,7 @@ rpc('get_board_post', async (ctx, p) => {
       content_document: parseJson(post.content_document, { type: 'doc', content: [{ type: 'paragraph' }] }),
       cover_attachment_id: post.cover_attachment_id, prefix: post.post_prefix, is_anonymous: anon,
       is_notice: bool(post.is_notice), is_important: bool(post.is_important), is_pinned: bool(post.is_pinned),
+      exclude_from_recent: bool(post.exclude_from_recent),
       view_count: post.view_count, created_at: post.created_at, edited_at: post.edited_at,
       author_name: author ? authorLine(anon, author.name) : null,
       author_department: anon ? null : author?.dept ?? null, author_position: anon ? null : author?.pos ?? null,
@@ -370,6 +371,7 @@ rpc('save_board_post', async (ctx, p) => {
   const prefix = String(p.p_post_prefix ?? '').trim() || null;
   const flags = { is_notice: bool(p.p_is_notice), is_important: bool(p.p_is_important), is_pinned: bool(p.p_is_pinned) };
   const anonymous = bool(p.p_is_anonymous);
+  const excludeRecent = bool(p.p_exclude_from_recent) ? 1 : 0;
   const thumbs = documentThumbnails(doc);
   const now = nowIso();
   let postId;
@@ -385,10 +387,10 @@ rpc('save_board_post', async (ctx, p) => {
     postId = uuid();
     await guard(run(env,
       `INSERT INTO board_posts (id,board_id,category_id,author_user_id,title,content,content_document,post_prefix,is_anonymous,is_notice,is_important,is_pinned,
-         status,published_at,thumb_inline_attachment_id,thumb_external_image_src,thumb_youtube_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         status,published_at,thumb_inline_attachment_id,thumb_external_image_src,thumb_youtube_id,exclude_from_recent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       postId, p.p_board_id, categoryId, access.userId, title, plain, JSON.stringify(doc), prefix, anonymous ? 1 : 0,
       flags.is_notice ? 1 : 0, flags.is_important ? 1 : 0, flags.is_pinned ? 1 : 0, status, status === 'published' ? now : null,
-      thumbs.thumb_inline_attachment_id, thumbs.thumb_external_image_src, thumbs.thumb_youtube_id), 'post_invalid');
+      thumbs.thumb_inline_attachment_id, thumbs.thumb_external_image_src, thumbs.thumb_youtube_id, excludeRecent), 'post_invalid');
   } else {
     if (!existing || existing.board_id !== p.p_board_id) denied('post_update_denied');
     await access.loadBoards([existing.board_id]);
@@ -407,10 +409,10 @@ rpc('save_board_post', async (ctx, p) => {
     postId = existing.id;
     await guard(run(env,
       `UPDATE board_posts SET category_id=?,title=?,content=?,content_document=?,post_prefix=?,is_anonymous=?,is_notice=?,is_important=?,is_pinned=?,
-         status=?,published_at=?,edited_at=?,updated_at=?,thumb_inline_attachment_id=?,thumb_external_image_src=?,thumb_youtube_id=? WHERE id=?`,
+         status=?,published_at=?,edited_at=?,updated_at=?,thumb_inline_attachment_id=?,thumb_external_image_src=?,thumb_youtube_id=?,exclude_from_recent=? WHERE id=?`,
       categoryId, title, plain, JSON.stringify(doc), prefix, anonymous ? 1 : 0, next.is_notice ? 1 : 0, next.is_important ? 1 : 0, next.is_pinned ? 1 : 0,
       status, status === 'published' ? (existing.published_at ?? now) : existing.published_at, now, now,
-      thumbs.thumb_inline_attachment_id, thumbs.thumb_external_image_src, thumbs.thumb_youtube_id, postId), 'post_invalid');
+      thumbs.thumb_inline_attachment_id, thumbs.thumb_external_image_src, thumbs.thumb_youtube_id, excludeRecent, postId), 'post_invalid');
     if (existing.author_user_id !== access.userId) {
       const after = await first(env, 'SELECT * FROM board_posts WHERE id=?', postId);
       await audit(env, access.userId, 'board.post.admin_updated', 'board_post', postId, existing, after);
