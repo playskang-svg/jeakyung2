@@ -8396,7 +8396,7 @@ body.gw-mnav-lock { overflow: hidden; }
 .gw-cert-small { font-size: 9.5pt; color: #333; }
 .gw-cert-ceo { margin-top: 6mm !important; font-size: 15pt; }
 .gw-cert-ceo strong { letter-spacing: 3px; }
-.gw-cert-in { position: relative; display: inline-block; margin-left: 4mm; font-size: 12pt; color: #555; }
+.gw-cert-in { position: relative; display: inline-block; margin-left: 8mm; font-size: 12pt; color: #555; }
 .gw-cert-seal { position: absolute; left: 50%; top: 50%; width: 24mm; height: 24mm; transform: translate(-50%, -50%); opacity: .92; pointer-events: none; }
 
 @media (max-width: 1023px) {
