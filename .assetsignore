@@ -7,7 +7,7 @@
 .gitignore
 .assetsignore
 source
-docs
+/docs
 scripts
 references
 supabase
