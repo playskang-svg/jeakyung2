@@ -8309,3 +8309,11 @@ body.gw-mnav-lock { overflow: hidden; }
 @media (min-width: 761px) { .gw-mnav { display: none; } }
 @media (min-width: 761px) { body.groupware-root .gw-topbar-tools > .gw-mnav-toggle { display: none !important; } }
 @media (max-width: 760px) { body.groupware-root .gw-topbar-tools > .gw-mnav-toggle { background: #1b2a66 !important; color: #fff !important; border: 0 !important; } }
+/* 2026-12-07 대표 지시: 모바일은 본문 좌우 여백 각 1% (화면 폭 기준 반응형) */
+@media (max-width: 760px) {
+  body.groupware-root .gw-content,
+  body.groupware-root .gw-app-shell--flat .gw-content { width: auto; max-width: none; margin-left: 0; margin-right: 0; padding-left: 1vw !important; padding-right: 1vw !important; }
+  body.groupware-root .gw-content > .gw-page,
+  body.groupware-root .gw-content > .gw-approval-page,
+  body.groupware-root .gw-content > article.gw-page { padding-left: 0 !important; padding-right: 0 !important; }
+}
