@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FolderButtons from '../../components/FolderButtons.jsx';
 import { getBoardOverview, getBoardPosts, resolvePostThumbnail } from '../../services/boardService.js';
 import { formatBoardPostDate } from '../../utils/datetime.js';
+import { limitYearButtons } from '../../components/ButtonBoxGrid.jsx';
 
 // 글머리 표시. 글쓰기 화면에서 체크한 것을 목록에서 제목 앞에 그림으로 알린다.
 // 어느 게시판이든 같은 그림을 쓴다. 글자로 적으면 제목이 밀리고 게시판마다
@@ -124,17 +125,17 @@ export default function BoardPage({ boardSlug: boardSlugProp, embedded = false, 
 
     {/* 바로가기 버튼 박스 (탭 이름과 게시판 카테고리 사이 공간) */}
     {buttonBox?.style === 'folders' && Array.isArray(buttonBox.items) && buttonBox.items.length > 0 && (
-      <FolderButtons items={buttonBox.items} />
+      <FolderButtons items={limitYearButtons(buttonBox.items)} />
     )}
     {buttonBox && buttonBox.style !== 'folders' && Array.isArray(buttonBox.items) && buttonBox.items.length > 0 && (
       <div className="gw-board-shortcuts" role="toolbar" aria-label="바로가기 링크">
-        {buttonBox.items.map((shortcut) => (
+        {limitYearButtons(buttonBox.items).map((shortcut) => (
           <a
             key={shortcut.id || shortcut.label}
             href={shortcut.url && shortcut.url !== '#' ? shortcut.url : '#'}
             target={shortcut.url && shortcut.url !== '#' ? '_blank' : undefined}
             rel={shortcut.url && shortcut.url !== '#' ? 'noopener noreferrer' : undefined}
-            className="gw-board-shortcut-btn"
+            className={`gw-board-shortcut-btn${shortcut.is_latest_year ? ' is-latest-year' : ''}`}
             onClick={(e) => {
               if (!shortcut.url || shortcut.url === '#') {
                 e.preventDefault();
