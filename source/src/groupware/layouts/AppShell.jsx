@@ -168,7 +168,7 @@ function TopWeather() {
 //
 // 좁은 화면에서는 입력칸을 접고 돋보기만 남긴다. 누르면 펼쳐지며 커서가
 // 들어간다 — 접힌 채로는 무엇을 하는 버튼인지 알 수 없으니 aria-label 을 둔다.
-// 상단 소통 바로가기: E-mail·쪽지·재경톡. 어느 화면에서든 한 번에 이동하고 안 읽은 수를 보여 준다.
+// 상단 소통 바로가기: E-mail·레터·재경톡. 어느 화면에서든 한 번에 이동하고 안 읽은 수를 보여 준다.
 function TopComm({ where }) {
   const location = useLocation();
   const webmail = useWebmailUnread();
@@ -176,7 +176,7 @@ function TopComm({ where }) {
   const talk = useTalkUnread();
   const items = [
     ['/webmail', '📬', 'E-mail', webmail],
-    ['/mailbox', '📮', '쪽지함', mail],
+    ['/mailbox', '📮', '사내레터', mail],
     ['/talk', '💬', '재경톡', talk],
   ];
   return (
@@ -213,7 +213,7 @@ function MobileMenu({ isSuperAdmin }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('gw-mnav-lock'); };
   }, [open]);
 
-  const comm = [['/webmail', '📬', 'E-mail', webmail], ['/mailbox', '📮', '쪽지함', mail], ['/talk', '💬', '재경톡', talk]];
+  const comm = [['/webmail', '📬', 'E-mail', webmail], ['/mailbox', '📮', '사내레터', mail], ['/talk', '💬', '재경톡', talk]];
   const items = MENU_ORDER.map((key) => GROUPWARE_NAVIGATION.find((item) => item.key === key)).filter(Boolean);
   if (isSuperAdmin) items.push(GROUPWARE_NAVIGATION.find((item) => item.key === 'admin'));
   const label = (item) => (item.key === 'dashboard' ? '그룹웨어 홈' : item.key === 'admin' ? '관리자 모드' : item.label);

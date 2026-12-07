@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getEmployeeDirectory } from '../../services/directoryService.js';
 
-// 직원 고르기(재경톡 대화 상대, 쪽지함 받는 사람). 메일 받는 사람 칸처럼 한 줄 입력칸에 이름을 치면
+// 직원 고르기(재경톡 대화 상대, 사내레터 받는 사람). 메일 받는 사람 칸처럼 한 줄 입력칸에 이름을 치면
 // 맞는 직원만 아래에 잠깐 뜨고(목록을 늘 펼쳐 두지 않는다), ↑↓·Enter/Tab 으로 고르면 이름표가 붙는다.
 // 빈 칸에서 Backspace 는 마지막 이름표를 뗀다. 초성(ㅅㅎㄴ)으로도 찾는다.
 // value: [{ id, display_name, department_name }] / exclude: 고를 수 없는 id(이미 방에 있는 사람 등)

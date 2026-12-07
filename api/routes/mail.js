@@ -1,7 +1,7 @@
-// 쪽지함(사내 쪽지): 제목·본문(편집기)·첨부를 직원 여러 명에게 보내고, 받은 쪽지함·보낸 쪽지함에서 본다.
+// 사내레터(사내 레터): 제목·본문(편집기)·첨부를 직원 여러 명에게 보내고, 받은 레터함·보낸 레터함에서 본다.
 //  - 보내기: 승인된 직원만, 받는 사람도 승인된 직원(나 자신 제외), 최대 50명.
 //  - 읽기: 보낸 사람과 받는 사람만. 받는 사람끼리는 누가 함께 받았는지 보이고, 읽음 여부는 보낸 사람만 본다.
-//  - 받은 쪽지는 상단 알림(groupware_notifications)에도 한 줄씩 쌓이고, 쪽지를 열면 그 알림도 읽음이 된다.
+//  - 받은 레터는 상단 알림(groupware_notifications)에도 한 줄씩 쌓이고, 레터를 열면 그 알림도 읽음이 된다.
 //  - 지우기는 내 사서함에서만 숨긴다. 모두 지우면 정리 작업이 진짜로 지운다(mailFiles.js).
 import { rpc } from '../lib/rpc.js';
 import { fail } from '../lib/http.js';
@@ -34,18 +34,18 @@ function checkBody(doc) {
   return doc;
 }
 
-// 이 쪽지를 볼 수 있는가: 보낸 사람이거나 받는 사람. 내 사서함에서 지웠어도 주소로는 열 수 있다.
+// 이 레터를 볼 수 있는가: 보낸 사람이거나 받는 사람. 내 사서함에서 지웠어도 주소로는 열 수 있다.
 async function access(env, messageId, userId) {
   const row = await first(env,
     `SELECT m.*, (m.sender_id=?2) AS is_sender, r.read_at AS my_read_at, (r.user_id IS NOT NULL) AS is_recipient
        FROM mail_messages m LEFT JOIN mail_recipients r ON r.message_id=m.id AND r.user_id=?2
       WHERE m.id=?1`, String(messageId || ''), userId);
-  if (!row || (!row.is_sender && !row.is_recipient)) fail(404, '쪽지를 찾을 수 없습니다.', 'mail_not_found');
+  if (!row || (!row.is_sender && !row.is_recipient)) fail(404, '레터를 찾을 수 없습니다.', 'mail_not_found');
   return row;
 }
 
 export function register(router) {
-  // 받은 쪽지함(inbox) / 보낸 쪽지함(sent) / 전체(all = 둘을 합쳐 시간순). 최신순, p_before(created_at) 로 이전 페이지.
+  // 받은 레터함(inbox) / 보낸 레터함(sent) / 전체(all = 둘을 합쳐 시간순). 최신순, p_before(created_at) 로 이전 페이지.
   // 각 줄에 direction('in' 받음 / 'out' 보냄)을 붙여 전체 목록에서도 구분한다.
   rpc('mail_list', async (ctx, p) => {
     const { env } = ctx;
@@ -80,7 +80,7 @@ export function register(router) {
     return (await first(ctx.env, 'SELECT COUNT(*) AS n FROM mail_recipients WHERE user_id=? AND read_at IS NULL AND deleted_at IS NULL', user.id)).n;
   });
 
-  // 쪽지 열기. 받는 사람이 처음 열면 읽음으로 바꾸고 그 쪽지의 상단 알림도 읽음 처리한다.
+  // 레터 열기. 받는 사람이 처음 열면 읽음으로 바꾸고 그 레터의 상단 알림도 읽음 처리한다.
   rpc('mail_get', async (ctx, p) => {
     const { env } = ctx;
     const { user } = await requireMember(ctx);
@@ -112,7 +112,7 @@ export function register(router) {
     };
   });
 
-  // 내 사서함에서 지우기(받은 쪽지·보낸 쪽지 모두). 다른 사람의 사서함에는 남는다.
+  // 내 사서함에서 지우기(받은 레터·보낸 레터 모두). 다른 사람의 사서함에는 남는다.
   rpc('mail_delete', async (ctx, p) => {
     const { env } = ctx;
     const { user } = await requireMember(ctx);
@@ -145,7 +145,7 @@ export function register(router) {
     if (approved.length !== wanted.length) fail(404, '받는 사람을 찾을 수 없습니다.', 'recipient_not_found');
 
     const parentId = String(form.get('parent_id') ?? '').trim() || null;
-    if (parentId) await access(env, parentId, user.id); // 볼 수 있는 쪽지에만 답장한다
+    if (parentId) await access(env, parentId, user.id); // 볼 수 있는 레터에만 답장한다
 
     const files = form.getAll('files').filter((f) => f && typeof f !== 'string');
     if (files.length > MAIL_MAX_FILES) fail(400, `첨부는 ${MAIL_MAX_FILES}개까지 보낼 수 있습니다.`, 'too_many_files');
@@ -172,7 +172,7 @@ export function register(router) {
         stored.push({ id: uuid(), key, name: f.name, type: f.type, size: f.file.size, sort: i });
       }
       const notices = wanted.map((uid) => ({
-        id: uuid(), user_id: uid, notification_type: 'mail', title: `새 쪽지 · ${senderName}`,
+        id: uuid(), user_id: uid, notification_type: 'mail', title: `새 사내레터 · ${senderName}`,
         message: [...subject].slice(0, 80).join(''), route: `/mailbox/${id}`,
         related_entity_type: 'mail_message', related_entity_id: id, read_at: null, created_at: now,
       }));

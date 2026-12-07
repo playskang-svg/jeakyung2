@@ -61,7 +61,7 @@ test('쪽지를 보내면 받는 사람마다 받은함·상단 알림에 생기
   assert.equal(await rpc('you', 'mail_unread_count'), 1);
   const notice = one("SELECT * FROM groupware_notifications WHERE user_id=? AND related_entity_type='mail_message'", ids.you);
   assert.equal(notice.route, `/mailbox/${first.id}`);
-  assert.equal(notice.title, '새 쪽지 · 이름-me');
+  assert.equal(notice.title, '새 사내레터 · 이름-me');
   await Promise.all(waited);
   assert.deepEqual(pushes.map((p) => [p.userId, p.table]).sort(), [[ids.third, 'groupware_notifications'], [ids.you, 'groupware_notifications']].sort());
 });
@@ -101,7 +101,7 @@ test('받는 사람이 열면 읽음이 되고 그 쪽지 알림도 읽음, 읽�
 });
 
 test('보낸 사람·받는 사람이 아니면 쪽지와 첨부를 볼 수 없다', async () => {
-  await fails(rpc('outsider', 'mail_get', { p_id: first.id }), '쪽지를 찾을 수 없습니다.');
+  await fails(rpc('outsider', 'mail_get', { p_id: first.id }), '레터를 찾을 수 없습니다.');
   const opened = await rpc('third', 'mail_get', { p_id: first.id });
   const xlsx = opened.attachments.find((a) => a.name === '배차표.xlsx');
   await fails(download('outsider', xlsx.id), '파일을 찾을 수 없습니다.');
@@ -116,7 +116,7 @@ test('답장(보낸 사람에게만)과 전체 답장, 볼 수 없는 쪽지에�
   const all = await send('third', { subject: 'RE: 11월 배차 일정 공유', to: ['me', 'you'], parent: first.id });
   assert.equal((await rpc('me', 'mail_get', { p_id: reply.id })).parent_id, first.id);
   assert.equal((await rpc('you', 'mail_list', { p_box: 'inbox' }))[0].id, all.id, '최신 쪽지가 위에');
-  await fails(send('outsider', { to: ['me'], parent: first.id }), '쪽지를 찾을 수 없습니다.');
+  await fails(send('outsider', { to: ['me'], parent: first.id }), '레터를 찾을 수 없습니다.');
   const everything = await rpc('you', 'mail_list', { p_box: 'all' });
   assert.deepEqual(everything.slice(0, 3).map((m) => [m.id, m.direction]), [[all.id, 'in'], [reply.id, 'out'], [first.id, 'in']], '전체: 받은·보낸 쪽지를 시간순으로, 방향 표시');
 });

@@ -190,7 +190,7 @@ const FEED_ROWS = 3;
 // 액자로 보낼 때도 주소를 경로에 싣지 않는다. 그렇게 하면 누구나 주소만 바꿔
 // 임의의 사이트를 우리 화면 안에 띄울 수 있다. id 만 넘긴다.
 // 페이지 버튼은 모두 같은 모양(is-unified)에 주제 이모지 하나를 앞에 붙인다. 관리자 화면의 색·크기 값은 쓰지 않는다.
-// badge: 재경톡·쪽지함의 안 읽은 수.
+// badge: 재경톡·사내레터의 안 읽은 수.
 function QuickLinkLabel({ link, badge }) {
   return (
     <>
@@ -407,7 +407,7 @@ export default function DashboardPage() {
         {/* 바깥 주소도 /view/<key> 로 간다. 새 탭으로 튕겨 나가지 않고
             상단 메뉴를 그대로 둔 채 이 화면 안에서 열린다. */}
         <div className="gw-quickrow">
-          {/* 소통 버튼(재경메일·재경톡·쪽지함)은 한 묶음으로 앞에 두껍게 세운다(사용자 지시 2026-11-16). */}
+          {/* 소통 버튼(재경메일·재경톡·사내레터)은 한 묶음으로 앞에 두껍게 세운다(사용자 지시 2026-11-16). */}
           {commLinks.length > 0 && (
             <div className="gw-quickgroup" role="group" aria-label="소통">
               {commLinks.map((item) => <QuickLinkButton key={item.id} link={item} badge={badgeOf(item)} />)}

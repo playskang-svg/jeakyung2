@@ -44,7 +44,7 @@ export function useTalkUnread() {
   return count;
 }
 
-// 쪽지함 안 읽은 쪽지 수. 새 쪽지는 상단 알림으로 들어오므로 그 알림이 오면 다시 센다.
+// 사내레터 안 읽은 레터 수. 새 사내레터는 상단 알림으로 들어오므로 그 알림이 오면 다시 센다.
 export function useMailUnread() {
   const { user, status } = useAuth();
   const [count, setCount] = useState(0);

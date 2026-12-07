@@ -7,12 +7,12 @@ import { createChannel } from '../lib/realtime.js';
 import { chatService } from '../services/chatService.js';
 import { webmailService } from '../services/webmailService.js';
 
-// 실시간 미니팝업: E-mail·쪽지·재경톡이 오면 화면 가운데에 작은 창을 띄운다. 사용자가 '확인'(그 화면으로) 또는 '닫기'를 누를 때까지 남는다.
+// 실시간 미니팝업: E-mail·레터·재경톡이 오면 화면 가운데에 작은 창을 띄운다. 사용자가 '확인'(그 화면으로) 또는 '닫기'를 누를 때까지 남는다.
 // 상단 알림(벨)은 그대로 쌓이고, 이 창은 그 위에 더해지는 즉시 알림이다.
 // E-mail 은 메일 서버가 알려 주지 않으므로, 화면이 열려 있는 동안 1분마다(창을 다시 볼 때도) 새 메일을 확인한다.
 const KIND = {
   webmail: { icon: '✉️', label: 'E-mail' },
-  mail: { icon: '📨', label: '쪽지' },
+  mail: { icon: '📨', label: '사내레터' },
   talk: { icon: '💬', label: '재경톡' },
 };
 const MAX_SHOWN = 4;
@@ -71,7 +71,7 @@ export default function LiveAlerts() {
     chime();
   }, []);
 
-  // 쪽지·E-mail: 상단 알림이 새로 쌓이면
+  // 레터·E-mail: 상단 알림이 새로 쌓이면
   useEffect(() => {
     if (status !== 'approved' || !user?.id) return undefined;
     const channel = createChannel(`live-alerts:${user.id}:${Math.random().toString(36).slice(2)}`)

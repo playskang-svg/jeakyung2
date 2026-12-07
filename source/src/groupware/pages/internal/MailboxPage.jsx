@@ -9,14 +9,14 @@ import BoardPostEditor from '../../components/editor/BoardPostEditor.jsx';
 import BoardDocumentRenderer from '../../components/editor/BoardDocumentRenderer.jsx';
 import { CHAT_ACCEPT, CHAT_ALLOWED, CHAT_MAX_BYTES, sizeLabel } from '../../components/messenger/ChatBubbles.jsx';
 
-// 쪽지함(사내 쪽지). 왼쪽 메뉴(쪽지 쓰기·전체·받은·보낸), 오른쪽에 목록 → 누르면 그 자리에서 읽기.
-// 주소(box 는 지금 보고 있는 쪽지함이라 읽기·쓰기 화면의 '목록으로'가 그 함으로 돌아간다):
-//   /mailbox?box=all    전체(받은+보낸)   /mailbox?box=inbox  받은 쪽지함   /mailbox?box=sent  보낸 쪽지함
-//   /mailbox?compose=1  쪽지 쓰기        &reply=<id>[&all=1] 답장(보낸 사람에게만 / 전체 답장)
-//   /mailbox/<id>?box=… 쪽지 읽기(받는 사람이 열면 읽음 처리, 상단 알림도 읽음)
+// 사내레터(사내 레터). 왼쪽 메뉴(레터 쓰기·전체·받은·보낸), 오른쪽에 목록 → 누르면 그 자리에서 읽기.
+// 주소(box 는 지금 보고 있는 사내레터이라 읽기·쓰기 화면의 '목록으로'가 그 함으로 돌아간다):
+//   /mailbox?box=all    전체(받은+보낸)   /mailbox?box=inbox  받은 레터함   /mailbox?box=sent  보낸 레터함
+//   /mailbox?compose=1  레터 쓰기        &reply=<id>[&all=1] 답장(보낸 사람에게만 / 전체 답장)
+//   /mailbox/<id>?box=… 레터 읽기(받는 사람이 열면 읽음 처리, 상단 알림도 읽음)
 
 const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
-// 쪽지 편집기는 게시판 편집기를 쓴다. 사진 올리기는 끄고(첨부로 보낸다), 붙여넣은 사진은 안내만 한다.
+// 레터 편집기는 게시판 편집기를 쓴다. 사진 올리기는 끄고(첨부로 보낸다), 붙여넣은 사진은 안내만 한다.
 const MAIL_EDITOR_BOARD = { id: null, board_type: 'mail', settings: { allow_images: false, max_inline_images: 1, max_inline_image_size_mb: 1, max_total_attachment_mb: 1 } };
 const refuseInlineImage = async () => { throw new Error('사진은 아래 ‘파일 첨부’로 보내 주세요.'); };
 
@@ -28,8 +28,8 @@ const dateLabel = (iso) => {
 };
 const fullDate = (iso) => new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 const reSubject = (subject) => (/^re:/i.test(subject) ? subject : `RE: ${subject}`);
-const BOXES = { all: '전체 쪽지함', inbox: '받은 쪽지함', sent: '보낸 쪽지함' };
-const EMPTY_TEXT = { all: '주고받은 쪽지가 없습니다.', inbox: '받은 쪽지가 없습니다.', sent: '보낸 쪽지가 없습니다.' };
+const BOXES = { all: '전체 레터함', inbox: '받은 레터함', sent: '보낸 레터함' };
+const EMPTY_TEXT = { all: '주고받은 레터가 없습니다.', inbox: '받은 레터가 없습니다.', sent: '보낸 레터가 없습니다.' };
 const listUrl = (box) => `/mailbox?box=${box || 'inbox'}`;
 
 function AttachmentItem({ attachment }) {
@@ -78,16 +78,16 @@ function MailList({ box, unread }) {
       const page = await mailService.list(box, before);
       setRows((prev) => (before ? [...prev, ...page] : page));
       setMore(page.length >= 50);
-    } catch { setError('쪽지 목록을 불러오지 못했습니다.'); }
+    } catch { setError('레터 목록을 불러오지 못했습니다.'); }
     finally { setLoading(false); }
   }, [box]);
   useEffect(() => { setLoading(true); setRows([]); setPicked(new Set()); load(); }, [load]);
-  // 새 쪽지가 오면(안 읽은 수가 바뀌면) 받은 쪽지함을 다시 받는다.
+  // 새 사내레터가 오면(안 읽은 수가 바뀌면) 받은 레터함을 다시 받는다.
   useEffect(() => { if (box !== 'sent' && !loading) load(); }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (id) => setPicked((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const remove = async () => {
-    if (!picked.size || !window.confirm(`고른 쪽지 ${picked.size}통을 내 사서함에서 지울까요? 상대방 사서함에는 남습니다.`)) return;
+    if (!picked.size || !window.confirm(`고른 레터 ${picked.size}통을 내 사서함에서 지울까요? 상대방 사서함에는 남습니다.`)) return;
     try { await mailService.remove([...picked]); setRows((prev) => prev.filter((r) => !picked.has(r.id))); setPicked(new Set()); }
     catch (problem) { setError(problem?.message || '지우지 못했습니다.'); }
   };
@@ -135,7 +135,7 @@ function MailList({ box, unread }) {
           );
         })}
       </ul>
-      {more && <button type="button" className="gw-secondary-button gw-mail-more" onClick={() => load(rows.at(-1)?.created_at)}>이전 쪽지 더 보기</button>}
+      {more && <button type="button" className="gw-secondary-button gw-mail-more" onClick={() => load(rows.at(-1)?.created_at)}>이전 레터 더 보기</button>}
     </section>
   );
 }
@@ -147,7 +147,7 @@ function MailView({ id, box }) {
   useEffect(() => {
     let alive = true;
     setMail(null); setError('');
-    mailService.get(id).then((m) => alive && setMail(m)).catch((problem) => alive && setError(problem?.message || '쪽지를 불러오지 못했습니다.'));
+    mailService.get(id).then((m) => alive && setMail(m)).catch((problem) => alive && setError(problem?.message || '레터를 불러오지 못했습니다.'));
     return () => { alive = false; };
   }, [id]);
 
@@ -155,7 +155,7 @@ function MailView({ id, box }) {
   if (!mail) return <div className="gw-mail-view"><p className="gw-mail-empty">불러오는 중…</p></div>;
 
   const remove = async () => {
-    if (!window.confirm('이 쪽지를 내 사서함에서 지울까요? 상대방 사서함에는 남습니다.')) return;
+    if (!window.confirm('이 레터를 내 사서함에서 지울까요? 상대방 사서함에는 남습니다.')) return;
     await mailService.remove([mail.id]);
     navigate(back);
   };
@@ -209,7 +209,7 @@ function Compose({ replyId, replyAll, box }) {
   const [error, setError] = useState('');
   const fileRef = useRef(null);
 
-  // 답장: 받는 사람·제목을 채우고, 원래 쪽지를 본문 아래에 인용한다.
+  // 답장: 받는 사람·제목을 채우고, 원래 레터를 본문 아래에 인용한다.
   useEffect(() => {
     if (!replyId) return;
     let alive = true;
@@ -225,7 +225,7 @@ function Compose({ replyId, replyAll, box }) {
         content: [
           { type: 'paragraph' },
           { type: 'paragraph' },
-          { type: 'paragraph', content: [{ type: 'text', text: `----- 원본 쪽지 · ${m.sender.display_name} · ${fullDate(m.created_at)} -----` }] },
+          { type: 'paragraph', content: [{ type: 'text', text: `----- 원본 레터 · ${m.sender.display_name} · ${fullDate(m.created_at)} -----` }] },
           { type: 'blockquote', content: m.body?.content?.length ? m.body.content : [{ type: 'paragraph' }] },
         ],
       };
@@ -258,14 +258,14 @@ function Compose({ replyId, replyAll, box }) {
     try {
       const sent = await mailService.send({ subject: subject.trim(), body, recipientIds: to.map((p) => p.id), parentId: replyId, files });
       navigate(`/mailbox/${sent.id}?box=sent`, { replace: true });
-    } catch (problem) { setError(problem?.message || '쪽지를 보내지 못했습니다.'); setBusy(false); }
+    } catch (problem) { setError(problem?.message || '레터를 보내지 못했습니다.'); setBusy(false); }
   };
 
   return (
     <form className="gw-mail-compose" onSubmit={submit}>
       <div className="gw-mail-view-tools">
         <Link to={listUrl(box)} className="gw-secondary-button">‹ 목록으로</Link>
-        <h2 className="gw-mail-list-title">{replyId ? (replyAll ? '전체 답장' : '답장') : '쪽지 쓰기'}</h2>
+        <h2 className="gw-mail-list-title">{replyId ? (replyAll ? '전체 답장' : '답장') : '레터 쓰기'}</h2>
       </div>
       <div className="gw-mail-compose-row">
         <span className="gw-mail-compose-label">받는 사람</span>
@@ -278,7 +278,7 @@ function Compose({ replyId, replyAll, box }) {
       <div className="gw-mail-compose-editor">
         {initial
           ? <BoardPostEditor key={replyId || 'new'} board={MAIL_EDITOR_BOARD} postId={replyId || 'mail'} initialDocument={initial} onChange={setBody} onImageIdsChange={() => {}} uploadImage={refuseInlineImage} />
-          : <p className="gw-mail-empty">원본 쪽지를 불러오는 중…</p>}
+          : <p className="gw-mail-empty">원본 레터를 불러오는 중…</p>}
       </div>
       <div className="gw-mail-compose-files">
         <input ref={fileRef} type="file" multiple accept={CHAT_ACCEPT} hidden onChange={(event) => { addFiles([...event.target.files]); event.target.value = ''; }} />
@@ -314,15 +314,15 @@ export default function MailboxPage() {
   const current = composing ? 'compose' : box;
   const menu = [
     ['all', '📂', '전체'],
-    ['inbox', '📥', '받은 쪽지함'],
-    ['sent', '📤', '보낸 쪽지함'],
+    ['inbox', '📥', '받은 레터함'],
+    ['sent', '📤', '보낸 레터함'],
   ];
 
   return (
     <div className="gw-mail">
-      <aside className="gw-mail-side" aria-label="쪽지함 메뉴">
-        <h1>쪽지함</h1>
-        <Link to={`/mailbox?compose=1&box=${box}`} className={`gw-primary-button gw-mail-write${current === 'compose' && !params.get('reply') ? ' is-active' : ''}`}>✏️ 쪽지 쓰기</Link>
+      <aside className="gw-mail-side" aria-label="사내레터 메뉴">
+        <h1>사내레터</h1>
+        <Link to={`/mailbox?compose=1&box=${box}`} className={`gw-primary-button gw-mail-write${current === 'compose' && !params.get('reply') ? ' is-active' : ''}`}>✏️ 레터 쓰기</Link>
         <nav className="gw-mail-menu">
           {menu.map(([key, icon, label]) => {
             const active = !composing && box === key;
@@ -330,7 +330,7 @@ export default function MailboxPage() {
               <Link key={key} to={listUrl(key)} className={active ? 'is-active' : ''} aria-current={active && !messageId ? 'page' : undefined}>
                 <span aria-hidden="true">{icon}</span>
                 <span className="gw-mail-menu-label">{label}</span>
-                {key !== 'sent' && unread > 0 && <span className="gw-talk-badge" aria-label={`안 읽은 쪽지 ${unread}통`}>{unread > 99 ? '99+' : unread}</span>}
+                {key !== 'sent' && unread > 0 && <span className="gw-talk-badge" aria-label={`안 읽은 레터 ${unread}통`}>{unread > 99 ? '99+' : unread}</span>}
               </Link>
             );
           })}
