@@ -14,6 +14,8 @@ export const GROUPWARE_NAVIGATION = [
   { key: 'mailbox', label: '쪽지함', path: '/mailbox' },
   // 사내일정은 구글 캘린더 '재경 사내일정'을 Worker(/api/calendar)가 읽어 그린다.
   { key: 'schedule', label: '사내일정', path: '/calendar' },
+  // 증명서 발급(재직증명서부터). 사번·소속·입사일은 프로필, 회사 정보·직인은 관리자 설정에서 온다.
+  { key: 'certificates', label: '증명서 발급', path: '/certificates' },
   { key: 'files', label: '공유폴더', path: '/files', quick: 40 },
   { key: 'boards', label: '게시판', path: '/boards' },
   { key: 'consignment', label: '지입업무', href: 'https://jeakyung.quv.kr/41', quick: 45 },
@@ -45,6 +47,7 @@ const TRAIL_RULES = [
   [/^\/mailbox\/.+/, ['쪽지함', '/mailbox'], ['쪽지', null]],
   [/^\/mailbox$/, ['쪽지함', null]],
   [/^\/calendar$/, ['사내일정', null]],
+  [/^\/certificates$/, ['증명서 발급', null]],
   [/^\/files$/, ['공유폴더', null]],
   [/^\/view\/link\/[^/]+$/, ['바로가기', null]],
   [/^\/view\/[^/]+$/, ['바로가기', null]],

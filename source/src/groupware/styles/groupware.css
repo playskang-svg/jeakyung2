@@ -8350,3 +8350,70 @@ body.gw-mnav-lock { overflow: hidden; }
 #gw-business-card-front .gw-card-body-left, .gw-card-preview--english .gw-card-body-left { padding-right: 0 !important; flex: 1 1 auto; }
 #gw-business-card-front .gw-card-preview-name, .gw-card-preview--english .gw-card-preview-name, #gw-business-card-front .gw-card-preview-contact > div:not(.is-address), .gw-card-preview--english .gw-card-preview-contact > div:not(.is-address) { max-width: calc(100% - 122px); }
 #gw-business-card-front .gw-card-preview-contact .is-address dd, .gw-card-preview--english .gw-card-preview-contact .is-address dd { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
+
+
+/* ── 증명서 발급 (CertificatesPage) ─────────────────────────────────── */
+.gw-cert-layout { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
+.gw-cert-side { display: flex; flex-direction: column; gap: 16px; }
+.gw-cert-box, .gw-cert-settings { background: #fff; border: 1px solid #e3e7f0; border-radius: 12px; padding: 16px; }
+.gw-cert-box h2 { font-size: 15px; margin: 0 0 10px; }
+.gw-cert-box .gw-field { margin-bottom: 10px; }
+.gw-cert-types { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gw-cert-types button { width: 100%; text-align: left; padding: 11px 12px; border: 1px solid #e3e7f0; border-radius: 10px; background: #f7f8fb; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.gw-cert-types button.is-active { border-color: #2f5bd3; background: #eef3ff; color: #1d3f9e; font-weight: 700; }
+.gw-cert-types button:disabled { cursor: default; color: #9aa3b5; }
+.gw-cert-types small { margin-left: auto; font-size: 11px; color: #9aa3b5; }
+.gw-cert-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.gw-cert-actions button { min-height: 42px; }
+.gw-cert-history { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.gw-cert-history li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #e3e7f0; }
+.gw-cert-history span { color: #5a6378; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw-cert-history time { color: #8a92a6; }
+.gw-cert-settings summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.gw-cert-settings-grid { display: grid; gap: 8px; margin-top: 12px; }
+.gw-cert-seal-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; font-size: 13px; }
+.gw-cert-seal-edit img { width: 72px; height: 72px; object-fit: contain; border: 1px dashed #d5dae6; border-radius: 8px; background: #fff; }
+.gw-cert-log { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+.gw-cert-log th, .gw-cert-log td { border-bottom: 1px solid #eef0f5; padding: 5px 4px; text-align: left; }
+
+.gw-cert-preview { background: #eef0f5; border-radius: 12px; padding: 20px; overflow: auto; }
+.gw-cert-paper {
+  position: relative; box-sizing: border-box; width: 210mm; min-height: 297mm; margin: 0 auto; padding: 22mm 20mm 20mm;
+  background: #fff; color: #111; box-shadow: 0 4px 18px rgba(20, 30, 60, .12);
+  font-family: 'Batang', 'Noto Serif KR', 'Nanum Myeongjo', serif; font-size: 11.5pt;
+}
+.gw-cert-docno { font-size: 9.5pt; color: #333; }
+.gw-cert-title { text-align: center; font-size: 26pt; letter-spacing: 6px; margin: 16mm 0 14mm; font-weight: 700; }
+.gw-cert-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.6px solid #111; }
+.gw-cert-table th, .gw-cert-table td { border: 1px solid #333; padding: 3.2mm 2.5mm; height: 11mm; vertical-align: middle; word-break: keep-all; }
+.gw-cert-table th { background: #f3f3f3; font-weight: 700; text-align: center; }
+.gw-cert-table th.gw-cert-group { background: #e6e6e6; line-height: 1.5; }
+.gw-cert-statement { text-align: center; font-size: 14pt; margin: 22mm 0 14mm; }
+.gw-cert-date { text-align: center; font-size: 13pt; margin: 0 0 18mm; letter-spacing: 1px; }
+.gw-cert-issuer { text-align: center; }
+.gw-cert-issuer p { margin: 0 0 2mm; }
+.gw-cert-company { font-size: 16pt; font-weight: 700; letter-spacing: 2px; }
+.gw-cert-small { font-size: 9.5pt; color: #333; }
+.gw-cert-ceo { margin-top: 6mm !important; font-size: 15pt; }
+.gw-cert-ceo strong { letter-spacing: 3px; }
+.gw-cert-in { position: relative; display: inline-block; margin-left: 4mm; font-size: 12pt; color: #555; }
+.gw-cert-seal { position: absolute; left: 50%; top: 50%; width: 24mm; height: 24mm; transform: translate(-50%, -50%); opacity: .92; pointer-events: none; }
+
+@media (max-width: 1023px) {
+  .gw-cert-layout { grid-template-columns: 1fr; }
+  .gw-cert-preview { padding: 10px; }
+  .gw-cert-paper { zoom: .45; }
+}
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body.gw-cert-printing * { visibility: hidden !important; }
+  body.gw-cert-printing .gw-cert-paper, body.gw-cert-printing .gw-cert-paper * { visibility: visible !important; }
+  body.gw-cert-printing .gw-cert-paper { position: fixed; left: 0; top: 0; margin: 0; box-shadow: none; zoom: 1; width: 210mm; height: 297mm; min-height: 0; }
+  body.gw-cert-printing .gw-cert-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.gw-cert-printing .gw-cert-seal { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.gw-cert-company-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.gw-cert-company-pick button { flex: 1 1 auto; min-height: 40px; padding: 8px 10px; border: 1px solid #d5dae6; border-radius: 10px; background: #f7f8fb; font-size: 13px; cursor: pointer; }
+.gw-cert-company-pick button.is-active { border-color: #2f5bd3; background: #eef3ff; color: #1d3f9e; font-weight: 700; }
+.gw-cert-settings .gw-cert-company-pick { margin-top: 12px; }

@@ -371,7 +371,9 @@ rpc('save_board_post', async (ctx, p) => {
   const prefix = String(p.p_post_prefix ?? '').trim() || null;
   const flags = { is_notice: bool(p.p_is_notice), is_important: bool(p.p_is_important), is_pinned: bool(p.p_is_pinned) };
   const anonymous = bool(p.p_is_anonymous);
-  const excludeRecent = bool(p.p_exclude_from_recent) ? 1 : 0;
+  // 값을 안 보내면(옛 화면 등) 새 글은 게시판 기본값, 수정은 기존 값을 따른다.
+  const excludeGiven = p.p_exclude_from_recent !== undefined && p.p_exclude_from_recent !== null;
+  let excludeRecent = bool(p.p_exclude_from_recent) ? 1 : 0;
   const thumbs = documentThumbnails(doc);
   const now = nowIso();
   let postId;
@@ -384,6 +386,7 @@ rpc('save_board_post', async (ctx, p) => {
     if ((flags.is_notice || flags.is_important) && !access.can(p.p_board_id, 'notice_manage')) denied('notice_manage_denied');
     if (flags.is_pinned && !access.can(p.p_board_id, 'pin_manage')) denied('pin_manage_denied');
     enforceFeatureSettings(settings, flags);
+    if (!excludeGiven) excludeRecent = settings.exclude_recent_default === true ? 1 : 0;
     postId = uuid();
     await guard(run(env,
       `INSERT INTO board_posts (id,board_id,category_id,author_user_id,title,content,content_document,post_prefix,is_anonymous,is_notice,is_important,is_pinned,
@@ -406,6 +409,7 @@ rpc('save_board_post', async (ctx, p) => {
       is_pinned: pin ? flags.is_pinned : bool(existing.is_pinned),
     };
     enforceFeatureSettings(settings, next);
+    if (!excludeGiven) excludeRecent = existing.exclude_from_recent ? 1 : 0;
     postId = existing.id;
     await guard(run(env,
       `UPDATE board_posts SET category_id=?,title=?,content=?,content_document=?,post_prefix=?,is_anonymous=?,is_notice=?,is_important=?,is_pinned=?,

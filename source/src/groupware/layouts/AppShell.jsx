@@ -192,8 +192,8 @@ function TopComm({ where }) {
 }
 
 // 모바일 주메뉴(햄버거). 좁은 화면(760px 이하)에서는 상단 아이콘을 여기로 모은다(2026-12-07 대표 지시).
-const MENU_ICONS = { dashboard: '🏠', approval: '📝', organization: '👥', schedule: '📅', files: '📁', boards: '📋', consignment: '🚚', 'safety-eval': '✅', ceo: '💼', 'payment-link': '💳', newbiz: '🗂️', admin: '🛡️' };
-const MENU_ORDER = ['dashboard', 'approval', 'organization', 'schedule', 'files', 'boards', 'consignment', 'safety-eval', 'ceo', 'payment-link', 'newbiz'];
+const MENU_ICONS = { dashboard: '🏠', approval: '📝', organization: '👥', schedule: '📅', certificates: '📄', files: '📁', boards: '📋', consignment: '🚚', 'safety-eval': '✅', ceo: '💼', 'payment-link': '💳', newbiz: '🗂️', admin: '🛡️' };
+const MENU_ORDER = ['dashboard', 'approval', 'organization', 'schedule', 'certificates', 'files', 'boards', 'consignment', 'safety-eval', 'ceo', 'payment-link', 'newbiz'];
 
 function MobileMenu({ isSuperAdmin }) {
   const location = useLocation();

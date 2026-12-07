@@ -37,6 +37,7 @@ const TalkPage = lazyRoute(() => import('./pages/internal/TalkPage.jsx'));
 const MailboxPage = lazyRoute(() => import('./pages/internal/MailboxPage.jsx'));
 const WebmailPage = lazyRoute(() => import('./pages/internal/WebmailPage.jsx'));
 const WebmailWindowPage = lazyRoute(() => import('./pages/internal/WebmailWindowPage.jsx'));
+const CertificatesPage = lazyRoute(() => import('./pages/internal/CertificatesPage.jsx'));
 
 function TalkRoute() {
   return <LazyBoundary message="재경톡을 불러오고 있습니다."><TalkPage /></LazyBoundary>;
@@ -52,6 +53,10 @@ function WebmailRoute() {
 
 function WebmailWindowRoute() {
   return <LazyBoundary message="메일을 불러오고 있습니다."><WebmailWindowPage /></LazyBoundary>;
+}
+
+function CertificatesRoute() {
+  return <LazyBoundary message="증명서 발급 화면을 불러오고 있습니다."><CertificatesPage /></LazyBoundary>;
 }
 
 function EditorRoute() {
@@ -108,6 +113,7 @@ export default function App() {
               <Route path="boards/:boardSlug/write" element={<EditorRoute />} />
               <Route path="approval/*" element={<ApprovalRoute />} />
               <Route path="calendar" element={<CalendarPage />} />
+              <Route path="certificates" element={<CertificatesRoute />} />
               <Route path="files" element={<FilesPage />} />
               <Route path="talk" element={<TalkRoute />} />
               <Route path="talk/:roomId" element={<TalkRoute />} />
