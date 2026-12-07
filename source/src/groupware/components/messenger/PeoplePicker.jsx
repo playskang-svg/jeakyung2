@@ -54,7 +54,13 @@ export default function PeoplePicker({ value, onChange, exclude = [], label = '�
   const chosen = new Set(value.map((p) => p.id));
   const blocked = new Set([user?.id, ...exclude]);
   const suggestions = useMemo(
-    () => people.filter((p) => !blocked.has(p.id) && !chosen.has(p.id) && matches(p, query.trim())).slice(0, MAX_SUGGEST),
+    () => {
+      const q = query.trim().toLowerCase();
+      // 이름이 친 글자(또는 초성)로 시작하는 사람을 앞에 둔다.
+      const rank = (p) => (String(p.display_name).toLowerCase().startsWith(q) || initials(p.display_name).startsWith(q) ? 0 : 1);
+      return people.filter((p) => !blocked.has(p.id) && !chosen.has(p.id) && matches(p, q))
+        .sort((a, b) => rank(a) - rank(b)).slice(0, MAX_SUGGEST);
+    },
     [people, query, exclude.join(','), user?.id, value.map((p) => p.id).join(',')], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
