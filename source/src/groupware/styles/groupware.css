@@ -8312,7 +8312,7 @@ body.gw-mnav-lock { overflow: hidden; }
 /* 2026-12-07 대표 지시: 모바일은 본문 좌우 여백 각 1% (화면 폭 기준 반응형) */
 @media (max-width: 760px) {
   body.groupware-root .gw-content,
-  body.groupware-root .gw-app-shell--flat .gw-content { width: auto; max-width: none; margin-left: 0; margin-right: 0; padding-left: 1vw !important; padding-right: 1vw !important; }
+  body.groupware-root .gw-app-shell--flat .gw-content { width: auto; max-width: none; margin-left: 0; margin-right: 0; padding-left: 1.5vw !important; padding-right: 1.5vw !important; }
   body.groupware-root .gw-content > .gw-page,
   body.groupware-root .gw-content > .gw-approval-page,
   body.groupware-root .gw-content > article.gw-page { padding-left: 0 !important; padding-right: 0 !important; }
@@ -8466,3 +8466,12 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 .gw-picker-suggest li.is-active { background: #eef3ff; }
 .gw-picker-suggest strong { font-size: 14px; }
 .gw-picker-suggest small { overflow: hidden; color: var(--gw-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 모바일 메뉴: '페이지' 접힘 묶음(대시보드 페이지 버튼 목록) */
+.gw-mnav-group-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: #1f2937; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.gw-mnav-group-toggle > span { width: 22px; text-align: center; font-size: 17px; }
+.gw-mnav-group-toggle i { margin-left: auto; color: #8a94a8; font-style: normal; font-size: 12px; }
+.gw-mnav-group-toggle:hover, .gw-mnav-group-toggle[aria-expanded="true"] { background: #eef1fa; color: #1b2a66; }
+.gw-mnav-sub { display: grid; gap: 1px; margin: 2px 0 6px 18px; padding: 0 0 0 10px; border-left: 2px solid #e3e7f0; list-style: none; }
+.gw-mnav-sub a { min-height: 40px !important; font-size: 14px !important; font-weight: 600 !important; }
+.gw-mnav-sub-empty { padding: 8px 10px; color: #8a94a8; font-size: 13px; }

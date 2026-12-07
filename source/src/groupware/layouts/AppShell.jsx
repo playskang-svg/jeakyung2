@@ -14,6 +14,8 @@ import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/appro
 import PopupLayer from '../../shared/popup/PopupLayer.jsx';
 import LiveAlerts from '../components/LiveAlerts.jsx';
 import { useMailUnread, useTalkUnread, useWebmailUnread } from '../context/ChatLauncherContext.jsx';
+import { getQuickLinks } from '../services/quickLinkService.js';
+import { quickLinkIcon } from '../config/quickLinkIcons.js';
 // import PresenceList from '../components/messenger/PresenceList.jsx';
 
 function getPopupTarget(pathname) {
@@ -192,7 +194,7 @@ function TopComm({ where }) {
 }
 
 // 모바일 주메뉴(햄버거). 좁은 화면(760px 이하)에서는 상단 아이콘을 여기로 모은다(2026-12-07 대표 지시).
-const MENU_ICONS = { dashboard: '🏠', approval: '📝', organization: '👥', schedule: '📅', certificates: '📄', files: '📁', boards: '📋', consignment: '🚚', 'safety-eval': '✅', ceo: '💼', 'payment-link': '💳', newbiz: '🗂️', admin: '🛡️' };
+const MENU_ICONS = { dashboard: '🏠', approval: '📝', organization: '👥', schedule: '📅', certificates: '📄', files: '📁', boards: '📋', album: '🖼️', 'safety-eval': '✅', ceo: '💼', 'payment-link': '💳', newbiz: '🗂️', admin: '🛡️' };
 const MENU_ORDER = ['dashboard', 'approval', 'organization', 'schedule', 'certificates', 'files', 'boards', 'safety-eval', 'ceo', 'payment-link', 'newbiz'];
 
 function MobileMenu({ isSuperAdmin }) {
@@ -215,6 +217,18 @@ function MobileMenu({ isSuperAdmin }) {
 
   const comm = [['/webmail', '📬', 'E-mail', webmail], ['/mailbox', '📮', '레터함', mail], ['/talk', '💬', '재경톡', talk]];
   const items = MENU_ORDER.map((key) => GROUPWARE_NAVIGATION.find((item) => item.key === key)).filter(Boolean);
+  // '페이지'(대시보드 '페이지' 버튼들)는 게시판 위에 접힌 묶음으로, '사내앨범'은 게시판 바로 아래에 둔다.
+  const boardsAt = items.findIndex((item) => item.key === 'boards');
+  if (boardsAt >= 0) {
+    items.splice(boardsAt + 1, 0, { key: 'album', label: '사내앨범', path: '/boards/photo-album' });
+    items.splice(boardsAt, 0, { key: 'pages' });
+  }
+  const [pagesOpen, setPagesOpen] = useState(false);
+  const [pageLinks, setPageLinks] = useState(null);
+  const togglePages = () => {
+    setPagesOpen((v) => !v);
+    if (pageLinks === null) getQuickLinks().then((rows) => setPageLinks(rows.filter((l) => !['/webmail', '/mailbox', '/talk'].includes(l.url)))).catch(() => setPageLinks([]));
+  };
   if (isSuperAdmin) items.push(GROUPWARE_NAVIGATION.find((item) => item.key === 'admin'));
   const label = (item) => (item.key === 'dashboard' ? '그룹웨어 홈' : item.key === 'admin' ? '관리자 모드' : item.label);
   const submit = (event) => { event.preventDefault(); const q = term.trim(); if (!q) return; setTerm(''); setOpen(false); navigate(`/search?q=${encodeURIComponent(q)}`); };
@@ -245,8 +259,32 @@ function MobileMenu({ isSuperAdmin }) {
             </div>
             <ul className="gw-mnav-list">
               {items.map((item) => {
+                if (item.key === 'pages') {
+                  return (
+                    <li key="pages" className="gw-mnav-group">
+                      <button type="button" className="gw-mnav-group-toggle" aria-expanded={pagesOpen} onClick={togglePages}>
+                        <span aria-hidden="true">📑</span>페이지<i aria-hidden="true">{pagesOpen ? '▴' : '▾'}</i>
+                      </button>
+                      {pagesOpen && (
+                        <ul className="gw-mnav-sub">
+                          {pageLinks === null && <li className="gw-mnav-sub-empty">불러오는 중…</li>}
+                          {pageLinks?.length === 0 && <li className="gw-mnav-sub-empty">등록된 페이지가 없습니다.</li>}
+                          {pageLinks?.map((l) => {
+                            const body = <><span aria-hidden="true">{quickLinkIcon(l.label)}</span>{l.label}</>;
+                            if (l.url && l.url.startsWith('/')) return <li key={l.id}><Link to={l.url}>{body}</Link></li>;
+                            if (l.url && l.open_in === 'tab') return <li key={l.id}><a href={l.url} target="_blank" rel="noopener noreferrer">{body}<small>새 창</small></a></li>;
+                            return <li key={l.id}><Link to={`/view/link/${l.id}`}>{body}</Link></li>;
+                          })}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                }
                 const inner = <><span aria-hidden="true">{MENU_ICONS[item.key] || '•'}</span>{label(item)}</>;
-                if (item.path) return <li key={item.key}><Link to={item.path} className={location.pathname.startsWith(item.path) ? 'is-active' : undefined}>{inner}</Link></li>;
+                const isActive = item.key === 'boards'
+                  ? location.pathname.startsWith('/boards') && !location.pathname.startsWith('/boards/photo-album')
+                  : location.pathname.startsWith(item.path ?? '\u0000');
+                if (item.path) return <li key={item.key}><Link to={item.path} className={isActive ? 'is-active' : undefined}>{inner}</Link></li>;
                 if (item.newTab) return <li key={item.key}><a href={item.href} target="_blank" rel="noopener noreferrer">{inner}<small>새 창</small></a></li>;
                 return <li key={item.key}><Link to={`/view/${item.key}`}>{inner}</Link></li>;
               })}
