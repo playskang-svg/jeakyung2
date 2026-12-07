@@ -8270,3 +8270,5 @@ body.groupware-root a.gw-groupware-home:hover { color: #fff; }
 /* 2026-12-07 대표 지시: 기본(주요) 버튼 배경을 밝은 파랑 대신 남색 톤으로, 인트라넷 전체 공통 */
 body.groupware-root .gw-primary-button { background: #1b2a66; box-shadow: 0 1px 2px rgba(7, 16, 55, 0.22); }
 body.groupware-root .gw-primary-button:hover { background: #0f1c4d; box-shadow: 0 2px 6px rgba(7, 16, 55, 0.28); }
+/* 2026-12-07: 로고 아래 GROUPWARE 글자도 남색(버튼과 통일) */
+body.groupware-root .gw-brand-copy small { color: #1b2a66; }
