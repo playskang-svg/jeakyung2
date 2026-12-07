@@ -8452,3 +8452,17 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 .gw-seo-checks ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 16px; margin: 6px 0 0; padding: 0; list-style: none; }
 .gw-seo-checks li.is-todo { color: #9a6700; }
 @media (max-width: 720px) { .gw-seo-faq-row { grid-template-columns: 1fr; } }
+
+/* 받는 사람 고르기: 한 줄 입력칸 + 친 글자에 맞는 후보만 잠깐 뜨는 목록 */
+.gw-picker--inline { position: relative; display: block; }
+.gw-picker-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 42px; padding: 5px 10px; border: 1px solid var(--gw-border); border-radius: 8px; background: #fff; cursor: text; }
+.gw-picker-field:focus-within { border-color: var(--gw-blue-600); box-shadow: 0 0 0 3px rgba(36, 80, 245, 0.15); }
+.gw-picker--inline .gw-picker-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; }
+.gw-picker--inline .gw-picker-chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: rgba(29, 63, 184, 0.12); color: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+.gw-picker--inline .gw-picker-chip button:hover { background: rgba(29, 63, 184, 0.25); }
+.gw-picker-input { flex: 1 1 140px; min-width: 120px; height: 30px; padding: 0 2px; border: 0; outline: none; background: transparent; font-size: 15px; }
+.gw-picker-suggest { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px); max-height: 300px; margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--gw-border); border-radius: 8px; background: #fff; box-shadow: 0 10px 28px rgba(11, 21, 83, 0.14); list-style: none; }
+.gw-picker-suggest li[role="option"] { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.gw-picker-suggest li.is-active { background: #eef3ff; }
+.gw-picker-suggest strong { font-size: 14px; }
+.gw-picker-suggest small { overflow: hidden; color: var(--gw-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
