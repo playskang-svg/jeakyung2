@@ -520,3 +520,4 @@ body.gw-wm-resizing .gw-wm { transition: none; }
 /* 2026-12-07: 메일 쓰기 받는 사람 칸 접기/펼치기 단추 글자 작게 */
 body.groupware-root .gw-wm-fields-fold, body.groupware-root .gw-wm-fields-toggle { font-size: 11px !important; line-height: 1.4; padding: 1px 9px; min-height: 0; height: auto; font-weight: 600; }
 body.groupware-root .gw-wm-fields-fold { bottom: -9px; }
+.gw-wm-snap { margin: 0; padding: 6px 16px; background: #eef1fa; color: #1b2a66; font-size: 12.5px; font-weight: 700; }

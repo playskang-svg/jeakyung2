@@ -271,6 +271,45 @@ function MailList({ folder, folderInfo, roles, folders, selectedUid, onOpen, onC
 }
 
 // ---------------------------------------------------------------- 읽기
+// 메일 한 건(제목·보낸 사람·받는 사람·첨부 목록·본문 전체)을 그림 한 장으로. 저장은 JPG(압축), 복사는 브라우저가 PNG만 받는다.
+async function captureMailCanvas(article) {
+  const { default: html2canvas } = await import('html2canvas');
+  const opts = { backgroundColor: '#ffffff', scale: Math.min(2, window.devicePixelRatio || 1.5), useCORS: true, logging: false };
+  const parts = [];
+  const head = article.querySelector('.gw-wm-head');
+  if (head) parts.push(await html2canvas(head, opts));
+  const files = article.querySelector('.gw-wm-files');
+  if (files) parts.push(await html2canvas(files, { ...opts, ignoreElements: (el) => el.tagName === 'BUTTON' }));
+  const frame = article.querySelector('.gw-wm-body iframe');
+  const doc = frame?.contentDocument;
+  if (doc?.body) {
+    // 메일 본문은 sandbox iframe 안에 있어, 같은 폭의 숨은 상자로 옮겨 그린다(iframe CSP 가 복제 창을 막음).
+    const box = document.createElement('div');
+    box.style.cssText = `position:fixed;left:-100000px;top:0;width:${frame.clientWidth}px;background:#fff;font-family:'Malgun Gothic','맑은 고딕',sans-serif;font-size:15px;line-height:1.7;color:#111827;word-break:keep-all;overflow-wrap:anywhere`;
+    const style = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n').replace(/(^|[},])\s*(html|body)\b/g, '$1 .gw-cap-root');
+    box.innerHTML = `<style>${style} .gw-cap-root img{max-width:100%;height:auto} .gw-cap-root blockquote{margin:8px 0;padding:2px 0 2px 12px;border-left:3px solid #c9ced8}</style><div class="gw-cap-root" style="padding:4px 2px 16px">${doc.body.innerHTML}</div>`;
+    document.body.appendChild(box);
+    try {
+      await Promise.all([...box.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; setTimeout(r, 4000); }))));
+      parts.push(await html2canvas(box, opts));
+    } finally { box.remove(); }
+  }
+  const pad = Math.round(20 * opts.scale);
+  const width = Math.max(...parts.map((c) => c.width)) + pad * 2;
+  const height = parts.reduce((s, c) => s + c.height, 0) + pad * (parts.length + 1);
+  const out = document.createElement('canvas');
+  out.width = width; out.height = height;
+  const g = out.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, width, height);
+  let y = pad;
+  parts.forEach((c, i) => {
+    g.drawImage(c, pad, y); y += c.height + pad;
+    if (i < parts.length - 1) { g.fillStyle = '#e5e7eb'; g.fillRect(pad, y - Math.round(pad / 2), width - pad * 2, Math.max(1, Math.round(opts.scale))); }
+  });
+  return out;
+}
+const toBlob = (canvas, type, quality) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('그림으로 바꾸지 못했습니다.'))), type, quality));
+
 export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, onChanged, onCompose, onPopup, onWindow }) {
   const [mail, setMail] = useState(null);
   const [error, setError] = useState('');
@@ -280,6 +319,9 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
   const [zoom, setZoomState] = useState(() => { try { return Number(localStorage.getItem('gw.webmail.zoom')) || 100; } catch { return 100; } });
   const setZoom = (z) => { const v = Math.min(200, Math.max(70, Math.round(z / 10) * 10)); setZoomState(v); try { localStorage.setItem('gw.webmail.zoom', String(v)); } catch { /* 무시 */ } };
   const [busy, setBusy] = useState(false);
+  const articleRef = useRef(null);
+  const [snap, setSnap] = useState(''); // 그림 저장·복사 진행/결과 알림
+  useEffect(() => { if (!snap || snap.endsWith('…')) return undefined; const t = setTimeout(() => setSnap(''), 3000); return () => clearTimeout(t); }, [snap]);
 
   useEffect(() => {
     let alive = true;
@@ -307,8 +349,33 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
   };
 
+  const fileBase = () => `${(mail.date || '').slice(0, 10).replace(/-/g, '')}_${(mail.subject || '메일').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60)}`;
+  const saveImage = async () => {
+    if (!articleRef.current || snap.endsWith('…')) return;
+    setSnap('그림 만드는 중…');
+    try {
+      const canvas = await captureMailCanvas(articleRef.current);
+      const blob = await toBlob(canvas, 'image/jpeg', 0.82);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `${fileBase()}.jpg`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      setSnap(`JPG로 저장했습니다 (${sizeLabel(blob.size)})`);
+    } catch (problem) { setSnap(''); setError(problem?.message || '그림으로 저장하지 못했습니다.'); }
+  };
+  const copyImage = async () => {
+    if (!articleRef.current || snap.endsWith('…')) return;
+    if (!navigator.clipboard?.write || typeof window.ClipboardItem === 'undefined') { setError('이 브라우저는 그림 복사를 지원하지 않습니다. 그림 저장을 쓰세요.'); return; }
+    setSnap('그림 만드는 중…');
+    try {
+      const blob = captureMailCanvas(articleRef.current).then((c) => toBlob(c, 'image/png'));
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+      setSnap('그림을 복사했습니다. 카톡·문서에 붙여넣기(Ctrl+V) 하세요.');
+    } catch (problem) { setSnap(''); setError(problem?.message || '그림을 복사하지 못했습니다.'); }
+  };
+
   return (
-    <article className="gw-wm-reader" aria-label="메일 읽기">
+    <article ref={articleRef} className="gw-wm-reader" aria-label="메일 읽기">
       <div className="gw-wm-reader-tools">
         <button type="button" className="gw-wm-back" onClick={onClose} aria-label="목록으로">‹ 목록</button>
         {folderInfo?.role === 'drafts'
@@ -336,11 +403,14 @@ export function MailReader({ folder, folderInfo, roles, folders, uid, onClose, o
         {onWindow && <button type="button" title="새 창으로 따로 열기" onClick={onWindow}>↗ 새 창</button>}
         <button type="button" title="중요" aria-pressed={mail.flagged} className={mail.flagged ? 'is-on' : ''} onClick={() => { setMail({ ...mail, flagged: !mail.flagged }); act(() => webmailService.setFlag(folder, [uid], 'flagged', !mail.flagged)); }}>{mail.flagged ? '★' : '☆'}</button>
         <button type="button" title="안 읽음으로" onClick={() => act(() => webmailService.setFlag(folder, [uid], 'seen', false), true)}>✉</button>
+        <button type="button" title="메일 화면을 그림(JPG)으로 저장" aria-label="그림으로 저장" onClick={saveImage} disabled={snap.endsWith('…')}>🖼</button>
+        <button type="button" title="메일 화면을 그림으로 복사(붙여넣기용)" aria-label="그림으로 복사" onClick={copyImage} disabled={snap.endsWith('…')}>📋</button>
         <button type="button" className="gw-wm-tool-extra" title="인쇄" onClick={printMail}>🖨</button>
         <button type="button" className="gw-wm-tool-extra" title="원문(.eml) 저장" onClick={() => webmailService.raw(folder, uid)}>⤓</button>
         {roles.junk && folderInfo?.role !== 'junk' && <button type="button" className="gw-wm-tool-extra" title="스팸으로" onClick={() => act(() => webmailService.move(folder, [uid], 'junk'), true)}>🚫</button>}
       </div>
 
+      {snap && <p className="gw-wm-snap" role="status">{snap}</p>}
       <header className="gw-wm-head">
         <h2>{mail.priority && <em className="gw-wm-badge is-urgent">긴급</em>}{mail.subject}</h2>
         <div className="gw-wm-sender">
