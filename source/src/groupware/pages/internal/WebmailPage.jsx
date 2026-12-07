@@ -416,7 +416,6 @@ export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDo
   const [files, setFiles] = useState([]);
   const [fwdParts, setFwdParts] = useState([]);
   const [quote, setQuote] = useState(null);
-  const [withQuote, setWithQuote] = useState(true);
   const [priority, setPriority] = useState(false);
   const [receipt, setReceipt] = useState(false);
   const [draftUid, setDraftUid] = useState(null);
@@ -445,8 +444,10 @@ export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDo
         setMeta({ in_reply_to: m.in_reply_to || null, references: m.references || null });
         return;
       }
-      const head = `<div style="font-size:12px;color:#555;margin:16px 0 6px;padding-top:8px;border-top:1px solid #d0d5dd">-----Original Message-----<br><b>보낸 사람:</b> ${escapeHtml(addrText([m.from]))}<br><b>보낸 날짜:</b> ${escapeHtml(fullDate(m.date))}<br><b>받는 사람:</b> ${escapeHtml(addrText(m.to))}${m.cc?.length ? `<br><b>참조:</b> ${escapeHtml(addrText(m.cc))}` : ''}<br><b>제목:</b> ${escapeHtml(m.subject)}</div>`;
-      setQuote({ head, body: bodyOf(m.html), attachments: m.attachments });
+      // 원본은 편집기 안에 이어 붙인다(따로 나눠 보여 주지 않음). 필요 없으면 쓰는 사람이 골라 지우면 된다(2026-12-07 대표 지시).
+      const head = `<p></p><p>-----Original Message-----<br><b>보낸 사람:</b> ${escapeHtml(addrText([m.from]))}<br><b>보낸 날짜:</b> ${escapeHtml(fullDate(m.date))}<br><b>받는 사람:</b> ${escapeHtml(addrText(m.to))}${m.cc?.length ? `<br><b>참조:</b> ${escapeHtml(addrText(m.cc))}` : ''}<br><b>제목:</b> ${escapeHtml(m.subject)}</p>`;
+      const quoted = `${head}<blockquote>${bodyOf(m.html)}</blockquote>`;
+      setQuote({ attachments: m.attachments });
       if (mode === 'forward') {
         setSubject(/^(fw|fwd):/i.test(m.subject) ? m.subject : `FW: ${m.subject}`);
         setFwdParts(m.attachments.map((a) => a.id));
@@ -460,7 +461,7 @@ export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDo
         } else setTo(main);
         setMeta({ in_reply_to: m.message_id || null, references: [m.references, m.message_id].filter(Boolean).join(' ') || null });
       }
-      setInitial(`<p></p>${signature}`);
+      setInitial(`<p></p>${signature}${quoted}`);
     }).catch((problem) => { if (alive) { setError(problem?.message || '원본 메일을 불러오지 못했습니다.'); setInitial(`<p></p>${signature}`); } });
     return () => { alive = false; };
   }, [mode, srcFolder, srcUid]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -484,11 +485,7 @@ export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDo
     setFiles(next);
   };
 
-  const finalHtml = () => {
-    let out = toEmailHtml(html);
-    if (quote && withQuote) out += `${quote.head}<blockquote style="margin:0;padding:0 0 0 12px;border-left:3px solid #d0d5dd">${quote.body}</blockquote>`;
-    return out;
-  };
+  const finalHtml = () => toEmailHtml(html);
   const payload = (draft) => ({
     to, cc, bcc, subject: subject.trim(), html: finalHtml(), priority, read_receipt: receipt, draft,
     draft_uid: draftUid, ...meta,
@@ -593,12 +590,6 @@ export function Compose({ mode, srcFolder, srcUid, presetTo, status, roles, onDo
       {initial === null
         ? <p className="gw-wm-empty">원본 메일을 불러오는 중…</p>
         : <MailEditor key={`${mode}-${srcUid}-${initial.length}`} initialHtml={initial} onChange={(v) => { if (html && v !== html) dirty.current = true; setHtml(v); }} onError={setError} minHeight={300} />}
-      {quote && (
-        <section className="gw-wm-quote">
-          <label className="gw-wm-check"><input type="checkbox" checked={withQuote} onChange={(e) => setWithQuote(e.target.checked)} /> 원본 메일 포함</label>
-          {withQuote && <div className="gw-wm-quote-preview"><MailFrame html={`${quote.head}<blockquote>${quote.body}</blockquote>`} title="원본 메일" minHeight={80} /></div>}
-        </section>
-      )}
       <p className="gw-wm-help">보내는 사람: {profile?.name ? `${profile.name} ` : ''}&lt;{status.email}&gt; · Ctrl+Enter 로 보내기</p>
     </form>
   );
