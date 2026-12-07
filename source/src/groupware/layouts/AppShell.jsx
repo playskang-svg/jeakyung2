@@ -176,7 +176,7 @@ function TopComm({ where }) {
   const talk = useTalkUnread();
   const items = [
     ['/webmail', '📬', 'E-mail', webmail],
-    ['/mailbox', '📮', '사내레터', mail],
+    ['/mailbox', '📮', '레터함', mail],
     ['/talk', '💬', '재경톡', talk],
   ];
   return (
@@ -213,7 +213,7 @@ function MobileMenu({ isSuperAdmin }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('gw-mnav-lock'); };
   }, [open]);
 
-  const comm = [['/webmail', '📬', 'E-mail', webmail], ['/mailbox', '📮', '사내레터', mail], ['/talk', '💬', '재경톡', talk]];
+  const comm = [['/webmail', '📬', 'E-mail', webmail], ['/mailbox', '📮', '레터함', mail], ['/talk', '💬', '재경톡', talk]];
   const items = MENU_ORDER.map((key) => GROUPWARE_NAVIGATION.find((item) => item.key === key)).filter(Boolean);
   if (isSuperAdmin) items.push(GROUPWARE_NAVIGATION.find((item) => item.key === 'admin'));
   const label = (item) => (item.key === 'dashboard' ? '그룹웨어 홈' : item.key === 'admin' ? '관리자 모드' : item.label);

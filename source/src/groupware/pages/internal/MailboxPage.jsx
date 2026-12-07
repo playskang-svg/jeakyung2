@@ -28,7 +28,7 @@ const dateLabel = (iso) => {
 };
 const fullDate = (iso) => new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 const reSubject = (subject) => (/^re:/i.test(subject) ? subject : `RE: ${subject}`);
-const BOXES = { all: '전체 레터함', inbox: '받은 레터함', sent: '보낸 레터함' };
+const BOXES = { all: '전체레터', inbox: '받은레터', sent: '보낸레터' };
 const EMPTY_TEXT = { all: '주고받은 레터가 없습니다.', inbox: '받은 레터가 없습니다.', sent: '보낸 레터가 없습니다.' };
 const listUrl = (box) => `/mailbox?box=${box || 'inbox'}`;
 
@@ -314,14 +314,14 @@ export default function MailboxPage() {
   const current = composing ? 'compose' : box;
   const menu = [
     ['all', '📂', '전체'],
-    ['inbox', '📥', '받은 레터함'],
-    ['sent', '📤', '보낸 레터함'],
+    ['inbox', '📥', '받은레터'],
+    ['sent', '📤', '보낸레터'],
   ];
 
   return (
     <div className="gw-mail">
-      <aside className="gw-mail-side" aria-label="사내레터 메뉴">
-        <h1>사내레터</h1>
+      <aside className="gw-mail-side" aria-label="레터함 메뉴">
+        <h1>레터함</h1>
         <Link to={`/mailbox?compose=1&box=${box}`} className={`gw-primary-button gw-mail-write${current === 'compose' && !params.get('reply') ? ' is-active' : ''}`}>✏️ 레터 쓰기</Link>
         <nav className="gw-mail-menu">
           {menu.map(([key, icon, label]) => {
