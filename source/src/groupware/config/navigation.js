@@ -18,7 +18,6 @@ export const GROUPWARE_NAVIGATION = [
   { key: 'certificates', label: '증명서 발급', path: '/certificates' },
   { key: 'files', label: '공유폴더', path: '/files', quick: 40 },
   { key: 'boards', label: '게시판', path: '/boards' },
-  { key: 'consignment', label: '지입업무', href: 'https://jeakyung.quv.kr/41', quick: 45 },
   { key: 'safety-eval', label: '적격수급평가', href: '/hl-safety-eval/', quick: 50 },
   { key: 'ceo', label: '대표님', href: 'https://jeakyung.quv.kr/17', quick: 60 },
   { key: 'payment-link', label: '결제 링크 발송', href: 'https://seller.payapp.kr/r/using_reg?payreqtype=krw', quick: 70 },
