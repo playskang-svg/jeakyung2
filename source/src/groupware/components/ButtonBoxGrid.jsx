@@ -17,8 +17,23 @@ function Thumbnail({ item }) {
   return <span className="gw-buttonbox-thumb-fallback" aria-hidden="true">{item.label.slice(0, 2)}</span>;
 }
 
-export default function ButtonBoxGrid({ box, items }) {
+// '2024년'처럼 연도로 시작하는 버튼(지입관리명부 등)은 최근 3개년만 보여 주고, 가장 최근 연도는 진하게 칠한다.
+// 지난 연도는 게시판 '지입관리명부' 분류에 글로 남아 있다. 연도가 아닌 버튼은 그대로 둔다.
+const YEAR_RE = /^(\d{4})\s*년/;
+const RECENT_YEARS = 3;
+export function limitYearButtons(items) {
+  const years = [...new Set(items.map((i) => Number(YEAR_RE.exec(i.label ?? '')?.[1])).filter(Boolean))].sort((a, b) => b - a);
+  if (!years.length) return items;
+  const keep = new Set(years.slice(0, RECENT_YEARS));
+  return items
+    .filter((i) => { const y = Number(YEAR_RE.exec(i.label ?? '')?.[1]); return !y || keep.has(y); })
+    .map((i) => (Number(YEAR_RE.exec(i.label ?? '')?.[1]) === years[0] ? { ...i, is_latest_year: true } : i));
+}
+const latestClass = (item) => (item.is_latest_year ? ' is-latest-year' : '');
+
+export default function ButtonBoxGrid({ box, items: rawItems }) {
   const [openItem, setOpenItem] = useState(null);
+  const items = rawItems ? limitYearButtons(rawItems) : rawItems;
 
   // 아직 채우지 않은 버튼 줄은 아무것도 그리지 않는다. 빈 안내 상자가
   // 탭마다 자리를 차지하면 볼 것이 없는데 화면만 길어진다.
@@ -50,7 +65,7 @@ export default function ButtonBoxGrid({ box, items }) {
         <ul className="gw-buttonbox gw-buttonbox--list">
           {items.map((item) => (
             <li key={item.id}>
-              <Trigger item={item} className="gw-buttonbox-list-row">
+              <Trigger item={item} className={`gw-buttonbox-list-row${latestClass(item)}`}>
                 <span>
                   <strong>{item.label}</strong>
                   {item.description && <small>{item.description}</small>}
@@ -71,7 +86,7 @@ export default function ButtonBoxGrid({ box, items }) {
         <ul className="gw-buttonbox gw-buttonbox--tiles">
           {items.map((item) => (
             <li key={item.id}>
-              <Trigger item={item} className="gw-buttonbox-tile">
+              <Trigger item={item} className={`gw-buttonbox-tile${latestClass(item)}`}>
                 <strong>{item.label}</strong>
                 {item.description && <span>{item.description}</span>}
               </Trigger>
@@ -89,7 +104,7 @@ export default function ButtonBoxGrid({ box, items }) {
       <ul className="gw-buttonbox gw-buttonbox--cards">
         {items.map((item) => (
           <li key={item.id}>
-            <Trigger item={item} className="gw-buttonbox-card">
+            <Trigger item={item} className={`gw-buttonbox-card${latestClass(item)}`}>
               <span className="gw-buttonbox-thumb"><Thumbnail item={item} /></span>
               <span className="gw-buttonbox-card-body">
                 <strong>{item.label}</strong>

@@ -8417,3 +8417,13 @@ body.gw-mnav-lock { overflow: hidden; }
 .gw-cert-company-pick button { flex: 1 1 auto; min-height: 40px; padding: 8px 10px; border: 1px solid #d5dae6; border-radius: 10px; background: #f7f8fb; font-size: 13px; cursor: pointer; }
 .gw-cert-company-pick button.is-active { border-color: #2f5bd3; background: #eef3ff; color: #1d3f9e; font-weight: 700; }
 .gw-cert-settings .gw-cert-company-pick { margin-top: 12px; }
+
+/* 버튼 박스: 연도 버튼(지입관리명부 등) 중 가장 최근 연도는 진하게 */
+.gw-buttonbox--cards .gw-buttonbox-card.is-latest-year { border: 2px solid #0b1560; box-shadow: 0 8px 22px rgba(11, 21, 96, .22); }
+.gw-buttonbox-card.is-latest-year .gw-buttonbox-thumb { background: linear-gradient(135deg, #040934, #0b1560); }
+.gw-buttonbox-card.is-latest-year .gw-buttonbox-card-body { background: #0b1560; color: #fff; }
+.gw-buttonbox-card.is-latest-year .gw-buttonbox-card-desc { color: #d7defa; }
+.gw-buttonbox-card.is-latest-year strong::after,
+.gw-buttonbox-tile.is-latest-year strong::after,
+.gw-buttonbox-list-row.is-latest-year strong::after { content: '최신'; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #ffcf33; color: #0b1560; font-size: 11px; font-weight: 800; vertical-align: 2px; }
+.gw-buttonbox-tile.is-latest-year, .gw-buttonbox-list-row.is-latest-year { background: #0b1560 !important; color: #fff !important; border-color: #0b1560 !important; }
