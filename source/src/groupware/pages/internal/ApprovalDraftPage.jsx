@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { approvalService } from '../../services/approvalService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import CredentialQuickAdd from '../../components/approval/CredentialQuickAdd.jsx';
 
 function bodyToText(bodyJson) {
   return (bodyJson?.content ?? []).flatMap((node) => node.content ?? []).map((node) => node.text ?? '').join('\n');
@@ -30,6 +31,10 @@ export default function ApprovalDraftPage({ isEdit = false }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState('');
+  const [credentials, setCredentials] = useState([]);
+  const [showCredAdd, setShowCredAdd] = useState(false);
+
+  useEffect(() => { approvalService.getCredentials().then(setCredentials).catch(() => setCredentials([])); }, []);
 
   useEffect(() => {
     let active = true;
@@ -237,243 +242,163 @@ export default function ApprovalDraftPage({ isEdit = false }) {
   if (loading) return <p className="gw-empty-state" role="status">기안 작성 화면을 불러오고 있습니다.</p>;
   if (!loading && catalog.templates.length === 0) return <div className="gw-notice gw-notice--warning">게시된 결재 양식이 없습니다. 관리자에게 양식 발행을 요청해 주세요.</div>;
 
+  const userLabel = (u) => `${u.name} · ${u.position_name || u.job_title_name || '직급 미등록'}${u.department_name ? ` (${u.department_name})` : ''}`;
+  const usedIds = new Set([...(customLines ?? []).flatMap((l) => l.assignee_user_ids ?? []), ...references.map((r) => r.user_id)]);
+  const pickable = catalog.users.filter((u) => u.id !== auth.user?.id && !usedIds.has(u.id));
+  const addApprover = (userId) => {
+    if (!userId) return;
+    setCustomLines((cur) => {
+      const base = cur ?? [];
+      return [...base, { step_order: base.length + 1, step_kind: 'approval', line_mode: 'sequential', required_count: 1, is_blocking: true, assignee_user_ids: [userId] }];
+    });
+  };
+  const addRef = (userId, type) => { if (userId && !references.some((r) => r.user_id === userId)) setReferences((cur) => [...cur, { user_id: userId, reference_type: type }]); };
+  const recentPreset = (() => { try { return JSON.parse(localStorage.getItem('jeakyung-approval-recent') || 'null'); } catch { return null; } })();
+  const presetOptions = [...(recentPreset ? [recentPreset] : []), ...savedPresets];
+  const nameOf = (id) => catalog.users.find((u) => u.id === id)?.name ?? '지정 사용자';
+  const defaultCred = credentials.find((c) => c.is_default) ?? credentials[0];
+
+  const UserPicker = ({ placeholder, onPick }) => (
+    <select className="gw-line-picker" value="" onChange={(e) => { onPick(e.target.value); e.target.value = ''; }} aria-label={placeholder}>
+      <option value="">{placeholder}</option>
+      {executiveUsers.filter((u) => !usedIds.has(u.id)).length > 0 && (
+        <optgroup label="주요 결재자">
+          {executiveUsers.filter((u) => !usedIds.has(u.id)).map((u) => <option key={`x-${u.id}`} value={u.id}>{userLabel(u)}</option>)}
+        </optgroup>
+      )}
+      <optgroup label="전체 직원">
+        {pickable.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
+      </optgroup>
+    </select>
+  );
+
   return (
-    <article className="gw-approval-page" aria-labelledby="approval-draft-title">
-      <header className="gw-approval-heading">
-        <div>
-          <span className="gw-eyebrow">APPROVAL DRAFT</span>
-          <h1 id="approval-draft-title">{isEdit ? '기안서 수정' : '새 기안 작성'}</h1>
-          <p>양식에 맞춰 내용을 작성한 후 아래에서 결재선을 지정해 주세요.</p>
+    <article className="gw-approval-page gw-draft-simple" aria-labelledby="approval-draft-title">
+      <header className="gw-draft-bar">
+        <h1 id="approval-draft-title">{isEdit ? '기안서 수정' : '새 기안'}</h1>
+        <div className="gw-draft-cred">
+          {defaultCred ? (
+            <>{defaultCred.preview_url && <img src={defaultCred.preview_url} alt="내 결재 도장·서명" />}<span>{defaultCred.label}</span></>
+          ) : <span className="gw-draft-cred-none">도장·서명 미등록</span>}
+          <button type="button" className="gw-link-button" onClick={() => setShowCredAdd((v) => !v)}>{defaultCred ? '변경·추가' : '지금 등록'}</button>
         </div>
-        <div className="gw-admin-actions">
-          <button className="gw-secondary-button" type="button" onClick={() => navigate('/approval/outbox')}>목록 보기</button>
+        <div className="gw-draft-bar-actions">
+          <button className="gw-secondary-button" type="button" onClick={() => navigate('/approval/outbox')}>목록</button>
           <button className="gw-secondary-button" type="button" disabled={submitting} onClick={() => save()}>임시 저장</button>
-          <button className="gw-primary-button" type="button" disabled={submitting} onClick={() => save({ submit: true })}>{submitting ? '처리 중…' : '기안 요청'}</button>
+          <button className="gw-primary-button" type="button" disabled={submitting} onClick={() => save({ submit: true })}>{submitting ? '처리 중…' : '기안 올리기'}</button>
         </div>
       </header>
 
-      {/* 양식·제목 */}
-      <section className="gw-approval-card">
-        <div className="gw-admin-form-grid">
-          <label className="gw-field">
-            <span>결재 양식</span>
-            <select value={selectedTemplateId} disabled={isEdit} onChange={(event) => { setSelectedTemplateId(event.target.value); setFormData({}); setCustomLines(null); }}>
-              {catalog.templates.map((item) => <option key={item.id} value={item.id}>{item.category_name} · {item.name}</option>)}
-            </select>
-          </label>
-          <label className="gw-field gw-field--full">
-            <span>제목</span>
-            <input maxLength="240" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="기안서 제목" />
-          </label>
-        </div>
-      </section>
+      {showCredAdd && (
+        <section className="gw-approval-card gw-draft-cred-add">
+          <CredentialQuickAdd existingCount={credentials.length} onSaved={(items) => { setCredentials(items); setShowCredAdd(false); }} onCancel={() => setShowCredAdd(false)} />
+        </section>
+      )}
 
-      {/* 양식 입력 */}
-      <section className="gw-approval-card">
-        <h2>양식 입력</h2>
-        <div className="gw-approval-form-grid">
-          {fields.map((field) => (
-            <ApprovalField key={field.key} field={field} value={formData[field.key] ?? ''} onChange={(value) => setFormData((cur) => ({ ...cur, [field.key]: value }))} />
-          ))}
-        </div>
-        <label className="gw-field">
-          <span>상세 내용</span>
-          <textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="기안 배경, 요청 사항과 참고 내용을 작성하세요." />
-        </label>
-      </section>
-
-      {/* 결재선 */}
-      <section className="gw-approval-card">
-        <div className="gw-approval-card-heading">
-          <div>
-            <h2>결재선 지정</h2>
-            <p>등록된 직원을 콤보박스 목록에서 바로 선택하거나 추천 결재자(대표이사/이사/지사장/팀장 등)를 클릭하여 지정할 수 있습니다.</p>
-          </div>
-          <button className="gw-secondary-button" type="button" onClick={() => { setCustomLines((cur) => cur === null ? [] : null); setApproverSearch(''); }}>
-            {customLines === null ? '직접 지정' : '양식 기본값 사용'}
-          </button>
-        </div>
-
-        {customLines === null ? (
-          <div className="gw-approval-line-preview">
-            {lines.map((line, index) => (
-              <div key={`${line.step_order}-${index}`}>
-                <span>{line.step_order ?? index + 1}</span>
-                <div>
-                  <strong>{stepKindLabel(line.step_kind)}</strong>
-                  <p>{lineTargetLabel(line, userNames)} · {lineModeLabel(line)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <>
-            {/* 주요 결재자 (대표이사, 사장, 이사, 지사장, 본부장, 팀장 등) 빠른 선택 목록 */}
-            {executiveUsers.length > 0 && (
-              <div style={{ marginBottom: '0.85rem', padding: '0.65rem 0.85rem', background: '#f5f7ff', borderRadius: '8px', border: '1px solid #dce4ff' }}>
-                <span style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', color: 'var(--gw-blue-700)', marginBottom: '0.4rem' }}>
-                  👔 주요 결재자 (대표이사·이사·지사장·팀장 등) 빠른 선택
-                </span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  {executiveUsers.map((user) => (
-                    <button
-                      key={user.id}
-                      type="button"
-                      className="gw-secondary-button"
-                      style={{ fontSize: '0.8rem', padding: '0.3rem 0.6rem', background: '#fff' }}
-                      onClick={() => {
-                        setCustomLines((cur) => [...cur, { step_order: cur.length + 1, step_kind: 'approval', line_mode: 'sequential', required_count: 1, is_blocking: true, assignee_user_ids: [user.id] }]);
-                      }}
-                    >
-                      + {user.name} <small style={{ color: 'var(--gw-muted)' }}>({user.position_name || user.department_name || '임원/팀장'})</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 결재자 콤보박스 선택 */}
-            <label className="gw-field">
-              <span>결재자 선택 (등록된 직원 콤보박스)</span>
-              <select
-                onChange={(event) => {
-                  const userId = event.target.value;
-                  if (!userId) return;
-                  setCustomLines((cur) => [...cur, { step_order: cur.length + 1, step_kind: 'approval', line_mode: 'sequential', required_count: 1, is_blocking: true, assignee_user_ids: [userId] }]);
-                  event.target.value = '';
-                }}
-              >
-                <option value="">-- 등록된 직원 콤보박스에서 결재자 선택 --</option>
-                {catalog.users
-                  .filter((user) => user.id !== auth.user?.id && !new Set((customLines ?? []).flatMap((l) => l.assignee_user_ids ?? [])).has(user.id))
-                  .map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name} · {user.position_name || user.job_title_name || '직급 미등록'} ({user.department_name || '소속 미등록'})
-                    </option>
-                  ))}
-              </select>
-            </label>
-
-            <div className="gw-custom-approval-lines">
-              {customLines.map((line, index) => {
-                const user = catalog.users.find((item) => item.id === line.assignee_user_ids?.[0]);
-                return (
-                  <div key={`${line.assignee_user_ids?.[0]}-${index}`}>
-                    <span>{index + 1}</span>
-                    <div>
-                      <strong>{user?.name ?? '지정 사용자'}</strong>
-                      <small>{user?.department_name ?? '소속 미등록'} · {user?.position_name ?? '직급 미등록'}</small>
-                    </div>
-                    <div className="gw-admin-actions">
-                      <button type="button" disabled={index === 0} onClick={() => setCustomLines(moveItem(customLines, index, index - 1))}>위로</button>
-                      <button type="button" disabled={index === customLines.length - 1} onClick={() => setCustomLines(moveItem(customLines, index, index + 1))}>아래로</button>
-                      <button type="button" onClick={() => setCustomLines(customLines.filter((_, i) => i !== index))}>삭제</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {customLines.length === 0 && <p className="gw-empty-state">위 콤보박스에서 결재자를 순서대로 선택해 주세요.</p>}
-          </>
-        )}
-      </section>
-
-      {/* 참조·열람자 */}
-      <section className="gw-approval-card">
-        <h2>참조·열람자</h2>
-        <label className="gw-field">
-          <span>참조자 선택 (등록된 직원 콤보박스)</span>
-          <select
-            onChange={(event) => {
-              const userId = event.target.value;
-              if (!userId) return;
-              if (!references.some((r) => r.user_id === userId)) {
-                setReferences((cur) => [...cur, { user_id: userId, reference_type: 'reference' }]);
-              }
-              event.target.value = '';
-            }}
-          >
-            <option value="">-- 등록된 직원 콤보박스에서 참조자 선택 --</option>
-            {catalog.users
-              .filter((user) => user.id !== auth.user?.id && !references.some((r) => r.user_id === user.id))
-              .map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name} · {user.position_name || user.job_title_name || '직급 미등록'} ({user.department_name || '소속 미등록'})
-                </option>
-              ))}
+      <section className="gw-approval-card gw-draft-sheet">
+        <div className="gw-draft-row">
+          <label className="gw-draft-label" htmlFor="draft-template">양식</label>
+          <select id="draft-template" value={selectedTemplateId} disabled={isEdit} onChange={(event) => { setSelectedTemplateId(event.target.value); setFormData({}); setCustomLines(null); }}>
+            {catalog.templates.map((item) => <option key={item.id} value={item.id}>{item.category_name} · {item.name}</option>)}
           </select>
-        </label>
-        <div className="gw-reference-chips">
-          {references.map((item) => {
-            const user = catalog.users.find((c) => c.id === item.user_id);
-            return (
-              <div key={item.user_id}>
-                <strong>{user?.name ?? '사용자'}</strong>
-                <select aria-label={`${user?.name ?? '사용자'} 권한`} value={item.reference_type} onChange={(event) => setReferences((cur) => cur.map((c) => c.user_id === item.user_id ? { ...c, reference_type: event.target.value } : c))}>
-                  <option value="reference">참조</option>
-                  <option value="reader">열람</option>
-                </select>
-                <button type="button" onClick={() => setReferences((cur) => cur.filter((c) => c.user_id !== item.user_id))}>삭제</button>
-              </div>
-            );
-          })}
+        </div>
+        <div className="gw-draft-row">
+          <label className="gw-draft-label" htmlFor="draft-title">제목</label>
+          <input id="draft-title" maxLength="240" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="기안서 제목" />
+        </div>
+
+        {/* 결재선: 한 줄씩, 칩 + 선택 상자 */}
+        <div className="gw-draft-row gw-draft-line">
+          <span className="gw-draft-label">결재</span>
+          <div className="gw-chip-row">
+            {customLines === null ? (
+              lines.length > 0
+                ? lines.map((line, index) => <span key={`d-${index}`} className="gw-chip is-default">{index + 1}. {lineTargetLabel(line, userNames)}</span>)
+                : <span className="gw-chip-hint">결재자를 고르세요</span>
+            ) : customLines.map((line, index) => (
+              <span key={`${line.assignee_user_ids?.[0]}-${index}`} className="gw-chip is-approver">
+                <b>{index + 1}</b>{nameOf(line.assignee_user_ids?.[0])}
+                {index > 0 && <button type="button" aria-label="앞으로" onClick={() => setCustomLines(moveItem(customLines, index, index - 1))}>‹</button>}
+                {index < customLines.length - 1 && <button type="button" aria-label="뒤로" onClick={() => setCustomLines(moveItem(customLines, index, index + 1))}>›</button>}
+                <button type="button" aria-label="빼기" onClick={() => setCustomLines(customLines.filter((_, i) => i !== index).map((l, i) => ({ ...l, step_order: i + 1 })))}>×</button>
+              </span>
+            ))}
+            <UserPicker placeholder="+ 결재자" onPick={addApprover} />
+            {presetOptions.length > 0 && (
+              <select className="gw-line-picker is-preset" value="" aria-label="저장한 결재선 불러오기" onChange={(e) => { applyPreset(presetOptions.find((p) => p.id === e.target.value)); e.target.value = ''; }}>
+                <option value="">저장한 결재선</option>
+                {presetOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            )}
+            {customLines?.length > 0 && <button type="button" className="gw-link-button" onClick={saveCurrentPreset}>결재선 저장</button>}
+            {customLines !== null && lines.length > 0 && <button type="button" className="gw-link-button" onClick={() => setCustomLines(null)}>양식 기본값</button>}
+          </div>
+        </div>
+        <div className="gw-draft-row gw-draft-line">
+          <span className="gw-draft-label">참조</span>
+          <div className="gw-chip-row">
+            {references.filter((r) => r.reference_type === 'reference').map((r) => (
+              <span key={r.user_id} className="gw-chip">{nameOf(r.user_id)}<button type="button" aria-label="빼기" onClick={() => setReferences((cur) => cur.filter((c) => c.user_id !== r.user_id))}>×</button></span>
+            ))}
+            <UserPicker placeholder="+ 참조자" onPick={(id) => addRef(id, 'reference')} />
+          </div>
+        </div>
+        <div className="gw-draft-row gw-draft-line">
+          <span className="gw-draft-label">수신</span>
+          <div className="gw-chip-row">
+            {references.filter((r) => r.reference_type === 'reader').map((r) => (
+              <span key={r.user_id} className="gw-chip">{nameOf(r.user_id)}<button type="button" aria-label="빼기" onClick={() => setReferences((cur) => cur.filter((c) => c.user_id !== r.user_id))}>×</button></span>
+            ))}
+            <UserPicker placeholder="+ 수신자" onPick={(id) => addRef(id, 'reader')} />
+          </div>
+        </div>
+        <p className="gw-draft-note">기안을 올리면 결재자는 자기 차례에, 참조·수신자는 바로 팝업으로 문서를 받습니다.</p>
+      </section>
+
+      {/* 양식 입력: 위에서 아래로 한 줄씩, 넓게 */}
+      <section className="gw-approval-card gw-draft-sheet">
+        {fields.map((field) => (
+          <ApprovalField key={field.key} field={field} value={formData[field.key] ?? ''} onChange={(value) => setFormData((cur) => ({ ...cur, [field.key]: value }))} />
+        ))}
+        <div className="gw-draft-row gw-draft-row--stack">
+          <label className="gw-draft-label" htmlFor="draft-body">내용</label>
+          <textarea id="draft-body" className="gw-draft-body" value={body} onChange={(event) => setBody(event.target.value)} onInput={autoGrow} placeholder="기안 배경, 요청 사항, 참고 내용을 적어 주세요." />
+        </div>
+        <div className="gw-draft-row">
+          <span className="gw-draft-label">첨부</span>
+          <div className="gw-draft-files">
+            {existingAttachments.map((item) => (
+              <span key={item.id} className="gw-chip">
+                <a href={item.download_url} target="_blank" rel="noreferrer">📎 {item.original_name}</a>
+                <button type="button" aria-label="첨부 삭제" onClick={async () => {
+                  try { await approvalService.deleteAttachment(item.id); setExistingAttachments((prev) => prev.filter((a) => a.id !== item.id)); }
+                  catch (error) { setStatus(`첨부파일 삭제에 실패했습니다. ${error?.message ?? ''}`); }
+                }}>×</button>
+              </span>
+            ))}
+            {attachmentFiles.map((file) => <span key={`${file.name}-${file.size}`} className="gw-chip is-new">📎 {file.name} <small>{formatBytes(file.size)}</small></span>)}
+            <label className="gw-link-button gw-file-pick">+ 파일 (최대 10개, 20MB)
+              <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.zip,.docx,.xlsx,.hwp,.pptx" onChange={(event) => setAttachmentFiles(Array.from(event.target.files ?? []).slice(0, 10))} />
+            </label>
+          </div>
         </div>
       </section>
 
-      {/* 첨부파일 */}
-      <section className="gw-approval-card">
-        <h2>첨부파일</h2>
-        {existingAttachments.length > 0 && (
-          <div style={{ marginBottom: '1rem' }}>
-            <h3 style={{ marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--gw-text-secondary)' }}>등록된 첨부파일</h3>
-            <ul className="gw-approval-attachments">
-              {existingAttachments.map((item) => (
-                <li key={item.id}>
-                  <div>
-                    <strong>{item.original_name}</strong>
-                    <span>{formatBytes(item.file_size)}</span>
-                  </div>
-                  <div className="gw-admin-actions">
-                    <a className="gw-secondary-button" href={item.download_url} target="_blank" rel="noreferrer">다운로드</a>
-                    <button className="gw-secondary-button" type="button" onClick={async () => {
-                      try {
-                        await approvalService.deleteAttachment(item.id);
-                        setExistingAttachments((prev) => prev.filter((a) => a.id !== item.id));
-                      } catch (error) {
-                        setStatus(`첨부파일 삭제에 실패했습니다. ${error?.message ?? ''}`);
-                      }
-                    }}>삭제</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <label className="gw-field">
-          <span>{existingAttachments.length > 0 ? '새 파일 추가 (최대 10개, 파일당 20MB)' : '파일 선택 (최대 10개, 파일당 20MB)'}</span>
-          <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.zip,.docx,.xlsx" onChange={(event) => setAttachmentFiles(Array.from(event.target.files ?? []).slice(0, 10))} />
-        </label>
-        {attachmentFiles.length > 0 && (
-          <ul className="gw-file-selection">
-            {attachmentFiles.map((file) => (
-              <li key={`${file.name}-${file.size}`}>
-                <span>{file.name}</span>
-                <small>{formatBytes(file.size)}</small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="gw-admin-actions" style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-        <button className="gw-secondary-button" type="button" onClick={() => navigate('/approval/outbox')}>목록 보기</button>
+      <div className="gw-draft-foot">
+        <button className="gw-secondary-button" type="button" onClick={() => navigate('/approval/outbox')}>목록</button>
         <button className="gw-secondary-button" type="button" disabled={submitting} onClick={() => save()}>임시 저장</button>
-        <button className="gw-primary-button" type="button" disabled={submitting} onClick={() => save({ submit: true })}>{submitting ? '처리 중…' : '기안 요청'}</button>
+        <button className="gw-primary-button" type="button" disabled={submitting} onClick={() => save({ submit: true })}>{submitting ? '처리 중…' : '기안 올리기'}</button>
       </div>
 
       {status && <p className="gw-form-status" role="status">{status}</p>}
     </article>
   );
+}
+
+function autoGrow(event) {
+  const el = event.currentTarget;
+  el.style.height = 'auto';
+  el.style.height = `${Math.max(el.scrollHeight, 360)}px`;
 }
 
 function moveItem(items, from, to) {
@@ -490,10 +415,11 @@ function formatBytes(value) {
 }
 
 function ApprovalField({ field, value, onChange }) {
-  const common = { required: Boolean(field.required), value, onChange: (event) => onChange(event.target.value) };
-  if (field.type === 'textarea') return <label className="gw-field gw-field--full"><span>{field.label}{field.required ? ' *' : ''}</span><textarea {...common} /></label>;
-  if (field.type === 'select') return <label className="gw-field"><span>{field.label}{field.required ? ' *' : ''}</span><select {...common}><option value="">선택</option>{(field.options ?? []).map((option) => <option key={option.value ?? option} value={option.value ?? option}>{option.label ?? option}</option>)}</select></label>;
-  return <label className="gw-field"><span>{field.label}{field.required ? ' *' : ''}</span><input type={['number', 'date', 'text'].includes(field.type) ? field.type : 'text'} {...common} /></label>;
+  const common = { id: `f-${field.key}`, required: Boolean(field.required), value, onChange: (event) => onChange(event.target.value) };
+  const label = <label className="gw-draft-label" htmlFor={`f-${field.key}`}>{field.label}{field.required ? ' *' : ''}</label>;
+  if (field.type === 'textarea') return <div className="gw-draft-row gw-draft-row--stack">{label}<textarea {...common} className="gw-draft-area" onInput={autoGrow} /></div>;
+  if (field.type === 'select') return <div className="gw-draft-row">{label}<select {...common}><option value="">선택</option>{(field.options ?? []).map((option) => <option key={option.value ?? option} value={option.value ?? option}>{option.label ?? option}</option>)}</select></div>;
+  return <div className="gw-draft-row">{label}<input type={['number', 'date', 'text'].includes(field.type) ? field.type : 'text'} {...common} /></div>;
 }
 
 const stepKindLabel = (kind) => ({ approval: '결재', agreement: '합의', cooperation: '협조' }[kind] ?? kind);

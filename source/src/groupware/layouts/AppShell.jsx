@@ -13,6 +13,7 @@ import { supabase } from '../lib/supabase.js';
 import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/approvalService.js';
 import PopupLayer from '../../shared/popup/PopupLayer.jsx';
 import LiveAlerts from '../components/LiveAlerts.jsx';
+import ApprovalPopup from '../components/approval/ApprovalPopup.jsx';
 import { useMailUnread, useTalkUnread, useWebmailUnread } from '../context/ChatLauncherContext.jsx';
 import { getQuickLinks } from '../services/quickLinkService.js';
 import { quickLinkIcon } from '../config/quickLinkIcons.js';
@@ -118,6 +119,7 @@ export default function AppShell() {
           <Outlet />
         </main>
         <LiveAlerts />
+        <ApprovalPopup />
       </div>
     </div>
   );
