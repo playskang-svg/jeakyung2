@@ -8487,3 +8487,17 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 
 /* 2026-12-07: 커스텀 명함 그림은 올린 그림 비율 그대로(94x54mm 재단 여유본 포함) */
 .gw-card-custom-img { aspect-ratio: auto !important; height: auto !important; object-fit: contain !important; }
+
+/* 2026-12-08 대표 지시: 모바일 상단 로고 오른쪽 빈자리에 '재경솔루션' 제목을 보인다 */
+@media (max-width: 760px) {
+  body.groupware-root .gw-topbar .gw-topbar-title { flex: 0 1 auto; min-width: 0; }
+  body.groupware-root .gw-topbar .gw-topbar-tools { flex: none; }
+  /* 아주 좁은 화면(≤360px)에서 예전 규칙이 ☰ 단추까지 숨기던 문제 */
+  body.groupware-root .gw-topbar-tools > .gw-mnav-toggle { display: inline-grid !important; }
+  body.groupware-root .gw-topbar .gw-brand-copy { display: grid; min-width: 0; }
+  body.groupware-root .gw-topbar .gw-brand-copy strong { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.groupware-root .gw-topbar .gw-brand-copy small { margin-top: 2px; font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 340px) {
+  body.groupware-root .gw-topbar .gw-brand-copy small { display: none; }
+}
