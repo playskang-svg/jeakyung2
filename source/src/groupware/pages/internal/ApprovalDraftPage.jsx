@@ -245,6 +245,9 @@ export default function ApprovalDraftPage({ isEdit = false }) {
   const userLabel = (u) => `${u.name} · ${u.position_name || u.job_title_name || '직급 미등록'}${u.department_name ? ` (${u.department_name})` : ''}`;
   const usedIds = new Set([...(customLines ?? []).flatMap((l) => l.assignee_user_ids ?? []), ...references.map((r) => r.user_id)]);
   const pickable = catalog.users.filter((u) => u.id !== auth.user?.id && !usedIds.has(u.id));
+  const RANKS = ['대표', '사장', '이사', '전무', '상무', '지사장', '본부장', '센터장', '팀장', '부장', '차장', '과장'];
+  const execs = pickable.filter((u) => RANKS.some((r) => `${u.position_name ?? ''} ${u.job_title_name ?? ''}`.includes(r)));
+  const execIds = new Set(execs.map((u) => u.id));
   const addApprover = (userId) => {
     if (!userId) return;
     setCustomLines((cur) => {
@@ -261,13 +264,13 @@ export default function ApprovalDraftPage({ isEdit = false }) {
   const UserPicker = ({ placeholder, onPick }) => (
     <select className="gw-line-picker" value="" onChange={(e) => { onPick(e.target.value); e.target.value = ''; }} aria-label={placeholder}>
       <option value="">{placeholder}</option>
-      {executiveUsers.filter((u) => !usedIds.has(u.id)).length > 0 && (
+      {execs.length > 0 && (
         <optgroup label="주요 결재자">
-          {executiveUsers.filter((u) => !usedIds.has(u.id)).map((u) => <option key={`x-${u.id}`} value={u.id}>{userLabel(u)}</option>)}
+          {execs.map((u) => <option key={`x-${u.id}`} value={u.id}>{userLabel(u)}</option>)}
         </optgroup>
       )}
-      <optgroup label="전체 직원">
-        {pickable.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
+      <optgroup label={execs.length > 0 ? '그 외 직원' : '직원'}>
+        {pickable.filter((u) => !execIds.has(u.id)).map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
       </optgroup>
     </select>
   );
