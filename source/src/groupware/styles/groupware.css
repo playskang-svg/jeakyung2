@@ -8477,11 +8477,16 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 .gw-mnav-sub-empty { padding: 8px 10px; color: #8a94a8; font-size: 13px; }
 /* 소통 단추(E-mail·재경톡·레터): 데스크탑은 프로필 줄 빈자리에, 그보다 좁으면 '페이지' 상자 앞에 둔다. */
 .gw-profile-comm { display: none; }
-@media (min-width: 1024px) {
-  .gw-profile-card-hero { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
-  .gw-profile-comm { display: flex; justify-content: center; min-width: 0; }
+/* 2026-12-08: 소통 단추가 이름 줄·출퇴근 시계 위로 겹쳐 보이던 문제.
+   단추 칸은 제 크기(auto)를 지키고 줄어드는 쪽은 이름·연락처 칸(minmax 0).
+   단추 셋을 둘 자리가 넉넉한 1280px 이상에서만 프로필 줄에 두고,
+   그보다 좁으면 '페이지' 상자 앞에 둔다. */
+@media (min-width: 1280px) {
+  .gw-profile-card-hero { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+  .gw-profile-card-hero > div:nth-child(2) { min-width: 0; }
+  .gw-profile-comm { display: flex; justify-content: flex-end; min-width: 0; }
   .gw-quickgroup--profile { width: auto; flex-wrap: nowrap; }
-  .gw-quickgroup--profile .gw-quickbtn.is-unified { flex: 0 0 auto; min-width: 104px; min-height: 46px; padding: 8px 16px; }
+  .gw-quickgroup--profile .gw-quickbtn.is-unified { flex: 0 0 auto; min-width: 0; min-height: 46px; padding: 8px 14px; }
   .gw-quickgroup--inpanel { display: none !important; }
 }
 
