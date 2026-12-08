@@ -9,6 +9,7 @@ export const SERVICE_NAMES = {
   transport: '기업운송',
   storage: '보관물류',
   consulting: '물류컨설팅',
+  ax: '물류업무 자동화(AX)',
 };
 
 export const serviceName = (key) => SERVICE_NAMES[key] ?? '';

@@ -98,6 +98,30 @@ export default function ServicesSection() {
           <ServiceColumns serviceKey="consulting" serviceName={SERVICE_NAMES.consulting} mode="paged" />
           <ServiceMore serviceKey="consulting" />
         </article>
+
+        {/* 물류업무 자동화(AX): 진단·구축은 업무자동화 파트너(비즈헬프온)의 자동화 페이지로 보낸다.
+            서비스 글 목록이 없어 칼럼 띠는 두지 않는다. */}
+        <article className="service-card service-ax reveal">
+          <div className="service-card-top">
+            <span>06</span>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="4" /><path d="M19 19h10v10H19zM18 6v6M30 6v6M18 36v6M30 36v6M6 18h6M6 30h6M36 18h6M36 30h6" /></svg>
+          </div>
+          <div>
+            <p className="service-label">Logistics AX · AI automation</p>
+            <h3>물류업무 자동화(AX)</h3>
+            <p>전표·엑셀 정리, 배차 일정 초안, 주문·정산 대조처럼 반복되는 물류 업무를 진단하고, 지금 쓰는 방식에 맞춰 필요한 단계부터 AI 자동화를 도입합니다.</p>
+          </div>
+          <a
+            className="service-more"
+            href="https://on.bizhelp.kr/automation?utm_source=jeakyung&utm_medium=home&utm_campaign=ax_service"
+            target="_blank"
+            rel="noopener"
+            data-service={SERVICE_NAMES.ax}
+            aria-label={`${SERVICE_NAMES.ax} 자세히 보기, 새 창`}
+          >
+            자세히 보기 <span aria-hidden="true">↗</span>
+          </a>
+        </article>
       </div>
     </div>
   );

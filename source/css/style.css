@@ -1316,6 +1316,13 @@ p {
     gap: 18px;
 }
 
+/* 06 물류업무 자동화(AX): 데스크탑에서는 한 줄을 다 쓰는 넓은 카드로 둔다. */
+.service-grid .service-card.service-ax {
+    grid-column: 1 / -1;
+    min-height: 0;
+    gap: 28px;
+}
+
 .service-card {
     display: flex;
     flex-direction: column;
@@ -2239,6 +2246,11 @@ p {
 
     .service-card:last-child {
         grid-column: span 2;
+    }
+
+    /* 카드가 여섯 장이면 두 열로 딱 떨어진다. AX 카드는 05와 나란히 둔다. */
+    .service-grid .service-card.service-ax {
+        grid-column: auto;
     }
 
     .audience-layout,

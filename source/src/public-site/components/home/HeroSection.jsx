@@ -54,6 +54,7 @@ export default function HeroSection() {
             <li><span>03</span> 기업운송</li>
             <li><span>04</span> 보관물류</li>
             <li><span>05</span> 물류컨설팅</li>
+            <li><span>06</span> 물류업무 자동화(AX)</li>
           </ol>
         </div>
       </div>

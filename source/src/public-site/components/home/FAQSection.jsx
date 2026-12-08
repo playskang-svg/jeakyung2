@@ -8,7 +8,7 @@ export default function FAQSection() {
       <div className="faq-list reveal">
         <details>
           <summary>어떤 물류 서비스를 확인할 수 있나요?<span aria-hidden="true" /></summary>
-          <p>3PL 물류대행, 신선식품 풀필먼트, 기업운송, 보관물류와 물류컨설팅을 확인할 수 있습니다.</p>
+          <p>3PL 물류대행, 신선식품 풀필먼트, 기업운송, 보관물류, 물류컨설팅과 물류업무 자동화(AX)를 확인할 수 있습니다.</p>
         </details>
         <details>
           <summary>3PL 물류대행은 어떻게 상담하나요?<span aria-hidden="true" /></summary>
