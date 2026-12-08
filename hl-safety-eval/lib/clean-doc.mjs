@@ -154,7 +154,7 @@ function wrapTables(html) {
 
 // Paths are relative to docs/{no}.html (one level below the site root).
 const SIGNERS = [
-  { key: 'ceo', names: ['염달성', '염 달 성'], stamp: '../assets/sign-ceo.png', hand: '../assets/sign-ceo-hand.png', alt: '대표이사 염달성' },
+  { key: 'ceo', names: ['염달성', '염 달 성'], stamp: '../assets/seal-mulryu.png', hand: '../assets/sign-ceo-hand.png', alt: '대표이사 염달성' },
   { key: 'kim', names: ['김수호', '김 수 호'], stamp: '../assets/sign-kim.png', hand: '../assets/sign-kim.png', alt: '김수호' },
   { key: 'park', names: ['박천희', '박 천 희'], stamp: '../assets/sign-park.png', hand: '../assets/sign-park.png', alt: '박천희' },
 ];
@@ -188,6 +188,12 @@ function insertSignatures(html) {
  * @param {string} rawHtml - full HTML document as returned by Google's export endpoint
  * @param {boolean} withSignatures - whether this doc is on the signature-insertion list
  */
+// 2026-12-08 대표 지시: '(직인생략)' 자리에 재경물류 법인인감(재직증명서 발급용과 같은 도장)을 찍는다.
+const SEAL_IMG = '<span class="seal-wrap"><img class="seal-img" src="../assets/seal-mulryu.png" alt="유한회사 재경물류 법인인감" height="64"></span>';
+function stampSeal(html) {
+  return html.replace(/\(\s*직\s*인\s*생\s*략\s*\)/g, SEAL_IMG);
+}
+
 export function cleanGoogleDocHtml(rawHtml, withSignatures) {
   let html = decodeEntities(rawHtml);
   html = extractBody(html);
@@ -197,5 +203,6 @@ export function cleanGoogleDocHtml(rawHtml, withSignatures) {
   html = removeSubmissionChecklist(html);
   html = wrapTables(html);
   if (withSignatures) html = insertSignatures(html);
+  html = stampSeal(html);
   return html.trim();
 }

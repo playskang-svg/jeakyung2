@@ -211,6 +211,75 @@ ${head(SITE_TITLE, 'HL홀딩스(주) 동탄냉장 물류센터 2026년 적격수
     <p class="field-note">건강검진 결과지·보건증·자격증 사본은 개인정보라 이 폴더에 올리지 않고 본사(강석기)에 직접 보냅니다. 원청 제출 시 본인 동의서를 함께 받습니다.</p>
   </section>
 
+<section class="block field-block" id="update-1230">
+    <h2><span class="num">5</span>12월 업데이트 제출 자료 (12/30 평가용)</h2>
+    <p class="field-lead">원청 별첨 양식(나·다·라)과 12월 보완 문서입니다. 현장 서명이 끝난 원본은 위 <b>서명 완료본 스캔</b> 폴더에 올라갑니다.</p>
+    <h3 class="field-sub">원청 별첨</h3>
+    <div class="field-links">
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1h02UWfjES-qrPeQDoqTwAububWNa8TZaa2MAOiVQTNo/edit" target="_blank" rel="noopener">[별첨 나] 안전보건수준평가표 (2026-12 작성본)</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1jIlOyNa5YXn3QBtGMD0ojuTH6NEF4n8im0hCvctP83M/edit" target="_blank" rel="noopener">[별첨 나] 원청 양식 원본</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1oFuUWEv94NqJgIH8yh8kY40O8Nsx5JpQfGZJbWbSBB4/edit" target="_blank" rel="noopener">[별첨 다] 2026 하반기 법규준수평가표</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1aTqku2Cyu3CSBZ7iMdWTJ-HSql_XnUxf7qT7k-smOqA/edit" target="_blank" rel="noopener">[별첨 라] 안전보건관리비 계획 대비 실적</a>
+    </div>
+    <h3 class="field-sub">12월 보완 문서</h3>
+    <div class="field-links">
+      <a class="field-btn" href="https://docs.google.com/document/d/1jdvN3jZtiraIgcRUOVx9AF-jDUwfwnQn1MyWuL3TWh0/edit" target="_blank" rel="noopener">[4-1] 위험성평가 실시 규정 Rev.1</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1o-lGTpdDSMyPjGAn_TSPO1Ttfuudk9WuHjz_MWVHED8/edit" target="_blank" rel="noopener">[4-2] 12월 수시 위험성평가</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1AyLxX02gCYhJKFIDP2LmAKLkIMFEbmxeAlWCgiWyO0w/edit" target="_blank" rel="noopener">[5-1] TBM일지 12월</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1Y5KhEPbgaKAiO8eX73mffrekraV3Hl_KLU_sqz0rRiY/edit" target="_blank" rel="noopener">[5-5] 지게차 점검 체크리스트 12월</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1R-nhiHs2iDXKuT7XLaiNoeo5n5I1HvYrpbp5KQNOTyI/edit" target="_blank" rel="noopener">[6-1] 순회점검일지·지적개선 12월</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1zWji3HJLowuvT2Rph2dcHm2C1SQfL87GVTPN2gAWsyM/edit" target="_blank" rel="noopener">[7-2] 교육일지·참석자 서명지</a>
+      <a class="field-btn" href="https://docs.google.com/document/d/11u1VXiM429FgQTDZqibzj7UFzGFJpTRNzbH3LWJEsbM/edit" target="_blank" rel="noopener">[7-3] 4분기 정기교육 교안</a>
+      <a class="field-btn" href="https://docs.google.com/document/d/1QkGjDunawm_O0Vyc1fU_nGHxoB6FrpXPgOJQ8Epr07A/edit" target="_blank" rel="noopener">[2-1] 하반기 안전보건 경영검토 회의록</a>
+      <a class="field-btn" href="https://docs.google.com/document/d/131iY-bRc5MWMrxLFs2_S9kRZVutXAIDOyOZOc70gEBc/edit" target="_blank" rel="noopener">[9-1] 하반기 비상대피훈련 결과보고서</a>
+      <a class="field-btn" href="https://docs.google.com/document/d/12qSimAfU_rrbBOITcHTbfZRzprpIU61TfljFUfRJua4/edit" target="_blank" rel="noopener">[9-1 부속] 작업중지 요청 및 처리 절차</a>
+    </div>
+    <h3 class="field-sub">하반기 실시 증빙</h3>
+    <div class="field-links">
+      <a class="field-btn" href="https://drive.google.com/file/d/13BU7CD8Amf9cLtmzcEpvbpNJevkrMWcg/view" target="_blank" rel="noopener">2026 3분기 안전점검 결과 및 개선계획</a>
+      <a class="field-btn" href="https://drive.google.com/file/d/1wBS8RGRWrINUyZnsTYDd-4SDvDf9Tldy/view" target="_blank" rel="noopener">11월 하반기 화재비상대피훈련 교육서명부</a>
+      <a class="field-btn" href="https://drive.google.com/file/d/1RIGSx_dfCpcXQxLMILGzwrINxJxGi0zS/view" target="_blank" rel="noopener">9월 안전보건교육 교재</a>
+      <a class="field-btn" href="https://drive.google.com/file/d/1DNAVPCw0htFbO2pZKkr1ltsnLpwbtFkm/view" target="_blank" rel="noopener">11월 교육자료 (소방안전)</a>
+      <a class="field-btn" href="https://drive.google.com/file/d/18fxJRUuUYmQPQiXJDJb9tSTKtaiOtScI/view" target="_blank" rel="noopener">11월 교육자료 (한랭질환·뇌심혈관계)</a>
+    </div>
+  </section>
+
+<section class="block field-block" id="certificates">
+    <h2><span class="num">6</span>교육수료증 · 자격 · 선임 서류</h2>
+    <div class="field-links">
+      <a class="field-btn" href="docs/3-3.html">3-3 교육수료증·자격 편철 목록</a>
+      <a class="field-btn" href="docs/3-2.html">3-2 직무책임자 선임증 (관리감독자 이혜원)</a>
+      <a class="field-btn" href="docs/3-1.html">3-1 안전보건 조직도·업무분담</a>
+      <a class="field-btn" href="docs/7-2.html">7-2 교육 실시대장·이수현황</a>
+      <a class="field-btn" href="docs/8-2.html">8-2 건강진단 실적·사후관리</a>
+    </div>
+    <p class="field-note">재경물류 직원 교육수료증·지게차 자격증 사본은 현장에서 받는 대로 서명 완료본 스캔 폴더에 올라가며, 이 페이지 4번 칸에서 바로 보입니다. 개인정보(주민번호 뒷자리)는 가린 사본만 올립니다.</p>
+  </section>
+
+<section class="block field-block" id="partners">
+    <h2><span class="num">7</span>관계수급업체(협력사)별 안전보건 자료</h2>
+    <p class="field-lead">재경물류(1차) 아래 관계수급업체별 안전보건관리체계 서류입니다. 효명은 지사장 결정에 따라 재경물류 인원에 포함해 관리합니다.</p>
+    <div class="field-links">
+      <a class="field-btn" href="https://drive.google.com/file/d/1WDLR9vmgkcp0Zi8OCagjII5iuYOyMFRM/view" target="_blank" rel="noopener">협력업체 서류점검표 현황 (11-06)</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1H5mG72AmGOL8A8PszL_7CLrlOTtX4hfz_FKs29NXavc/edit" target="_blank" rel="noopener">관계수급업체별 안전보건관리체계 현황</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1BUw3y9dLBzKkFh2gudc1FfLdOPyR_IdxyWgbbK0rRrY/edit" target="_blank" rel="noopener">업체별 상시근로자 수 및 수행업무</a>
+    </div>
+    <div class="field-folders">
+      <div class="field-folder">
+        <div class="field-folder-head"><h3>두드림로지스</h3><a href="https://drive.google.com/drive/folders/1NM8gZo7rWK0LUuvcZmlypq7jg9v1Z6Qf" target="_blank" rel="noopener">폴더 열기 ↗</a></div>
+        <iframe title="두드림로지스 폴더" src="https://drive.google.com/embeddedfolderview?id=1NM8gZo7rWK0LUuvcZmlypq7jg9v1Z6Qf#list" loading="lazy"></iframe>
+      </div>
+      <div class="field-folder">
+        <div class="field-folder-head"><h3>에스비</h3><a href="https://drive.google.com/drive/folders/1ZdwpbfikmmU9TmxI-j7fE_Egpj5SjLV9" target="_blank" rel="noopener">폴더 열기 ↗</a></div>
+        <iframe title="에스비 폴더" src="https://drive.google.com/embeddedfolderview?id=1ZdwpbfikmmU9TmxI-j7fE_Egpj5SjLV9#list" loading="lazy"></iframe>
+      </div>
+      <div class="field-folder">
+        <div class="field-folder-head"><h3>빛가람</h3><a href="https://drive.google.com/drive/folders/1A-cnjb12KJoV6rZB_PCipfjFnaK6fDHH" target="_blank" rel="noopener">폴더 열기 ↗</a></div>
+        <iframe title="빛가람 폴더" src="https://drive.google.com/embeddedfolderview?id=1A-cnjb12KJoV6rZB_PCipfjFnaK6fDHH#list" loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
 </main>
 ${siteFooter()}
 <script src="assets/main.js"></script>

@@ -292,3 +292,8 @@ table.doc-table th, .doc-content table th { background: #eef2f8; text-align: lef
 .field-folder-head a { font-weight: 600; font-size: .9rem; }
 .field-folder iframe { display: block; width: 100%; height: 360px; border: 0; }
 .field-note { margin-top: 12px; font-size: .9rem; color: #b45309; }
+
+.field-sub { margin: 14px 0 8px; font-size: 1rem; color: #334155; }
+.field-block + .field-block { margin-top: 24px; }
+.seal-wrap { display: inline-block; vertical-align: middle; margin-left: 4px; }
+.seal-img { height: 64px; width: auto; vertical-align: middle; mix-blend-mode: multiply; }
