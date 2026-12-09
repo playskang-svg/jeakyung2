@@ -150,10 +150,19 @@ ${head(SITE_TITLE, 'HL홀딩스(주) 동탄냉장 물류센터 2026년 적격수
     <p class="subtitle">${esc(SITE_SUBTITLE)}</p>
   </div>
 </header>
+<nav class="toc" aria-label="목차"><div class="wrap">
+  <a href="#overview">1 사업장 개요</a>
+  <a href="#checklist">2 평가항목</a>
+  <a href="#documents">3 제출서류</a>
+  <a href="#december">4 현장 작성·취합</a>
+  <a href="#update-1230">5 12월 제출 자료</a>
+  <a href="#certificates">6 교육수료증·자격</a>
+  <a href="#partners">7 협력사 자료</a>
+</div></nav>
 
 <main class="wrap">
 
-  <section class="block">
+  <section class="block" id="overview">
     <h2><span class="num">1</span>사업장 개요</h2>
     <div class="overview-grid">
       <div class="overview-card"><div class="label">대표이사</div><div class="value">염달성</div></div>
@@ -166,14 +175,14 @@ ${head(SITE_TITLE, 'HL홀딩스(주) 동탄냉장 물류센터 2026년 적격수
     </div>
   </section>
 
-  <section class="block">
+  <section class="block" id="checklist">
     <h2><span class="num">2</span>평가항목 체크리스트</h2>
     <div class="checklist">
       ${SCORE_ROWS.map((row) => checklistRow(row, documents)).join('\n      ')}
     </div>
   </section>
 
-  <section class="block">
+  <section class="block" id="documents">
     <h2><span class="num">3</span>제출서류 (31건)</h2>
     <div class="filter-bar">
       <input type="search" id="doc-search" placeholder="문서명·번호로 검색…">

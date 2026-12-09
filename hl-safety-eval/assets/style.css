@@ -297,3 +297,12 @@ table.doc-table th, .doc-content table th { background: #eef2f8; text-align: lef
 .field-block + .field-block { margin-top: 24px; }
 .seal-wrap { display: inline-block; vertical-align: middle; margin-left: 4px; }
 .seal-img { height: 64px; width: auto; vertical-align: middle; mix-blend-mode: multiply; }
+
+/* ---------- 목차 ---------- */
+html { scroll-behavior: smooth; }
+.toc { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--border); box-shadow: 0 2px 6px rgba(20,42,84,.06); }
+.toc .wrap { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+.toc a { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; background: var(--accent-bg); color: var(--navy-dark); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.toc a:hover { background: var(--navy); color: #fff; }
+main .block[id] { scroll-margin-top: 64px; }
+@media print { .toc { display: none; } }
