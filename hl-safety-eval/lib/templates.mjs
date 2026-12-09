@@ -196,7 +196,7 @@ ${head(SITE_TITLE, 'HL홀딩스(주) 동탄냉장 물류센터 2026년 적격수
       <a class="field-btn" href="https://docs.google.com/spreadsheets/d/12Y2xJFyJhm03ygkXzr72H8FfTlu4-o_sONAXDe_sB9c/edit" target="_blank" rel="noopener">05 동절기 위험성평가</a>
       <a class="field-btn" href="https://docs.google.com/spreadsheets/d/12M-lTigNJS6632hkwkIOs2CV17xNbHY1cabtmfaVYvY/edit" target="_blank" rel="noopener">06 순회점검일지</a>
       <a class="field-btn" href="https://docs.google.com/document/d/1v91HGtbsCP4ie6hCyAHcY0GLXMAp0WOGwpse33n-qTQ/edit" target="_blank" rel="noopener">07 작업중지 절차</a>
-      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1IQ_02AN5Ku6nvceEMDcQ9kcGCnJFkVZ3zURWN1pwoz8/edit" target="_blank" rel="noopener">08 건강검진 대상·수검 현황</a>
+      <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1IQ_02AN5Ku6nvceEMDcQ9kcGCnJFkVZ3zURWN1pwoz8/edit" target="_blank" rel="noopener">08 건강검진 대상·검진 현황</a>
     </div>
     <div class="field-folders">
       <div class="field-folder">
