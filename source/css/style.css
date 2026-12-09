@@ -1958,6 +1958,12 @@ p {
     font-size: 12px;
 }
 
+.footer-credit a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* Privacy policy */
 .policy-page {
     background: var(--off-white);

@@ -71,6 +71,7 @@ export default function PublicFooter({ page }) {
       <div className="footer-bottom">
         <p>본사 062-952-9794 · Fax 062-962-9795</p>
         <p>© <span id="current-year">{currentYear}</span> Jaekyung.com. All rights reserved.</p>
+        <p className="footer-credit">사이트제작: <a href="https://m.bizhelp.kr" target="_blank" rel="noopener" aria-label="비즈헬프 m.bizhelp.kr, 새 창">비즈헬프 m.bizhelp.kr</a></p>
       </div>
     </div><ChatWidget /></>
   );
