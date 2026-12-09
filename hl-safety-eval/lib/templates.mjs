@@ -159,8 +159,8 @@ ${head(SITE_TITLE, 'HL홀딩스(주) 동탄냉장 물류센터 2026년 적격수
       <div class="overview-card"><div class="label">대표이사</div><div class="value">염달성</div></div>
       <div class="overview-card"><div class="label">원청사</div><div class="value">HL홀딩스(주)</div></div>
       <div class="overview-card"><div class="label">현장</div><div class="value">동탄냉장 물류센터</div></div>
-      <div class="overview-card"><div class="label">상시근로자</div><div class="value">오전조 4명 · 중간조 2명 · 오후조 4명</div></div>
-      <div class="overview-card"><div class="label">근무형태</div><div class="value">오전조·중간조·오후조 교대</div></div>
+      <div class="overview-card"><div class="label">상시근로자</div><div class="value">16명 (오전조 6 · 오후조 9 · 겸무 1)</div></div>
+      <div class="overview-card"><div class="label">근무형태</div><div class="value">오전조·오후조 2교대</div></div>
       <div class="overview-card"><div class="label">현장 총괄책임자</div><div class="value">김수호 센터장</div></div>
       <div class="overview-card"><div class="label">관리감독자</div><div class="value">이혜원 과장</div></div>
     </div>
