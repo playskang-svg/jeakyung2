@@ -140,6 +140,9 @@ export function planSubmit({ doc, revision, userId, approvedIds }) {
     steps,
     actionType: doc.status === 'draft' ? 'submit' : 'resubmit',
     notifyFirstLine: uniq(steps[0].assignees.map((a) => a.user_id)).filter((id) => id !== userId),
+    // 뒤 단계 결재자(최종결재자 포함)도 기안 즉시 미리 볼 수 있게 알린다.
+    notifyUpcoming: uniq(steps.slice(1).flatMap((s) => s.assignees.map((a) => a.user_id)))
+      .filter((id) => id !== userId && !steps[0].assignees.some((a) => a.user_id === id)),
     notifyReferences: doc.status === 'draft', // 원본 트리거: draft -> in_progress 일 때만
   };
 }
@@ -355,6 +358,7 @@ export function fileHeaders(name, mime) {
 export const NOTICE = {
   requested: (doc) => ({ type: 'approval.requested', title: '새 결재 요청', message: doc.title, route: documentRoute(doc.id) }),
   referenced: (doc) => ({ type: 'approval.referenced', title: '결재 문서 참조 요청', message: doc.title, route: documentRoute(doc.id) }),
+  upcoming: (doc) => ({ type: 'approval.upcoming', title: '결재 예정 문서(미리 보기)', message: doc.title, route: documentRoute(doc.id) }),
   result: (status, doc) => ({
     type: `approval.${status}`,
     title: { approved: '결재가 완료되었습니다', rejected: '결재가 반려되었습니다', held: '결재가 보류되었습니다' }[status],

@@ -10,6 +10,7 @@ import { all, first, run, stmt, batch, uuid, nowIso, parseJson } from '../lib/db
 import { requireUser, getEffectiveRole, roleAtLeast } from '../lib/auth.js';
 import { notify } from '../do/hub-client.js';
 import * as F from '../lib/approvalFlow.js';
+import { sendApprovalAlimtalk } from '../lib/alimtalk.js';
 import { attachmentKey, credentialKey, fileUrl, signFileToken, verifyFileToken } from '../lib/approvalFiles.js';
 
 const NAME = "COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name)";
@@ -359,14 +360,37 @@ def('submit_approval_document_v2', async (ctx, p) => {
   const noticeRows = [
     ...notices(plan.notifyFirstLine, F.NOTICE.requested(doc), doc.id, now),
     ...(plan.notifyReferences ? notices(refs.map((r) => r.user_id), F.NOTICE.referenced(doc), doc.id, now) : []),
+    ...notices(plan.notifyUpcoming ?? [], F.NOTICE.upcoming(doc), doc.id, now),
   ];
   stmts.push(...noticeStmts(S, noticeRows, g));
   let res;
   try { res = await batch(env, stmts); } catch (e) { if (conflictMsg(e)) fail(409, 'approval_number_conflict', '23505'); throw e; }
   if (res[0].meta.changes === 0) fail(422, 'approval_document_not_submittable', '22023');
   pushNotices(ctx, noticeRows);
+  // 휴대폰 알림톡: 결재자(첫 단계=결재 요청, 뒤 단계=결재 예정)와 참조자. 실패해도 기안은 그대로 둔다.
+  const kinds = new Map();
+  for (const id of plan.notifyFirstLine) kinds.set(id, '결재 요청');
+  for (const id of plan.notifyUpcoming ?? []) if (!kinds.has(id)) kinds.set(id, '결재 예정');
+  for (const r of refs) if (r.user_id !== user.id && !kinds.has(r.user_id)) kinds.set(r.user_id, '참조');
+  const talk = notifyAlimtalk(ctx, kinds, { id: doc.id, title: doc.title, drafter_name: me?.name, submitted_at: now }, user.id);
+  if (ctx.execCtx?.waitUntil) ctx.execCtx.waitUntil(talk); else talk.catch(() => {});
   return null;
 });
+
+async function notifyAlimtalk(ctx, kinds, doc, actorId) {
+  try {
+    const ids = [...kinds.keys()];
+    if (!ids.length) return;
+    const rows = await all(ctx.env, `SELECT p.id, ${NAME} AS name, COALESCE(NULLIF(p.mobile_phone,''),p.phone) AS phone FROM profiles p
+      WHERE p.id IN (${ids.map(() => '?').join(',')})`, ...ids);
+    const result = await sendApprovalAlimtalk(ctx.env, rows.map((r) => ({ phone: r.phone, name: r.name, kind: kinds.get(r.id) })), doc);
+    const noPhone = rows.filter((r) => !String(r.phone ?? '').replace(/\D/g, '')).map((r) => r.name);
+    await run(ctx.env, 'INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
+      uuid(), actorId, 'approval.alimtalk', 'approval_document', doc.id, JSON.stringify({ ...result, recipients: rows.length, noPhone }));
+  } catch (e) {
+    console.error('alimtalk failed', e?.message ?? e);
+  }
+}
 
 // ================= 결재 처리 =================
 async function processAction(ctx, { documentId, assigneeId, action, opinion, credentialId = null, signed = false }) {
@@ -525,6 +549,17 @@ def('archive_approval_document', async (ctx, p) => {
 def('get_available_approval_actions', async (ctx, p) => {
   const a = await actor(ctx);
   return F.availableActions(await loadFacts(ctx.env, a.user.id, p.p_document_id, a));
+});
+
+// 아직 차례가 오지 않은 결재(뒤 단계·최종결재자)도 미리 볼 수 있게 목록을 준다.
+def('get_my_approval_upcoming', async (ctx) => {
+  const user = await member(ctx);
+  return all(ctx.env, `SELECT DISTINCT d.id AS document_id, d.document_number, d.title, d.status AS document_status, t.name AS template_name, d.drafter_user_id,
+      COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name,'알 수 없음') AS drafter_name, d.submitted_at, l.step_order, d.current_step_order
+    FROM approval_line_assignees a JOIN approval_lines l ON l.id=a.line_id JOIN approval_documents d ON d.id=l.document_id
+    JOIN approval_templates t ON t.id=d.template_id LEFT JOIN profiles p ON p.id=d.drafter_user_id
+    WHERE d.status IN ('in_progress','held') AND l.revision_id=d.current_revision_id AND l.status='waiting' AND a.status='waiting' AND a.assigned_user_id=?
+    ORDER BY d.submitted_at DESC`, user.id);
 });
 
 def('get_my_approval_inbox', async (ctx) => {

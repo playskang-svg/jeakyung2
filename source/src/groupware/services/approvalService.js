@@ -156,6 +156,15 @@ export const approvalService = {
     return (await rpc('get_approval_home_summary')) ?? { inbox: 0, outbox: 0, drafts: 0, completed: 0, recent: [] };
   },
 
+  async getUpcoming() {
+    const data = await rpc('get_my_approval_upcoming');
+    return (data || []).map((row) => ({
+      id: row.document_id, document_number: row.document_number, title: row.title, status: row.document_status,
+      template_name: row.template_name, drafter_user_id: row.drafter_user_id, drafter_name: row.drafter_name,
+      submitted_at: row.submitted_at, step_order: row.step_order, upcoming: true,
+    }));
+  },
+
   async getInbox() {
     const data = await rpc('get_my_approval_inbox');
     return (data || []).map((row) => ({

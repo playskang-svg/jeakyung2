@@ -17,8 +17,12 @@ const ApprovalListPage = ({ type }) => {
 
     try {
       if (type === 'inbox') {
-        const inbox = await approvalService.getInbox();
-        setDocuments(inbox);
+        const [inbox, upcoming] = await Promise.all([
+          approvalService.getInbox(),
+          approvalService.getUpcoming().catch(() => []),
+        ]);
+        const mine = new Set(inbox.map((d) => d.id));
+        setDocuments([...inbox, ...upcoming.filter((d) => !mine.has(d.id))]);
         return;
       }
       if (type === 'references') {
@@ -85,7 +89,7 @@ const ApprovalListPage = ({ type }) => {
         <div>
           <span className="gw-eyebrow">E-APPROVAL</span>
           <h1 id="approval-list-title">{getTitle()}</h1>
-          <p>권한이 있는 결재 문서를 최신 순서로 확인합니다.</p>
+          <p>{type === 'inbox' ? '내 차례인 문서와, 앞 단계가 남은 결재 예정 문서(미리 보기)를 함께 보여 줍니다.' : '권한이 있는 결재 문서를 최신 순서로 확인합니다.'}</p>
         </div>
         <Link to="/approval/new" className="gw-primary-button">새 기안 작성</Link>
       </header>
@@ -140,6 +144,7 @@ const ApprovalListPage = ({ type }) => {
                     </Link>
 
                     {document.reference_id && !document.read_at && <span className="gw-approval-delegated">새 문서</span>}
+                    {document.upcoming && <span className="gw-approval-delegated" title="앞 단계 결재가 끝나면 결재할 수 있습니다. 내용은 지금 볼 수 있습니다.">결재 예정 · 미리 보기</span>}
                   </td>
 
                   <td>{getDrafterName(document)}</td>
