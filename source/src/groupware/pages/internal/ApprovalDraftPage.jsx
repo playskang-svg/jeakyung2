@@ -364,8 +364,8 @@ export default function ApprovalDraftPage({ isEdit = false }) {
           <ApprovalField key={field.key} field={field} value={formData[field.key] ?? ''} onChange={(value) => setFormData((cur) => ({ ...cur, [field.key]: value }))} />
         ))}
         <div className="gw-draft-row gw-draft-row--stack">
-          <label className="gw-draft-label" htmlFor="draft-body">내용</label>
-          <textarea id="draft-body" className="gw-draft-body" value={body} onChange={(event) => setBody(event.target.value)} onInput={autoGrow} placeholder="기안 배경, 요청 사항, 참고 내용을 적어 주세요." />
+          <label className="gw-draft-label" htmlFor="draft-body">{fields.length === 0 ? '품의 내용' : '내용'}</label>
+          <textarea id="draft-body" className={`gw-draft-body${fields.length === 0 ? ' gw-draft-body--full' : ''}`} value={body} onChange={(event) => setBody(event.target.value)} onInput={autoGrow} placeholder={fields.length === 0 ? BODY_GUIDE : '기안 배경, 요청 사항, 참고 내용을 적어 주세요.'} />
         </div>
         <div className="gw-draft-row">
           <span className="gw-draft-label">첨부</span>
@@ -398,10 +398,22 @@ export default function ApprovalDraftPage({ isEdit = false }) {
   );
 }
 
+// 양식 필드가 없는 품의서는 이 한 칸에 목적부터 요청 사항까지 이어서 쓴다.
+const BODY_GUIDE = [
+  '1. 품의 목적: 무엇을 왜 결재받으려는지 한두 줄로 적어 주세요.',
+  '2. 추진 배경·현황: 지금까지의 경과와 현재 상황',
+  '3. 세부 내용: 진행 방법, 대상, 범위',
+  '4. 소요 금액·일정: 금액(VAT 포함 여부), 희망 처리일',
+  '5. 요청 사항: 결재를 요청드리는 내용',
+  '',
+  '첨부: 관련 자료가 있으면 아래 첨부에 올려 주세요.',
+].join('\n');
+
 function autoGrow(event) {
   const el = event.currentTarget;
+  const min = el.classList.contains('gw-draft-body--full') ? 640 : 360;
   el.style.height = 'auto';
-  el.style.height = `${Math.max(el.scrollHeight, 360)}px`;
+  el.style.height = `${Math.max(el.scrollHeight, min)}px`;
 }
 
 function moveItem(items, from, to) {

@@ -8524,6 +8524,7 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 .gw-draft-label { font-weight: 700; font-size: .9rem; color: #334155; }
 .gw-draft-row input, .gw-draft-row select, .gw-draft-row textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #d5dbe5; border-radius: 8px; font: inherit; background: #fff; }
 .gw-draft-row textarea.gw-draft-body { min-height: 360px; resize: vertical; line-height: 1.7; }
+.gw-draft-row textarea.gw-draft-body--full { min-height: 640px; font-size: 15px; }
 .gw-draft-row textarea.gw-draft-area { min-height: 160px; resize: vertical; line-height: 1.6; }
 .gw-draft-line .gw-chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .gw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 999px; background: #eef2ff; color: #1e3a8a; font-size: .88rem; font-weight: 600; line-height: 1.4; }
