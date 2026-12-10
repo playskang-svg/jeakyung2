@@ -17,6 +17,7 @@
 //   '열기'를 누르면 재경솔루션에서 바로 확인할 수 있습니다.
 // 버튼: 웹링크, 이름 "열기", 모바일·PC 링크 https://jeakyung.com/groupware/#{경로}
 import { all, batch, stmt, uuid } from './db.js';
+import { sendPushToUsers } from './webpush.js';
 
 const API = 'https://api.solapi.com/messages/v4/send-many/detail';
 const NAME = "COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name)";
@@ -115,31 +116,41 @@ async function notRecent(env, channel, ref, ids, minutes) {
   return keep;
 }
 
-// 한 번에: 대상 확인 → (중복 억제) → 발송 → 기록. 실패해도 예외를 밖으로 던지지 않는다.
+// 한 번에: 대상 확인 → (중복 억제) → 휴대폰 웹 푸시 + 알림톡(설정돼 있으면) → 기록. 실패해도 예외를 밖으로 던지지 않는다.
 // opts: { userIds, guides?(Map id→안내), kind, guide, title, sender, path, channel, ref, throttleMin, actorId }
 export async function alimtalkNotify(env, opts) {
-  if (!alimtalkConfigured(env)) return { skipped: 'not_configured', count: 0 };
   try {
     const ids = [...new Set((opts.userIds ?? []).filter(Boolean))];
     if (!ids.length) return { count: 0 };
     const target = await notRecent(env, opts.channel, opts.ref, ids, opts.throttleMin);
     if (!target.length) return { skipped: 'throttled', count: 0 };
-    const rows = await people(env, target);
-    const result = await sendAlimtalk(env, rows.map((r) => ({ phone: r.phone, name: r.name, guide: opts.guides?.get(r.id) })), opts);
-    const sentTo = rows.filter((r) => normalizePhone(r.phone));
-    const noPhone = rows.filter((r) => !normalizePhone(r.phone)).map((r) => r.name);
+    const url = `/groupware/${String(opts.path || 'dashboard').replace(/^\/+/, '')}`;
+    const line2 = [cut(opts.title || '(제목 없음)', 50), opts.sender ? cut(opts.sender, 20) : ''].filter(Boolean).join(' · ');
+    const push = await sendPushToUsers(env, target, (uid) => ({
+      title: `재경솔루션 · ${opts.kind}`,
+      body: `${cut(opts.guides?.get(uid) || opts.guide, 60)}\n${line2}`,
+      url, tag: `${opts.channel}:${opts.ref}`,
+    })).catch((e) => ({ delivered: new Set(), error: String(e?.message ?? e) }));
+    let talk = { skipped: 'not_configured', count: 0 };
+    let rows = [];
+    if (alimtalkConfigured(env)) {
+      rows = await people(env, target);
+      talk = await sendAlimtalk(env, rows.map((r) => ({ phone: r.phone, name: r.name, guide: opts.guides?.get(r.id) })), opts);
+    }
+    const reached = new Set(push.delivered);
+    if (talk.ok) for (const r of rows) if (normalizePhone(r.phone)) reached.add(r.id);
     const S = (sql, ...a) => stmt(env, sql, ...a);
     const logs = [S('INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
-      uuid(), opts.actorId ?? null, `alimtalk.${opts.channel}`, `alimtalk_${opts.channel}`, String(opts.ref ?? ''),
-      JSON.stringify({ ...result, kind: opts.kind, title: cut(opts.title, 50), recipients: rows.length, noPhone }))];
-    if (result.ok && opts.throttleMin) {
-      for (const r of sentTo) logs.push(S('INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
-        uuid(), opts.actorId ?? null, 'alimtalk.sent', 'alimtalk', `${opts.channel}:${opts.ref}:${r.id}`, '{}'));
+      uuid(), opts.actorId ?? null, `notify.${opts.channel}`, `notify_${opts.channel}`, String(opts.ref ?? ''),
+      JSON.stringify({ kind: opts.kind, title: cut(opts.title, 50), targets: target.length, push: { sent: push.sent ?? 0, failed: push.failed ?? 0, devices: push.devices ?? 0, error: push.error }, alimtalk: talk, reached: reached.size }))];
+    if (opts.throttleMin) {
+      for (const id of reached) logs.push(S('INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
+        uuid(), opts.actorId ?? null, 'notify.sent', 'alimtalk', `${opts.channel}:${opts.ref}:${id}`, '{}'));
     }
     await batch(env, logs);
-    return result;
+    return { push: push.sent ?? 0, alimtalk: talk.count ?? 0, reached: reached.size };
   } catch (e) {
-    console.error('alimtalk failed', e?.message ?? e);
+    console.error('notify failed', e?.message ?? e);
     return { error: String(e?.message ?? e) };
   }
 }

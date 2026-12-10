@@ -1,0 +1,14 @@
+{
+  "name": "재경솔루션",
+  "short_name": "재경솔루션",
+  "start_url": "/groupware/dashboard",
+  "scope": "/groupware/",
+  "display": "standalone",
+  "background_color": "#071044",
+  "theme_color": "#071044",
+  "lang": "ko",
+  "icons": [
+    { "src": "/groupware/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/groupware/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

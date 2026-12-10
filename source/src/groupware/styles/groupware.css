@@ -8600,3 +8600,14 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
   .gw-appr-pop-card { border-radius: 16px 16px 0 0; max-height: 92vh; }
   .gw-appr-pop-fields div { grid-template-columns: 90px 1fr; }
 }
+
+/* 휴대폰 알림(웹 푸시) 안내 */
+.gw-push-setup { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 1200; max-width: 440px; margin: 0 auto;
+  background: #fff; border: 1px solid var(--gw-blue-100, #e8edff); border-radius: 14px; padding: 16px 16px 14px;
+  box-shadow: 0 12px 32px rgba(7, 16, 55, .22); }
+.gw-push-setup strong { display: block; font-size: 1.02rem; color: var(--gw-navy-950, #071037); margin-bottom: 6px; }
+.gw-push-setup p { margin: 0 0 10px; font-size: .92rem; line-height: 1.55; color: #334; }
+.gw-push-setup__error { color: #c62828 !important; }
+.gw-push-setup__actions { display: flex; gap: 8px; justify-content: flex-end; }
+.gw-push-card { margin-top: 1rem; }
+.gw-push-card .gw-admin-actions { display: flex; gap: .5rem; flex-wrap: wrap; }

@@ -14,6 +14,7 @@ import { APPROVAL_STATE_CHANGED_EVENT, approvalService } from '../services/appro
 import PopupLayer from '../../shared/popup/PopupLayer.jsx';
 import LiveAlerts from '../components/LiveAlerts.jsx';
 import ApprovalPopup from '../components/approval/ApprovalPopup.jsx';
+import PushSetup from '../components/PushSetup.jsx';
 import { useMailUnread, useTalkUnread, useWebmailUnread } from '../context/ChatLauncherContext.jsx';
 import { getQuickLinks } from '../services/quickLinkService.js';
 import { quickLinkIcon } from '../config/quickLinkIcons.js';
@@ -120,6 +121,7 @@ export default function AppShell() {
         </main>
         <LiveAlerts />
         <ApprovalPopup />
+      <PushSetup />
       </div>
     </div>
   );
