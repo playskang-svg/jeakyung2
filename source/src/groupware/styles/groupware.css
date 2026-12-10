@@ -8611,3 +8611,43 @@ body.groupware-root .gw-brand-copy small { display: inline-flex; align-items: ce
 .gw-push-setup__actions { display: flex; gap: 8px; justify-content: flex-end; }
 .gw-push-card { margin-top: 1rem; }
 .gw-push-card .gw-admin-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.gw-push-setup__hint { font-size: .85rem !important; color: #556 !important; }
+.gw-push-setup__actions { flex-wrap: wrap; }
+.gw-kakao-button { background: #fee500 !important; color: #191919 !important; border-color: #fee500 !important; }
+
+/* 핫라인 명함 */
+.gw-hotline-toolbar { display: flex; flex-direction: column; gap: .6rem; margin: 0 0 1rem; }
+.gw-hotline-toolbar input[type=search] { width: 100%; max-width: 420px; padding: .6rem .8rem; border: 1px solid #d5dbea; border-radius: 10px; font-size: .95rem; }
+.gw-hotline-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.gw-hotline-chips button { border: 1px solid #d5dbea; background: #fff; border-radius: 999px; padding: .3rem .8rem; font-size: .85rem; cursor: pointer; color: #334; }
+.gw-hotline-chips button.is-active { background: var(--gw-navy-950, #071037); color: #fff; border-color: var(--gw-navy-950, #071037); }
+.gw-hotline-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.gw-hotline-card { position: relative; display: flex; flex-direction: column; gap: .45rem; background: #fff; border: 1px solid #e3e8f4; border-radius: 16px;
+  padding: 1.1rem 1.1rem .9rem; box-shadow: 0 6px 18px rgba(7, 16, 55, .06); overflow: hidden; }
+.gw-hotline-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, #071037, #2450f5); }
+.gw-hotline-card.is-pinned { border-color: #b9c6ff; }
+.gw-hotline-card header { display: flex; justify-content: space-between; align-items: center; }
+.gw-hotline-cat { font-size: .75rem; font-weight: 700; color: var(--gw-blue-700, #1739d1); background: var(--gw-blue-100, #e8edff); border-radius: 6px; padding: .15rem .5rem; }
+.gw-hotline-pin { color: #f2a900; }
+.gw-hotline-name { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; }
+.gw-hotline-name strong { font-size: 1.3rem; color: var(--gw-navy-950, #071037); letter-spacing: -.01em; }
+.gw-hotline-name span { font-size: .95rem; color: #445; font-weight: 600; }
+.gw-hotline-company { margin: 0; color: #556; font-size: .9rem; }
+.gw-hotline-info { margin: .2rem 0 0; display: grid; gap: .2rem; font-size: .88rem; }
+.gw-hotline-info div { display: grid; grid-template-columns: 3.4rem 1fr; gap: .4rem; }
+.gw-hotline-info dt { color: #889; }
+.gw-hotline-info dd { margin: 0; color: #223; word-break: break-all; }
+.gw-hotline-info a { color: inherit; text-decoration: none; }
+.gw-hotline-memo { margin: .2rem 0 0; font-size: .85rem; color: #556; background: #f6f8fc; border-radius: 8px; padding: .5rem .6rem; white-space: pre-wrap; }
+.gw-hotline-card footer { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: auto; padding-top: .5rem; }
+.gw-hotline-btn { font: inherit; font-size: .82rem; padding: .35rem .7rem; border-radius: 8px; border: 1px solid #d5dbea; background: #fff; color: #223; text-decoration: none; cursor: pointer; }
+.gw-hotline-btn.is-call { background: var(--gw-blue-600, #2450f5); border-color: var(--gw-blue-600, #2450f5); color: #fff; font-weight: 700; }
+.gw-hotline-btn.is-edit { margin-left: auto; color: #667; }
+.gw-hotline-modal { position: fixed; inset: 0; z-index: 1300; background: rgba(7, 16, 55, .45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.gw-hotline-form { background: #fff; border-radius: 16px; padding: 1.2rem; width: min(680px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: .8rem; }
+.gw-hotline-form h2 { margin: 0; font-size: 1.15rem; }
+.gw-hotline-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .6rem; }
+.gw-hotline-form textarea { width: 100%; }
+.gw-hotline-check { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
+.gw-hotline-form-actions { display: flex; gap: .5rem; align-items: center; }
+.gw-hotline-form-actions span { flex: 1; }

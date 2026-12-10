@@ -1,5 +1,30 @@
 import { useEffect, useState } from 'react';
-import { disablePush, enablePush, permission, pushStatus, testPush } from '../../services/pushService.js';
+import { disablePush, enablePush, kakaoStatus, permission, pushStatus, startKakaoLink, testKakao, testPush, unlinkKakao } from '../../services/pushService.js';
+
+const KAKAO_RESULT = { ok: '카카오톡 알림이 연결되었습니다. 카카오톡 나와의 채팅을 확인해 보세요.', sendfail: '연결은 됐지만 확인 메시지를 보내지 못했습니다. 시험 보내기를 눌러 주세요.', cancel: '카카오 연결을 취소했습니다.', expired: '연결 시간이 지났습니다. 다시 눌러 주세요.', noscope: '카카오톡 메시지 전송에 동의해야 알림을 받을 수 있습니다. 다시 연결해 주세요.', fail: '카카오 연결에 실패했습니다. 다시 시도해 주세요.' };
+
+function KakaoCard() {
+  const [k, setK] = useState({ configured: false, linked: false });
+  const [msg, setMsg] = useState(() => KAKAO_RESULT[new URLSearchParams(window.location.search).get('kakao')] || '');
+  const [busy, setBusy] = useState(false);
+  const refresh = async () => setK(await kakaoStatus().catch(() => ({ configured: false, linked: false })));
+  useEffect(() => { refresh(); }, []);
+  const run = (fn, ok) => async () => { setBusy(true); setMsg(''); try { const r = await fn(); if (ok) setMsg(typeof ok === 'function' ? ok(r) : ok); } catch (e) { setMsg(e?.message || '처리하지 못했습니다.'); } finally { setBusy(false); refresh(); } };
+  if (!k.configured) return null;
+  return (
+    <section className="gw-approval-card gw-push-card" aria-labelledby="kakao-card-title">
+      <h2 id="kakao-card-title">카카오톡 알림</h2>
+      <p>결재·공지·사내레터·재경톡·메일 알림을 내 카카오톡 '나와의 채팅'으로 받습니다. 가입 없이 카카오 동의 한 번이면 되고, 아이폰도 바로 됩니다.</p>
+      <p>상태: <b>{k.linked ? '연결됨' : '연결 안 됨'}</b></p>
+      <div className="gw-admin-actions">
+        {!k.linked && <button type="button" className="gw-primary-button gw-kakao-button" disabled={busy} onClick={run(startKakaoLink)}>카카오톡으로 알림 받기</button>}
+        {k.linked && <button type="button" className="gw-secondary-button" disabled={busy} onClick={run(testKakao, (r) => (r?.sent ? '카카오톡으로 시험 메시지를 보냈습니다.' : '보내지 못했습니다. 다시 연결해 주세요.'))}>시험 보내기</button>}
+        {k.linked && <button type="button" className="gw-secondary-button" disabled={busy} onClick={run(unlinkKakao, '카카오톡 알림 연결을 해제했습니다.')}>연결 해제</button>}
+      </div>
+      {msg && <p>{msg}</p>}
+    </section>
+  );
+}
 
 function PushCard() {
   const [state, setState] = useState({ perm: 'default', devices: 0 });
@@ -58,5 +83,5 @@ export default function MyProfilePage() {
     <div className="gw-profile-editor-layout"><section className="gw-profile-photo-panel" aria-labelledby="profile-photo-title"><h2 id="profile-photo-title">프로필 사진</h2><ProfileAvatar profile={profile} size="xlarge" /><label className="gw-file-button">사진 선택<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} /></label><p>중앙 기준 정사각형 512px 이하로 변환합니다.</p></section>
       <form className="gw-profile-form" onSubmit={submit}><section><h2>직접 수정 가능</h2><div className="gw-admin-form-grid"><label className="gw-field"><span>표시 이름</span><input name="preferredName" defaultValue={profile.preferred_name ?? ''} maxLength="120" /></label><label className="gw-field"><span>휴대전화</span><input name="mobilePhone" defaultValue={profile.mobile_phone ?? ''} maxLength="40" /></label><label className="gw-field"><span>사무실 전화</span><input name="officePhone" defaultValue={profile.office_phone ?? ''} maxLength="40" /></label><label className="gw-field"><span>내선번호</span><input name="extensionNumber" defaultValue={profile.extension_number ?? ''} maxLength="20" /></label><label className="gw-field gw-field--full"><span>한 줄 소개</span><textarea name="introduction" defaultValue={profile.introduction ?? ''} maxLength="300" /></label></div><button className="gw-primary-button" disabled={saving}>{saving ? '저장 중…' : '프로필 저장'}</button></section>
         <section className="gw-readonly-profile"><h2>관리자 관리 정보</h2><dl><div><dt>공식 이름</dt><dd>{profile.full_name || '미등록'}</dd></div><div><dt>회사 이메일</dt><dd>{profile.company_email || '미등록'}</dd></div><div><dt>사번</dt><dd>{profile.employee_number || '미등록'}</dd></div><div><dt>부서</dt><dd>{profile.department_name || '미등록'}</dd></div><div><dt>직급</dt><dd>{profile.position_name || '미등록'}</dd></div><div><dt>직책</dt><dd>{profile.job_title_name || '미등록'}</dd></div><div><dt>입사일</dt><dd>{profile.hire_date || '미등록'}</dd></div><div><dt>재직 상태</dt><dd>{profile.employment_status || '미등록'}</dd></div></dl></section>
-      </form></div><PushCard />{status && <p className="gw-form-status" role="status">{status}</p>}</article>;
+      </form></div><KakaoCard /><PushCard />{status && <p className="gw-form-status" role="status">{status}</p>}</article>;
 }

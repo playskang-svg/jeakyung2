@@ -16,9 +16,11 @@ import { register as registerWebmail } from './routes/webmail.js';
 import { register as registerWebmailAddressbook } from './routes/webmailAddressbook.js';
 import { register as registerCertificates } from './routes/certificates.js';
 import { register as registerPush } from './routes/push.js';
+import { register as registerKakao } from './routes/kakao.js';
+import { register as registerHotline } from './routes/hotline.js';
 
 const router = createRouter();
-[registerAuth, registerIdentity, registerBoards, registerApproval, registerPortal, registerRealtime, registerMail, registerWebmail, registerWebmailAddressbook, registerCertificates, registerPush]
+[registerAuth, registerIdentity, registerBoards, registerApproval, registerPortal, registerRealtime, registerMail, registerWebmail, registerWebmailAddressbook, registerCertificates, registerPush, registerKakao, registerHotline]
   .forEach((register) => register(router));
 
 // rpc 호환 엔드포인트: 프론트의 supabase.rpc(name, params) 가 그대로 여기로 온다.

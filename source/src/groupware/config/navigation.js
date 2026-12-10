@@ -10,6 +10,8 @@ export const GROUPWARE_NAVIGATION = [
   { key: 'newbiz', label: '공공사업권 DB', href: '/groupware/newbiz01/', newTab: true, quick: 999 },
   { key: 'approval', label: '전자결재', path: '/approval', quick: 20 },
   { key: 'organization', label: '조직도', path: '/organization', quick: 30 },
+  // 핫라인: 노무사·세무사·변호사·협력사 등 업무 관련 외부 연락처 명함.
+  { key: 'hotline', label: '핫라인', path: '/hotline', quick: 35 },
   { key: 'talk', label: '재경톡', path: '/talk' },
   { key: 'mailbox', label: '사내레터', path: '/mailbox' },
   // 사내일정은 구글 캘린더 '재경 사내일정'을 Worker(/api/calendar)가 읽어 그린다.
@@ -40,6 +42,7 @@ const TRAIL_RULES = [
   [/^\/admin$/, ['관리자', null]],
   [/^\/pages\/[^/]+$/, ['업무 페이지', null]],
   [/^\/organization$/, ['조직도', null]],
+  [/^\/hotline$/, ['핫라인', null]],
   [/^\/talk\/.+/, ['재경톡', '/talk'], ['대화', null]],
   [/^\/talk$/, ['재경톡', null]],
   [/^\/webmail$/, ['이메일', null]],

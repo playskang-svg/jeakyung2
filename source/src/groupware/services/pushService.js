@@ -59,3 +59,12 @@ export async function disablePush() {
 
 export const testPush = () => apiJson('/push/test', { method: 'POST', body: {} });
 export const pushStatus = () => apiJson('/push/status');
+
+// ---- 카카오톡 '나에게 보내기' 연결
+export const kakaoStatus = () => apiJson('/kakao/status');
+export async function startKakaoLink() {
+  const { url } = await apiJson('/kakao/start', { method: 'POST', body: {} });
+  window.location.href = url;
+}
+export const unlinkKakao = () => apiJson('/kakao/unlink', { method: 'POST', body: {} });
+export const testKakao = () => apiJson('/kakao/test', { method: 'POST', body: {} });

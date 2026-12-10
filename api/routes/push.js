@@ -3,6 +3,7 @@ import { fail } from '../lib/http.js';
 import { first, run, all, nowIso } from '../lib/db.js';
 import { requireMember, requireRole } from '../lib/auth.js';
 import { ensurePushTables, getVapid, sendPushToUsers } from '../lib/webpush.js';
+import { ensureKakaoTables } from '../lib/kakaoMemo.js';
 
 const MAX_DEVICES = 10;
 
@@ -67,7 +68,8 @@ export function register(router) {
   router.add('GET', `${P}/overview`, async (ctx) => {
     await requireRole(ctx, 'admin');
     await ensurePushTables(ctx.env);
-    return all(ctx.env, `SELECT p.id, COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name) AS name,
+    await ensureKakaoTables(ctx.env);
+    return all(ctx.env, `SELECT p.id, EXISTS (SELECT 1 FROM kakao_links k WHERE k.user_id=p.id) AS kakao, COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name) AS name,
         (SELECT COUNT(*) FROM push_subscriptions s WHERE s.user_id=p.id) AS devices,
         (SELECT MAX(s.last_ok_at) FROM push_subscriptions s WHERE s.user_id=p.id) AS last_ok_at,
         (SELECT GROUP_CONCAT(substr(s.user_agent,1,60),' | ') FROM push_subscriptions s WHERE s.user_id=p.id) AS agents

@@ -18,6 +18,7 @@
 // 버튼: 웹링크, 이름 "열기", 모바일·PC 링크 https://jeakyung.com/groupware/#{경로}
 import { all, batch, stmt, uuid } from './db.js';
 import { sendPushToUsers } from './webpush.js';
+import { sendKakaoToUsers } from './kakaoMemo.js';
 
 const API = 'https://api.solapi.com/messages/v4/send-many/detail';
 const NAME = "COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name)";
@@ -131,24 +132,26 @@ export async function alimtalkNotify(env, opts) {
       body: `${cut(opts.guides?.get(uid) || opts.guide, 60)}\n${line2}`,
       url, tag: `${opts.channel}:${opts.ref}`,
     })).catch((e) => ({ delivered: new Set(), error: String(e?.message ?? e) }));
+    const kakao = await sendKakaoToUsers(env, target, (uid) => `[재경솔루션] ${opts.kind}\n${cut(opts.guides?.get(uid) || opts.guide, 60)}\n\n■ ${line2}`,
+      `https://jeakyung.com${url}`).catch((e) => ({ delivered: new Set(), error: String(e?.message ?? e) }));
     let talk = { skipped: 'not_configured', count: 0 };
     let rows = [];
     if (alimtalkConfigured(env)) {
       rows = await people(env, target);
       talk = await sendAlimtalk(env, rows.map((r) => ({ phone: r.phone, name: r.name, guide: opts.guides?.get(r.id) })), opts);
     }
-    const reached = new Set(push.delivered);
+    const reached = new Set([...push.delivered, ...kakao.delivered]);
     if (talk.ok) for (const r of rows) if (normalizePhone(r.phone)) reached.add(r.id);
     const S = (sql, ...a) => stmt(env, sql, ...a);
     const logs = [S('INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
       uuid(), opts.actorId ?? null, `notify.${opts.channel}`, `notify_${opts.channel}`, String(opts.ref ?? ''),
-      JSON.stringify({ kind: opts.kind, title: cut(opts.title, 50), targets: target.length, push: { sent: push.sent ?? 0, failed: push.failed ?? 0, devices: push.devices ?? 0, error: push.error }, alimtalk: talk, reached: reached.size }))];
+      JSON.stringify({ kind: opts.kind, title: cut(opts.title, 50), targets: target.length, push: { sent: push.sent ?? 0, failed: push.failed ?? 0, devices: push.devices ?? 0, error: push.error }, kakao: { sent: kakao.sent ?? 0, linked: kakao.linked ?? 0, error: kakao.error }, alimtalk: talk, reached: reached.size }))];
     if (opts.throttleMin) {
       for (const id of reached) logs.push(S('INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
         uuid(), opts.actorId ?? null, 'notify.sent', 'alimtalk', `${opts.channel}:${opts.ref}:${id}`, '{}'));
     }
     await batch(env, logs);
-    return { push: push.sent ?? 0, alimtalk: talk.count ?? 0, reached: reached.size };
+    return { push: push.sent ?? 0, kakao: kakao.sent ?? 0, alimtalk: talk.count ?? 0, reached: reached.size };
   } catch (e) {
     console.error('notify failed', e?.message ?? e);
     return { error: String(e?.message ?? e) };
