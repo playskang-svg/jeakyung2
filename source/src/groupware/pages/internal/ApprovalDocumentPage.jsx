@@ -35,8 +35,9 @@ export default function ApprovalDocumentPage() {
     let opinion = '';
     if (action === 'approve') {
       if (!credentialId) { setError('승인하려면 먼저 결재용 도장이나 서명을 등록해 주세요.'); return; }
-      if (!window.confirm('이 문서를 승인하시겠습니까?')) return;
-      opinion = '';
+      const input = window.prompt('승인 의견을 남기시려면 입력하세요. (선택, 비워 두고 확인을 누르면 바로 승인)', '');
+      if (input === null) return;
+      opinion = input.trim();
     } else if (action === 'release_hold') {
       if (!window.confirm('보류를 해제하고 결재를 계속하시겠습니까?')) return;
     } else {

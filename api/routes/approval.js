@@ -472,6 +472,16 @@ async function processAction(ctx, { documentId, assigneeId, action, opinion, cre
   const res = await batch(env, stmts);
   if (res[0].meta.changes === 0) fail(409, 'approval_action_state_conflict', '40001');
   pushNotices(ctx, noticeRows);
+  // 휴대폰 알림톡: 다음 결재자에게 "차례", 기안자에게 승인·반려·보류 결과. 내용·의견은 넣지 않는다.
+  const path = `approval/documents/${doc.id}`;
+  const nextIds = plan.notifyNextLine ? nextUsers.map((r) => r.assigned_user_id).filter((id) => id !== user.id) : [];
+  const jobs = [];
+  if (nextIds.length) jobs.push(alimtalkNotify(env, { userIds: nextIds, kind: '전자결재', guide: '결재하실 차례입니다. 앞 단계 결재가 끝났습니다.',
+    title: doc.title, sender: me?.name, path, channel: 'approval', ref: doc.id, actorId: user.id }));
+  if (plan.notifyDrafter && doc.drafter_user_id !== user.id) jobs.push(alimtalkNotify(env, { userIds: [doc.drafter_user_id], kind: '전자결재',
+    guide: { approved: '기안하신 문서가 최종 승인되었습니다.', rejected: '기안하신 문서가 반려되었습니다. 사유를 확인해 주세요.', held: '기안하신 문서가 보류되었습니다. 사유를 확인해 주세요.' }[plan.notifyDrafter] ?? '결재 결과가 등록되었습니다.',
+    title: doc.title, sender: me?.name, path, channel: 'approval', ref: doc.id, actorId: user.id }));
+  if (jobs.length) { const all2 = Promise.all(jobs); if (ctx.execCtx?.waitUntil) ctx.execCtx.waitUntil(all2); else all2.catch(() => {}); }
   return { status: plan.resultStatus, document_id: doc.id };
 }
 
@@ -677,6 +687,19 @@ def('add_approval_comment', async (ctx, p) => {
   const now = nowIso();
   await run(ctx.env, 'INSERT INTO approval_comments (id,document_id,revision_id,author_user_id,content,author_snapshot,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)',
     id, f.doc.id, f.doc.current_revision_id, a.user.id, content, JSON.stringify({ name: me?.name, department_name: me?.department_name }), now, now);
+  // 의견 알림: 결재자가 쓰면 기안자에게, 기안자가 쓰면 지금 결재할 차례인 사람에게(그룹웨어 알림 + 알림톡, 의견 내용은 알림톡에 넣지 않는다).
+  const isDrafter = f.doc.drafter_user_id === a.user.id;
+  const activeIds = f.lines.filter((l) => l.revision_id === f.doc.current_revision_id && ['active', 'held'].includes(l.status))
+    .flatMap((l) => l.assignees.filter((x) => ['pending', 'held'].includes(x.status)).map((x) => x.assigned_user_id));
+  const to = [...new Set(isDrafter ? activeIds : [f.doc.drafter_user_id])].filter((id) => id && id !== a.user.id);
+  if (to.length) {
+    const rows = notices(to, { type: 'approval.comment', title: `결재 의견 · ${me?.name ?? ''}`, message: f.doc.title, route: F.documentRoute(f.doc.id) }, f.doc.id, now);
+    await batch(ctx.env, noticeStmts(mk(ctx.env), rows, { sql: '1=1', args: [] }));
+    pushNotices(ctx, rows);
+    const job = alimtalkNotify(ctx.env, { userIds: to, kind: '전자결재', guide: '결재 문서에 의견이 등록되었습니다.', title: f.doc.title, sender: me?.name,
+      path: `approval/documents/${f.doc.id}`, channel: 'approval_comment', ref: f.doc.id, throttleMin: 10, actorId: a.user.id });
+    if (ctx.execCtx?.waitUntil) ctx.execCtx.waitUntil(job); else job.catch(() => {});
+  }
   return id;
 });
 
