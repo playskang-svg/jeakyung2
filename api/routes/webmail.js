@@ -8,6 +8,7 @@ import { fail, json } from '../lib/http.js';
 import { all, first, run, stmt, batch, uuid, nowIso } from '../lib/db.js';
 import { requireMember, audit } from '../lib/auth.js';
 import { notify } from '../do/hub-client.js';
+import { alimtalkNotify } from '../lib/alimtalk.js';
 import { ImapClient, ImapError, literal, litBytes, litText } from '../lib/imap.js';
 import { parseMessage, decodeWords, buildMessage } from '../lib/mime.js';
 import { sendMail } from '../lib/smtp.js';
@@ -222,9 +223,28 @@ async function checkNew(ctx, row, { force = false } = {}) {
         'INSERT INTO groupware_notifications (id,user_id,notification_type,title,message,route,related_entity_type,related_entity_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
         n.id, n.user_id, n.notification_type, n.title, n.message, n.route, n.related_entity_type, n.related_entity_id, n.created_at)));
       ctx.execCtx?.waitUntil(Promise.all(notes.map((n) => notify(env, n.user_id, n))));
+      // 휴대폰 알림톡: 몇 통 왔는지와 맨 위 메일 제목·보낸 사람만. 10분에 한 번.
+      const top1 = summaryRow(rows[0]);
+      const talk = alimtalkNotify(env, {
+        userIds: [row.user_id], kind: 'E-mail', guide: rows.length > 1 ? `새 메일 ${rows.length}통이 도착했습니다.` : '새 메일이 도착했습니다.',
+        title: top1.subject, sender: top1.from?.name || top1.from?.address || '알 수 없음',
+        path: rows.length > 1 ? 'webmail?folder=INBOX' : `webmail?folder=INBOX&uid=${top1.uid}`,
+        channel: 'webmail', ref: 'inbox', throttleMin: 10,
+      });
+      if (ctx.execCtx?.waitUntil) ctx.execCtx.waitUntil(talk); else await talk;
     }
     return { unseen: st.unseen || 0, fresh: rows.length };
   });
+}
+
+// 그룹웨어를 열어 두지 않아도 새 메일을 알 수 있게 5분마다(cron) 알림이 켜진 계정을 확인한다.
+export async function pollWebmailAll(env, execCtx) {
+  const rows = await all(env, `SELECT w.* FROM webmail_accounts w JOIN profiles p ON p.id=w.user_id
+    WHERE w.status='ok' AND w.notify=1 AND p.membership_status='approved' AND p.employment_status<>'resigned'`);
+  const ctx = { env, execCtx };
+  for (const row of rows) {
+    try { await checkNew(ctx, row); } catch (e) { console.error('webmail poll', row.user_id, e?.message || e); }
+  }
 }
 
 // ---- 라우트 ----

@@ -6,7 +6,8 @@ import { rpc } from '../lib/rpc.js';
 import { fail } from '../lib/http.js';
 import { all, first, run, batch, stmt, uuid, nowIso, placeholders } from '../lib/db.js';
 import { requireMember } from '../lib/auth.js';
-import { pushToUser } from '../do/hub-client.js';
+import { pushToUser, onlineUserIds } from '../do/hub-client.js';
+import { alimtalkNotify } from '../lib/alimtalk.js';
 import { CHAT_FILE_MAX_BYTES, CHAT_FILE_TYPES, extOf, isImageType, safeFileName } from '../lib/chatFiles.js';
 
 const MAX_LEN = 2000;
@@ -94,6 +95,18 @@ async function deliver(ctx, user, roomId, row) {
   const msg = toMsg({ ...row, room_id: roomId, sender_id: user.id }, name);
   const others = await all(env, 'SELECT user_id FROM chat_room_members WHERE room_id=? AND user_id<>?', roomId, user.id);
   ctx.execCtx.waitUntil(Promise.all(others.map((o) => pushToUser(env, o.user_id, 'chat_messages', 'INSERT', msg))));
+  // 휴대폰 알림톡: 지금 그룹웨어에 접속해 있지 않은 사람에게만, 같은 방은 10분에 한 번. 메시지 내용은 넣지 않는다.
+  ctx.execCtx.waitUntil((async () => {
+    const online = new Set(await onlineUserIds(env));
+    const ids = others.map((o) => o.user_id).filter((id) => !online.has(id));
+    if (!ids.length) return;
+    const room = await first(env, 'SELECT kind, name FROM chat_rooms WHERE id=?', roomId);
+    await alimtalkNotify(env, {
+      userIds: ids, kind: '재경톡', guide: '새 재경톡 메시지가 도착했습니다.',
+      title: room?.kind === 'group' ? (room.name || '그룹 대화') : `${name}님과의 1:1 대화`, sender: name,
+      path: `talk/${roomId}`, channel: 'talk', ref: roomId, throttleMin: 10, actorId: user.id,
+    });
+  })().catch(() => {}));
   return msg;
 }
 

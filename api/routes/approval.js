@@ -10,7 +10,7 @@ import { all, first, run, stmt, batch, uuid, nowIso, parseJson } from '../lib/db
 import { requireUser, getEffectiveRole, roleAtLeast } from '../lib/auth.js';
 import { notify } from '../do/hub-client.js';
 import * as F from '../lib/approvalFlow.js';
-import { sendApprovalAlimtalk } from '../lib/alimtalk.js';
+import { alimtalkNotify } from '../lib/alimtalk.js';
 import { attachmentKey, credentialKey, fileUrl, signFileToken, verifyFileToken } from '../lib/approvalFiles.js';
 
 const NAME = "COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name)";
@@ -377,19 +377,17 @@ def('submit_approval_document_v2', async (ctx, p) => {
   return null;
 });
 
+const APPROVAL_GUIDE = {
+  '결재 요청': '결재 요청 문서가 등록되었습니다.',
+  '결재 예정': '결재 예정 문서가 등록되었습니다. 지금 미리 볼 수 있습니다.',
+  '참조': '참조 문서가 등록되었습니다.',
+};
 async function notifyAlimtalk(ctx, kinds, doc, actorId) {
-  try {
-    const ids = [...kinds.keys()];
-    if (!ids.length) return;
-    const rows = await all(ctx.env, `SELECT p.id, ${NAME} AS name, COALESCE(NULLIF(p.mobile_phone,''),p.phone) AS phone FROM profiles p
-      WHERE p.id IN (${ids.map(() => '?').join(',')})`, ...ids);
-    const result = await sendApprovalAlimtalk(ctx.env, rows.map((r) => ({ phone: r.phone, name: r.name, kind: kinds.get(r.id) })), doc);
-    const noPhone = rows.filter((r) => !String(r.phone ?? '').replace(/\D/g, '')).map((r) => r.name);
-    await run(ctx.env, 'INSERT INTO audit_logs (id,actor_user_id,action,target_type,target_id,metadata) VALUES (?,?,?,?,?,?)',
-      uuid(), actorId, 'approval.alimtalk', 'approval_document', doc.id, JSON.stringify({ ...result, recipients: rows.length, noPhone }));
-  } catch (e) {
-    console.error('alimtalk failed', e?.message ?? e);
-  }
+  const guides = new Map([...kinds].map(([id, k]) => [id, APPROVAL_GUIDE[k]]));
+  await alimtalkNotify(ctx.env, {
+    userIds: [...kinds.keys()], guides, kind: '전자결재', guide: APPROVAL_GUIDE['결재 요청'], title: doc.title,
+    sender: doc.drafter_name, path: `approval/documents/${doc.id}`, channel: 'approval', ref: doc.id, actorId,
+  });
 }
 
 // ================= 결재 처리 =================

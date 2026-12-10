@@ -8,6 +8,7 @@ import { fail } from '../lib/http.js';
 import { all, first, run, batch, stmt, uuid, nowIso, placeholders } from '../lib/db.js';
 import { requireMember } from '../lib/auth.js';
 import { notify } from '../do/hub-client.js';
+import { alimtalkNotify } from '../lib/alimtalk.js';
 import { normalizeBoardDocument, validateBoardDocument, extractBoardDocumentText, walkNodes } from '../lib/boardDocument.js';
 import { CHAT_FILE_MAX_BYTES, CHAT_FILE_TYPES, extOf, isImageType, safeFileName } from '../lib/chatFiles.js';
 import { MAIL_MAX_FILES, MAIL_MAX_RECIPIENTS, MAIL_MAX_TOTAL_BYTES } from '../lib/mailFiles.js';
@@ -187,6 +188,11 @@ export function register(router) {
           n.id, n.user_id, n.notification_type, n.title, n.message, n.route, n.related_entity_type, n.related_entity_id, n.created_at)),
       ]);
       ctx.execCtx.waitUntil(Promise.all(notices.map((n) => notify(env, n.user_id, n))));
+      // 휴대폰 알림톡: 제목·보낸 사람만, '열기'로 레터 화면.
+      ctx.execCtx.waitUntil(alimtalkNotify(env, {
+        userIds: wanted, kind: '사내레터', guide: '새 사내레터가 도착했습니다.', title: subject, sender: senderName,
+        path: `mailbox/${id}`, channel: 'letter', ref: id, actorId: user.id,
+      }));
     } catch (e) {
       for (const s of stored) await env.FILES.delete(s.key);
       throw e;

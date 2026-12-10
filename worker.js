@@ -1,6 +1,7 @@
 // Paths that must never be indexed by search engines (internal/private or noindex-marked areas).
 // Mirrors the noindex rules the old vercel.json headers config applied.
 import { handleChat, handleChatStatus } from './chat/handler.js';
+import { pollWebmailAll } from './api/routes/webmail.js';
 import { handleInquiry, handleInquiryStatus, purgeOldInquiries } from './inquiry/handler.js';
 import { generateSitemap, generateRss, fetchArticles } from './feed.js';
 import { getPublicArticle, getPublicArticleBySlug, listPublicArticles } from './api/lib/publicSite.js';
@@ -85,6 +86,11 @@ function applyCommonHeaders(response, pathname) {
 export default {
   // 매일 04:10(KST) 게시판 첨부 정리. wrangler.jsonc triggers.crons 와 짝이다.
   async scheduled(event, env, ctx) {
+    // 5분마다: 회사 메일 새 메일 확인(그룹웨어 알림 + 휴대폰 알림톡). 다른 작업은 하지 않는다.
+    if (event?.cron === '*/5 * * * *') {
+      ctx.waitUntil(pollWebmailAll(env, ctx).catch((e) => console.error('webmail poll', e?.message || e)));
+      return;
+    }
     // 물류동향(물류 전문지 RSS → AI 요약)은 하루 여러 번 돈다. 나머지 정리 작업은 새벽 한 번(10 19 * * *)만.
     ctx.waitUntil(collectLogisticsNews(env).catch((e) => console.error('logistics news', e?.message || e)));
     if (event?.cron && event.cron !== '10 19 * * *') return;

@@ -13,6 +13,7 @@ import {
   collectInlineImages, documentThumbnails, extractBoardDocumentText, hasMediaNode, normalizeBoardDocument, validateBoardDocument,
 } from '../lib/boardDocument.js';
 import { registerBoardFiles } from '../lib/boardFiles.js';
+import { alimtalkNotify } from '../lib/alimtalk.js';
 
 const bool = (v) => v === 1 || v === true;
 const num = (v, fallback) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
@@ -430,8 +431,48 @@ rpc('save_board_post', async (ctx, p) => {
          AND EXISTS (SELECT 1 FROM board_categories c JOIN boards b ON b.id=c.board_id WHERE c.id=? AND b.slug='general-work' AND c.name='전라남북사업부')`,
       postId, ...DISPATCH_USERS, categoryId);
   }
+  // 공지 게시판 글(또는 공지로 지정한 글)을 처음 게시하면 볼 수 있는 전 직원에게 알림톡(제목만, '열기'로 글 화면).
+  if (status === 'published' && (!existing || existing.status !== 'published')) {
+    const job = notifyBoardPost(env, access, postId).catch((e) => console.error('board alimtalk', e?.message || e));
+    if (ctx.execCtx?.waitUntil) ctx.execCtx.waitUntil(job);
+  }
   return postId;
 });
+
+async function notifyBoardPost(env, access, postId) {
+  const post = await first(env, 'SELECT id, board_id, title, is_notice, is_anonymous, author_user_id FROM board_posts WHERE id=?', postId);
+  if (!post) return;
+  await access.loadBoards([post.board_id]);
+  const board = access.board(post.board_id);
+  if (!board || !(board.board_type === 'notice' || post.is_notice)) return;
+  // 분류·글 열람 제한까지 통과하는 승인 재직자.
+  const users = await all(env,
+    `SELECT pr.id, pr.department_id, pr.position_id, pr.job_title_id FROM profiles pr, board_posts bp
+      WHERE bp.id=? AND pr.membership_status='approved' AND pr.employment_status<>'resigned' AND pr.id<>bp.author_user_id
+        AND (bp.category_id IS NULL OR NOT EXISTS (SELECT 1 FROM board_category_access ca WHERE ca.category_id=bp.category_id)
+             OR EXISTS (SELECT 1 FROM board_category_access ca WHERE ca.category_id=bp.category_id AND ca.user_id=pr.id))
+        AND (NOT EXISTS (SELECT 1 FROM board_post_access pa WHERE pa.post_id=bp.id)
+             OR EXISTS (SELECT 1 FROM board_post_access pa WHERE pa.post_id=bp.id AND pa.user_id=pr.id))`, postId);
+  const [roleRows, managers, author] = await Promise.all([
+    all(env, `SELECT ura.user_id, ura.role_code FROM user_role_assignments ura JOIN roles r ON r.code=ura.role_code
+      WHERE ura.is_active=1 AND ura.revoked_at IS NULL ORDER BY r.sort_order`),
+    all(env, 'SELECT user_id FROM board_managers WHERE board_id=?', board.id),
+    first(env, "SELECT COALESCE(NULLIF(preferred_name,''),NULLIF(full_name,''),name) AS n FROM profiles WHERE id=?", post.author_user_id),
+  ]);
+  const roleOf = new Map();
+  for (const r of roleRows) if (!roleOf.has(r.user_id)) roleOf.set(r.user_id, r.role_code);
+  const managerIds = new Set(managers.map((m) => m.user_id));
+  const rules = access.rulesOf(board.id);
+  const ids = users.filter((u) => evaluateAccess({
+    id: u.id, approved: true, role: roleOf.get(u.id) ?? null, department_id: u.department_id, position_id: u.position_id,
+    job_title_id: u.job_title_id, managedBoardIds: managerIds.has(u.id) ? new Set([board.id]) : new Set(),
+  }, board, rules, 'detail_read')).map((u) => u.id);
+  await alimtalkNotify(env, {
+    userIds: ids, kind: '공지', guide: `재경솔루션 공지글이 등록되었습니다. (${board.name})`, title: post.title,
+    sender: post.is_anonymous ? '익명' : author?.n, path: `boards/${board.slug}/posts/${post.id}`,
+    channel: 'board', ref: post.id, actorId: post.author_user_id,
+  });
+}
 
 rpc('delete_board_post', async (ctx, p) => {
   const { env } = ctx;
