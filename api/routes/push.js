@@ -1,7 +1,7 @@
 // 휴대폰 웹 푸시 구독 관리. 화면(PushSetup·내 정보)이 쓴다.
 import { fail } from '../lib/http.js';
 import { first, run, all, nowIso } from '../lib/db.js';
-import { requireMember } from '../lib/auth.js';
+import { requireMember, requireRole } from '../lib/auth.js';
 import { ensurePushTables, getVapid, sendPushToUsers } from '../lib/webpush.js';
 
 const MAX_DEVICES = 10;
@@ -61,6 +61,17 @@ export function register(router) {
     await ensurePushTables(ctx.env);
     await run(ctx.env, 'DELETE FROM push_subscriptions WHERE user_id=? AND endpoint=?', user.id, String(body.endpoint ?? ''));
     return { ok: true };
+  });
+
+  // 관리자: 직원별 알림 켜짐(등록 기기 수)·마지막 성공 시각.
+  router.add('GET', `${P}/overview`, async (ctx) => {
+    await requireRole(ctx, 'admin');
+    await ensurePushTables(ctx.env);
+    return all(ctx.env, `SELECT p.id, COALESCE(NULLIF(p.preferred_name,''),NULLIF(p.full_name,''),p.name) AS name,
+        (SELECT COUNT(*) FROM push_subscriptions s WHERE s.user_id=p.id) AS devices,
+        (SELECT MAX(s.last_ok_at) FROM push_subscriptions s WHERE s.user_id=p.id) AS last_ok_at,
+        (SELECT GROUP_CONCAT(substr(s.user_agent,1,60),' | ') FROM push_subscriptions s WHERE s.user_id=p.id) AS agents
+      FROM profiles p WHERE p.membership_status='approved' AND p.employment_status<>'resigned' ORDER BY name`);
   });
 
   router.add('POST', `${P}/test`, async (ctx) => {
