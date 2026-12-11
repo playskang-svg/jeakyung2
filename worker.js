@@ -139,6 +139,30 @@ export default {
         },
       });
     }
+    // /services/ 기본 주소에는 서비스 하나를 고르는 값(?service=)이 없다. 그 상태로
+    // React 화면을 띄우면 "이 서비스를 찾을 수 없습니다"만 남으므로, 대표 주소에서는
+    // 다섯 서비스를 안내하는 정적 페이지(services/overview.html)를 그대로 내보낸다.
+    // ?service= 값이 있는 목록·본문 화면은 지금처럼 아래 React 경로가 맡는다.
+    if ((url.pathname === '/services/' || url.pathname === '/services')
+      && !url.searchParams.get('service') && !url.searchParams.get('article')) {
+      try {
+        // Cloudflare Assets 는 .html 파일을 확장자 없는 주소로 내보낸다(기본 html_handling).
+        // 설정이 바뀌어 반대 방향으로 넘겨도 받을 수 있게 한 번만 따라간다.
+        let overview = await env.ASSETS.fetch(new Request(new URL('/services/overview', url), request));
+        if (overview.status >= 300 && overview.status < 400) {
+          const location = overview.headers.get('location');
+          if (location) overview = await env.ASSETS.fetch(new Request(new URL(location, url), request));
+        }
+        if (overview.status === 200) {
+          const withHeaders = applyCommonHeaders(overview, url.pathname);
+          withHeaders.headers.set('Cache-Control', 'public, max-age=600');
+          return withHeaders;
+        }
+      } catch {
+        // 정적 안내를 받지 못하면 아래 기본 자산 응답으로 넘어간다.
+      }
+    }
+
     const lastSegment = url.pathname.split('/').pop() || '';
     const isFile = lastSegment.includes('.');
 

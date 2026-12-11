@@ -41,6 +41,10 @@ const STATIC_PAGES = [
   { path: '/board/', priority: '0.8', changefreq: 'daily' },
   { path: '/company-profile/', priority: '0.8', changefreq: 'monthly' },
   { path: '/privacy/', priority: '0.3', changefreq: 'yearly' },
+  // 2026-12-11 신설: 회사 소개·문의·이용약관 페이지
+  { path: '/about/', priority: '0.7', changefreq: 'monthly' },
+  { path: '/contact/', priority: '0.6', changefreq: 'monthly' },
+  { path: '/terms/', priority: '0.3', changefreq: 'yearly' },
 ];
 
 export async function generateSitemap(env) {

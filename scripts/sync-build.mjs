@@ -20,6 +20,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'source/dist');
 const HAND_WRITTEN = ['index.html', 'news/index.html', 'services/index.html', 'privacy/index.html', 'board/index.html'];
+// 2026-12-11 신설한 정적 페이지도 빌드 후 자산 해시 참조를 갱신 대상에 넣는다.
+HAND_WRITTEN.push('about/index.html', 'contact/index.html', 'terms/index.html', 'services/overview.html');
 
 // 자산 이름은 <이름>-<해시8>.<확장자> 꼴이다. 해시에도 '-' 가 들어갈 수 있으므로
 // 끝에서 8글자만 떼어낸다. 여기서 실수하면 참조가 조용히 깨진다.
