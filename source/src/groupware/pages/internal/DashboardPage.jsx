@@ -16,6 +16,8 @@ import { getQuickLinks } from '../../services/quickLinkService.js';
 import { quickLinkIcon } from '../../config/quickLinkIcons.js';
 import { useMailUnread, useTalkUnread, useWebmailUnread } from '../../context/ChatLauncherContext.jsx';
 import { youTubeThumbnail } from '../../components/editor/YouTubeEmbed.js';
+import { getPublicSiteArticles } from '../../../shared/siteArticles/siteArticleService.js';
+import { publicSupabase } from '../../../shared/supabaseAnon.js';
 
 // 홈 화면에 내보내지 않는 위젯.
 //   앞의 셋 — 홈 화면 위쪽이 직접 그린다. 위젯으로 또 그리면 같은 목록이 한
@@ -262,6 +264,36 @@ function PostLines({ title, posts, to, emptyText, showBoard = false }) {
   );
 }
 
+// 소식/정보 최신글. 공개 사이트 기사라 게시판 글과 데이터가 다르다.
+// 공지사항 게시판에 사본을 만들지 않고, 공개 기사 목록을 그대로 읽어
+// 최신글만 보여준다. 누르면 공개 소식/정보 글(?article=id)로 이동한다.
+function ArticleLines({ articles }) {
+  return (
+    <section className="gw-feed" aria-label="소식/정보">
+      <header>
+        <h2>소식/정보</h2>
+        <a href="/news/">
+          더보기
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h14" /><polyline points="13 6 19 12 13 18" /></svg>
+        </a>
+      </header>
+      {articles.length === 0
+        ? <p className="gw-feed-empty">등록된 소식이 없습니다.</p>
+        : <ul>
+          {articles.map((article) => (
+            <li key={article.id}>
+              <a href={`/news/?article=${encodeURIComponent(article.id)}`}>
+                {article.category && <em>{article.category}</em>}
+                <span>{article.title}</span>
+              </a>
+              <time dateTime={article.published_at}>{shortDate(article.published_at)}</time>
+            </li>
+          ))}
+        </ul>}
+    </section>
+  );
+}
+
 // 초 단위로 흐르는 시계. 날짜와 요일은 한국어로 읽히게 직접 조립한다.
 // 프로필 바로 아래 한 줄로 눕는다. 늘 같은 자리에 있으면 되는 정보라
 // 세로로 자리를 많이 차지할 이유가 없다.
@@ -304,6 +336,7 @@ export default function DashboardPage() {
   const [quickLinkRows, setQuickLinkRows] = useState([]);
   const [notices, setNotices] = useState([]);
   const [recent, setRecent] = useState([]);
+  const [siteArticles, setSiteArticles] = useState([]);
   const [buttonBoxes, setButtonBoxes] = useState({});
   const [album, setAlbum] = useState([]);
   const [collapsed, setCollapsed] = useState(() => new Set());
@@ -313,10 +346,11 @@ export default function DashboardPage() {
   const load = async () => {
     // 위젯 외에는 없어도 화면이 서야 하므로 각각 따로 받는다. 공지 게시판이
     // 없거나 권한이 없으면 그 줄만 비고 나머지는 그대로 나온다.
-    const [widgetResult, boardResult, linkPageResult, noticeResult, recentResult, quickResult, albumResult] = await Promise.allSettled([
+    const [widgetResult, boardResult, linkPageResult, noticeResult, recentResult, quickResult, albumResult, articleResult] = await Promise.allSettled([
       getMyDashboardWidgets(), getVisibleBoards(), getMyLinkPages(),
       getBoardPosts(NOTICE_SLUG, { page: 1 }), getRecentBoardPosts(FEED_ROWS),
       getQuickLinks(), getAlbumHighlights(ALBUM_SLUG, GALLERY_TILES),
+      getPublicSiteArticles(publicSupabase, FEED_ROWS),
     ]);
     if (widgetResult.status === 'fulfilled') setWidgets(widgetResult.value);
     else setError('대시보드 구성을 불러오지 못했습니다.');
@@ -326,6 +360,7 @@ export default function DashboardPage() {
       setNotices((noticeResult.value.items ?? []).slice(0, FEED_ROWS).map((item) => ({ ...item, board_slug: NOTICE_SLUG })));
     }
     if (recentResult.status === 'fulfilled') setRecent(recentResult.value);
+    if (articleResult.status === 'fulfilled') setSiteArticles(articleResult.value ?? []);
     if (quickResult.status === 'fulfilled') setQuickLinkRows(ensureNewbizLink(toWebmailLink(quickResult.value)));
     // 앨범은 대표 이미지 주소를 한 장씩 따로 받아야 해서 뒤에서 채운다.
     // 권한이 없거나 게시판이 없으면 빈 배열로 두고 샘플 그림이 대신 선다.
@@ -399,6 +434,7 @@ export default function DashboardPage() {
       <div className="gw-panel gw-panel--feeds">
         <PostLines title="공지사항" posts={notices} to={`/boards/${NOTICE_SLUG}`} emptyText="등록된 공지가 없습니다." />
         <PostLines title="최신 게시글" posts={recent} to="/boards" emptyText="등록된 글이 없습니다." showBoard />
+        <ArticleLines articles={siteArticles} />
       </div>
 
       {/* 메일·전자결재 같은 기능은 게시판이 아니다. 같은 판에 담으면 '게시판'
