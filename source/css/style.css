@@ -3125,6 +3125,105 @@ p {
     background: var(--surface);
 }
 
+/* 소식/정보 목록은 썸네일을 왼쪽에 둔 가로형 행으로 보여준다.
+   홈·서비스 카드(.news-card 기본형)는 그대로 두고 이 페이지에만 적용한다. */
+.news-page .news-grid {
+    grid-template-columns: 1fr;
+    gap: clamp(16px, 2vw, 24px);
+}
+
+.news-page .news-card {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 232px;
+}
+
+.news-page .news-card:hover,
+.news-page .news-card:focus-visible {
+    transform: translateY(-3px);
+}
+
+.news-page .news-card-thumb {
+    flex: 0 0 clamp(260px, 30%, 400px);
+    aspect-ratio: auto;
+    align-self: stretch;
+}
+
+.news-page .news-card-thumb img {
+    position: absolute;
+    inset: 0;
+}
+
+.news-page .news-card-body {
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(24px, 3vw, 40px);
+}
+
+.news-page .news-card-body strong {
+    font-size: clamp(20px, 2vw, 26px);
+}
+
+.news-page .news-card-summary {
+    font-size: 16px;
+}
+
+.news-page .news-card--skeleton {
+    min-height: 232px;
+}
+
+@media (max-width: 760px) {
+    .news-page .news-card {
+        min-height: 168px;
+    }
+
+    .news-page .news-card-thumb {
+        flex-basis: clamp(120px, 34vw, 180px);
+    }
+
+    .news-page .news-card-body {
+        gap: 8px;
+        padding: 18px;
+    }
+
+    .news-page .news-card-body strong {
+        font-size: 17px;
+    }
+
+    .news-page .news-card-summary {
+        font-size: 14px;
+        -webkit-line-clamp: 2;
+    }
+
+    .news-page .news-card--skeleton {
+        min-height: 168px;
+    }
+}
+
+@media (max-width: 420px) {
+    .news-page .news-card {
+        min-height: 148px;
+    }
+
+    .news-page .news-card-thumb {
+        flex-basis: 112px;
+    }
+
+    .news-page .news-card-body {
+        padding: 14px 16px;
+    }
+
+    .news-page .news-card-meta {
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 12px;
+    }
+
+    .news-page .news-card-more {
+        display: none;
+    }
+}
+
 .news-all-link {
     display: inline-flex;
     align-items: center;
