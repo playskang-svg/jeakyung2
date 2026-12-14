@@ -1,7 +1,12 @@
 name: Deploy
-# 폰에서도 Actions 탭 > Deploy > Run workflow 로 배포
+# main push 시 자동 배포, 폰에서도 Actions 탭 > Deploy > Run workflow 로 배포
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
