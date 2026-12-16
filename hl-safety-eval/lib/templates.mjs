@@ -110,7 +110,7 @@ const SCORE_ROWS = [
   { name: '2. 안전보건목표', current: 5, max: 10 },
   { name: '3. 역할과 책임', current: 3, max: 5 },
   { name: '4. 위험성평가', current: 5, max: 20 },
-  { name: '5. 안전관리(TBM)', current: 0, max: 10 },
+  { name: '5. 안전관리(TBM)', current: 5, max: 10 },
   { name: '5. 안전관리(예방활동)', current: 10, max: 10 },
   { name: '6. 개선조치', current: 5, max: 5 },
   { name: '7. 교육관리', current: 10, max: 10 },
@@ -196,7 +196,9 @@ ${head(SITE_TITLE, 'HL홀딩스(주) 동탄냉장 물류센터 2026년 적격수
     <h2><span class="num">4</span>12/30 현장 평가 대비 · 현장 작성 및 취합</h2>
     <p class="field-lead">HL 안전환경팀 현장 방문 평가 <b>12/30(수)</b> · 현장 자료 마감 <b>12/22(화)</b> · 담당 김수호 센터장(총괄) · 이혜원 과장(관리감독자)</p>
     <div class="field-links">
+      <a class="field-btn" href="status.html">📊 2026-12-16 통합현황판 열기</a>
       <a class="field-btn" href="https://drive.google.com/drive/folders/1d3nqafhHpIkTyLVbzAw81fhBpblU8qmM" target="_blank" rel="noopener">📁 현장 작성 양식 폴더</a>
+      <a class="field-btn" href="https://drive.google.com/file/d/171mWFgePl6Ex8cfjFE3teSiiYC11ItEt/view" target="_blank" rel="noopener">👥 근무자 명단 (12/14, 24명)</a>
       <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1wrg4ahbUGARGxFcykRen1xaXfkvdpZyqmehKXagGuHA/edit" target="_blank" rel="noopener">00 작성·제출 목록</a>
       <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1INiZ8wPy6beSqv9FYGQAx6b7GgAK10MnuW6ubZhE9gk/edit" target="_blank" rel="noopener">01 TBM일지</a>
       <a class="field-btn" href="https://docs.google.com/spreadsheets/d/1g48mN_FZTcsy2YNaZ7RBcmUBsUwLRN7PwGK_aXcjLhQ/edit" target="_blank" rel="noopener">02 지게차 점검표</a>

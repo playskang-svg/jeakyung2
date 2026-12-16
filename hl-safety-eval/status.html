@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>적격수급평가 통합 현황 (2026-12-16)</title>
+<meta name="claude:search" content="물류 협력사의 적격수급사 안전보건 평가 대비 현황판입니다. 평가항목별 배점, 갖춘 증빙과 빠진 증빙, 현장에 요청한 자료의 상태, 원청에 확인할 사항을 한 화면에 모았습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#14161a,#eceef1);--mut:light-dark(#5b6069,#9aa0a8);--line:light-dark(#d9dce1,#2d3036);--ok:light-dark(#1f7a4d,#5fd39a);--mid:light-dark(#a86400,#f0b34a);--no:light-dark(#d23f00,#ff7a3d);--okb:light-dark(#e3f3ea,#183526);--midb:light-dark(#fbf0dc,#3a2c12);--nob:light-dark(#fde6dc,#3d1d10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.topbar-back{display:inline-block;margin-bottom:14px;color:var(--mut);text-decoration:none;font-size:14px}
+.topbar-back:hover{color:var(--ink)}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.12;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 6px}
+.sub{color:var(--mut);margin:0}
+.dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:22px}
+.d{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.d b{display:block;font-size:24px;white-space:nowrap}.d span{color:var(--mut);font-size:14px}
+.d.warn b{color:var(--no)}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pill{border-radius:999px;padding:4px 12px;font-size:14px;font-weight:500}
+.p-ok{background:var(--okb);color:var(--ok)}.p-mid{background:var(--midb);color:var(--mid)}.p-no{background:var(--nob);color:var(--no)}
+.gauge{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row .n{font-size:15px}.row .s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;color:var(--mut)}
+.bar{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ok)}.bar u{position:absolute;inset:0 auto 0 0;background:var(--mid);text-decoration:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:10px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500;background:light-dark(#f7f8fa,#191b1e)}
+td.st{white-space:nowrap}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:500;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.filters button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters button:focus-visible,a:focus-visible{outline:3px solid var(--no);outline-offset:2px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.links a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:var(--ink);text-decoration:none}
+.links a span{display:block;color:var(--mut);font-size:13px}
+footer{color:var(--mut);font-size:13px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 4.8em}.row .bar{grid-column:1/-1;order:3}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media print{.filters{display:none}body{background:#fff}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band">
+<a class="topbar-back" href="index.html">← 적격수급평가 메인 페이지로</a>
+<h1>근무자 명단·TBM·지게차 스캔본이 추가되었으나 보완 항목이 남아 있습니다</h1>
+<p class="sub">유한회사 재경물류 · HL홀딩스(주) 동탄냉장 물류센터 · 2026년 하반기 적격수급사 안전보건 평가 · 기준일 2026-12-16</p>
+<div class="dates">
+<div class="d"><b>12월 22일(화)</b><span>현장 자료 최종 수령</span></div>
+<div class="d warn"><b>12월 28일 또는 23일</b><span>원청 제출 (메일 28일, 일정표 23일, 확인 필요)</span></div>
+<div class="d"><b>12월 30일(수)</b><span>적격수급평가</span></div>
+</div>
+<div class="sum"><span class="pill p-ok">실사·스캔 확보 11</span><span class="pill p-mid">양식·일부 확보 10</span><span class="pill p-no">증빙 없음 10</span></div>
+</header>
+
+<section class="band" id="gauge">
+<h2>평가항목별 배점과 현재 증빙</h2>
+<p class="sub">막대 길이는 배점, 초록은 지금 증빙으로 받을 수 있다고 보는 점수, 주황은 서류가 갖춰지면 더 받을 수 있는 구간입니다.</p>
+<div class="gauge" id="g" style="margin-top:14px"></div>
+<div class="legend"><span><i style="background:var(--ok)"></i>지금 증빙으로 예상</span><span><i style="background:var(--mid)"></i>보완 시 추가 가능</span><span><i style="background:var(--line)"></i>근거 없음</span></div>
+<p class="note">예상 점수는 원청 평가기준(별첨 나, 12-07 양식)에 드라이브 파일(2026-12-16 기준)을 대조한 추정입니다. 원청 판단은 다를 수 있습니다.</p>
+</section>
+
+<section class="band" id="items">
+<h2>항목별 증빙 상태</h2>
+<div class="filters" role="group" aria-label="상태 필터"><button data-f="all" aria-pressed="true">전체</button><button data-f="no" aria-pressed="false">빠진 것 있음</button><button data-f="ok" aria-pressed="false">갖춤</button></div>
+<table class="stack" id="t1"><thead><tr><th>평가항목</th><th>배점</th><th>있는 증빙</th><th>빠진 증빙</th><th>예상</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="band" id="field">
+<h2>현장 요청 자료 (R01~R24)</h2>
+<p class="sub">2026-12-14 근무자 명단·TBM 서명지(4건)·현장 사진(3건) 및 2026-12-16 지게차 키 관리대장(3건)·운전원별 스캔본(12건) 반영 기준입니다.</p>
+<table class="stack" id="t2" style="margin-top:12px"><thead><tr><th>No</th><th>요청 자료</th><th>상태</th><th>근거·비고</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="band" id="hq">
+<h2>원청 확인 사항 (H1~H6)</h2>
+<table class="stack" id="t3" style="margin-top:12px"><thead><tr><th>No</th><th>확인할 내용</th><th>상태</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="band" id="files">
+<h2>자료 바로가기</h2>
+<p class="sub">드라이브 권한이 있는 계정으로만 열립니다.</p>
+<div class="links" style="margin-top:12px">
+<a href="https://drive.google.com/drive/folders/1E7V_ODSzzSBDzYthPW-rQRJZB1mCGRI0" target="_blank" rel="noopener">서명 완료본 스캔 폴더<span>12/16 지게차 15건·12/14 근무자 명단·TBM 서명지</span></a>
+<a href="https://drive.google.com/drive/folders/1Ic7JV-woI-EA0G2f7IX9GBAUnVmjMH0n" target="_blank" rel="noopener">사진 올리는 곳 폴더<span>12/9·12/14 현장 사진 13건</span></a>
+<a href="https://drive.google.com/drive/folders/17_ZsVbWRN0rdfjptfOzLIqzlR7jSQ5ix" target="_blank" rel="noopener">2026-12 업데이트 폴더<span>12-30 평가 대비 보완 자료</span></a>
+<a href="https://docs.google.com/spreadsheets/d/1wrg4ahbUGARGxFcykRen1xaXfkvdpZyqmehKXagGuHA/edit" target="_blank" rel="noopener">현장 작성·제출 목록<span>현장요청 · 원청확인 시트</span></a>
+<a href="https://docs.google.com/spreadsheets/d/1h02UWfjES-qrPeQDoqTwAububWNa8TZaa2MAOiVQTNo/edit" target="_blank" rel="noopener">[제출용] 별첨 나 평가표<span>원청 12-07 양식과 배점 일치</span></a>
+<a href="https://drive.google.com/file/d/171mWFgePl6Ex8cfjFE3teSiiYC11ItEt/view" target="_blank" rel="noopener">근무자 명단 (12/14)<span>재경물류 10·빛가람 8·에스비 6 (총 24명)</span></a>
+</div>
+</section>
+<footer class="band">이 현황판은 내부 점검용입니다. 제출본은 실제 날인·자필 서명본으로 냅니다. 개인정보가 담긴 원본(자격증, 건강검진 결과)은 여기에 싣지 않습니다.</footer>
+
+<script>{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I=[
+["1. 안전보건경영방침",5,3,5,"1-1 경영방침 문서","대표이사 날인본 확인 안 됨, 경영방침 현장 게시 사진"],
+["2. 안전보건목표",10,5,10,"2-1 활동계획서, 2-2 예산계획, 2-3 관리규정, 2-4 경영계획서, 12월 경영검토 회의록 초안","하반기 지출 영수증·세금계산서, 월별 실적 기입 확인"],
+["3. 역할과 책임",5,3,5,"조직도·선임증 개정본(직인 생략본), 12/14 근무자 명단(24명)","관리감독자 교육 수료증(연 16시간), 날인된 선임증·조직도"],
+["4. 위험성평가",20,12,20,"4-1 실시 규정 Rev.1(11.4 개정 고시 반영), 4-2 정기 22건, 12월 수시 9건 평가표","근로자 참여 서명·의견청취, 결과 공유 기록, 개선 전·후 사진"],
+["5-1. TBM",10,5,10,"5-1 운영절차, 12/1~3 TBM 참석자 서명지 스캔 4건(12/14 업로드)","12/4 이후 TBM 일지·서명 추가 취합 및 9~11월분 확인"],
+["5-2. 예방활동",10,5,10,"5-2 보호구 기준, 10월 안전모 대장, 5-6 화학물질 현황, 지게차 키 관리대장(10~12월)·운전원 4명 스캔본 12건(12/16 업로드)","협의체 회의록, 동절기 보호구 수령 서명, 지게차 안전검사 합격증, MSDS 비치 사진·취급자 교육"],
+["6. 개선조치",5,2,5,"12월 순회점검 1회차, 12/9·12/14 현장 사진 13건","개선 전·후 사진 매칭, 원청 지적 10건 개선 이행표(원청 확인 서명)"],
+["7. 교육관리",10,3,10,"7-1 교육계획, 교안, 4분기 정기·특별·채용시 교육 서명지(12/10)","관리감독자 교육 이수 증빙(없으면 감점 위험), 교육 사진"],
+["8. 건강검진",5,3,5,"8-1 계획서, 수검현황 서명본(12/10)","계획서 대상 인원·검진기관 빈칸, 결과 통보서·보건증 사본(개인정보 가림)"],
+["9. 비상대응체계",10,5,10,"9-1 매뉴얼, 작업중지 절차, 11월 대피훈련 사진·결과보고서","대피훈련 서명부(서명 없음), 비상연락망 게시 사진, 연락처 확정"],
+["10. 산업재해현황",5,0,5,"10-1 집계표","근로복지공단 산재 발생 확인원(3년)"],
+["11. 산업재해관리",5,3,5,"11-1 관리대장, 11-2 재발방지대책, 11-3 처분이력 자가점검","7~12월 아차사고 갱신(없으면 '없음' 기록)"]];
+document.getElementById('g').innerHTML=I.map(([n,p,lo,hi])=>`<div class="row"><span class="n">${esc(n)}</span><div class="bar" style="width:${p/20*100}%"><u style="width:${hi/p*100}%"></u><i style="width:${lo/p*100}%"></i></div><span class="s">${lo}~${hi} / ${p}</span></div>`).join('')+
+`<div class="row"><span class="n"><b>합계</b></span><div class="bar"><u style="width:${I.reduce((a,r)=>a+r[3],0)}%"></u><i style="width:${I.reduce((a,r)=>a+r[2],0)}%"></i></div><span class="s"><b>${I.reduce((a,r)=>a+r[2],0)}~${I.reduce((a,r)=>a+r[3],0)}</b> / 100</span></div>`;
+const b1=document.querySelector('#t1 tbody');
+const draw1=f=>{b1.innerHTML=I.filter(r=>f==='all'||(f==='no'?r[2]<r[1]:r[2]===r[1])).map(([n,p,lo,hi,h,m])=>`<tr><td><b>${esc(n)}</b></td><td>${p}</td><td>${esc(h)}</td><td style="color:var(--no)">${esc(m)}</td><td class="st">${lo}~${hi}</td></tr>`).join('')||'<tr><td colspan="5">해당 항목이 없습니다.</td></tr>'};
+draw1('all');
+document.querySelectorAll('.filters button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===btn));draw1(btn.dataset.f)}));
+const S={ok:['있음','p-ok'],mid:['일부·양식만','p-mid'],no:['없음','p-no']};
+const R=[
+["R01","현장 근로자 명단(작업조·직무·입사일·지게차 여부)","mid","12/14 근무자 명단.xlsx 업로드(재경10·빛가람8·에스비6, 총 24명), 입사일·지게차 여부 추가 필요"],
+["R02","조별 근무시간·인원·주말 근무","mid","12/14 명단에 주간/주야간 탄력근무/월·화 근무 반영, 주말 근무 여부 확인 필요"],
+["R03","지게차 대수·톤수·소유/임차, 안전검사 합격증","mid","운전원 4명(고영민·김성욱·박천희·이현준) 10~12월 스캔본 12건 수령, 대수·톤수·안전검사 합격증 사본 필요"],
+["R04","핸드파렛트 대수, 지게차 키 보관함 사진","mid","12/16 지게차 키 관리대장(10·11·12월) 스캔 3건 수령, 키 보관함 실물 사진·핸드파렛트 대수 필요"],
+["R05","관리감독자 교육 수료증, 지게차 운전 자격증","mid","지게차 자격 5명분(12/10) + 지게차 운전원 4명 스캔본(12/16) 있음, 관리감독자 수료증 없음"],
+["R06","일반건강진단 결과 통보서, 보건증 사본","mid","수검현황 서명본만 있음"],
+["R07","9~12월 TBM 기록, 12/8부터 조별 일지·서명","mid","12/14 TBM 참석자 서명지 스캔 4건(12/1 오전·오후, 12/2 오후, 12/3 오전) 업로드, 이후 일자 추가 필요"],
+["R08","하반기 정기교육 실시 내역·서명지","mid","4분기 정기교육 서명지(12/10) 있음, 이전 분기 없음"],
+["R09","7월 이후 채용자 채용시 교육 서명지","mid","12월 채용시 서명지 1장 있음"],
+["R10","11월 화재 대피훈련 서명부 완료본·사진","mid","사진·결과보고서 있음, 서명부 서명 없음"],
+["R11","원청 지적 10건 개선 전·후 사진","mid","12/9(10장)·12/14(3장) 현장 사진 업로드, 개선 전 사진·지적 번호 매칭 필요"],
+["R12","동절기 방한복·장갑·안전화 수령 서명","no",""],
+["R13","7~11월 협의체 회의록, 12월 회의·서명","no",""],
+["R14","근로자대표 성명(선출)","no",""],
+["R15","12월 수시 위험성평가 참여·공유 서명, 게시 사진","mid","평가표 있음, 서명란 빈칸"],
+["R16","게시 사진(경영방침·비상연락망·위험성평가·MSDS)","mid","법령 요지 게시 사진만 있음"],
+["R17","화학제품 목록, MSDS 비치 사진, 취급자 교육 서명","mid","5-6 현황 문서(9월)만 있음"],
+["R18","7~12월 아차사고, 산재 발생 여부","no",""],
+["R19","하반기 안전보건 지출 영수증(본사)","no",""],
+["R20","비상연락망 휴대전화·원청·응급실 번호","no","9-1·9-2 문서는 있음"],
+["R21","산재 발생 확인원 3년치(본사)","no",""],
+["R22","안전·보건관리자 대행 계약 결정(대표)","no",""],
+["R23","12월 자체 순회점검 1회 이상, 개선 사진","mid","1회차(12/1) 일지·지적 1건 있음"],
+["R24","작업중지 사례, 처리 절차 교육 서명","mid","4분기 정기교육 주제에 포함·서명 있음"]];
+document.querySelector('#t2 tbody').innerHTML=R.map(([n,t,s,m])=>`<tr><td>${n}</td><td>${esc(t)}</td><td class="st"><span class="tag ${S[s][1]}">${S[s][0]}</span></td><td>${esc(m)}</td></tr>`).join('');
+const H=[["H1","제출 기한: 메일 12/28 vs 일정표 12/23 중 기준일"],["H2","별첨 다(법규준수평가표)·별첨 라(안전보건관리비 실적) 원청 양식"],["H3","제출 방식(서명 원본 스캔 PDF / 엑셀 원본 / 현장 비치)"],["H4","4분기 원청 합동점검 실시 여부와 지적사항"],["H5","위험성평가 개정 고시 반영 원청 표준 양식 유무"],["H6","3분기 지적 10건 개선 확인 서명 담당자"]];
+document.querySelector('#t3 tbody').innerHTML=H.map(([n,t])=>`<tr><td>${n}</td><td>${esc(t)}</td><td class="st"><span class="tag p-no">미확인</span></td></tr>`).join('');
+}</script>
+</body></html>
