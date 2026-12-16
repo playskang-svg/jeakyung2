@@ -360,7 +360,11 @@ export default function DashboardPage() {
     if (boardResult.status === 'fulfilled') setBoards(boardResult.value);
     if (linkPageResult.status === 'fulfilled') setLinkPages(linkPageResult.value);
     if (noticeResult.status === 'fulfilled') {
-      setNotices((noticeResult.value.items ?? []).slice(0, FEED_ROWS).map((item) => ({ ...item, board_slug: NOTICE_SLUG })));
+      // 게시판 목록은 상단 고정글이 먼저 오지만, 대시보드 공지사항은
+      // 최근 게시글이 최상단에 오도록 게시일 최신순으로 다시 정렬한다.
+      const latestNotices = [...(noticeResult.value.items ?? [])]
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      setNotices(latestNotices.slice(0, FEED_ROWS).map((item) => ({ ...item, board_slug: NOTICE_SLUG })));
     }
     if (recentResult.status === 'fulfilled') setRecent(recentResult.value);
     if (articleResult.status === 'fulfilled') setSiteArticles(articleResult.value ?? []);
