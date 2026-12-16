@@ -65,6 +65,10 @@ function applyCommonHeaders(response, pathname) {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('X-Frame-Options', 'SAMEORIGIN');
+  // 그룹웨어(www/apex/b 중 어느 호스트로 열어도) 안에서 /hl-safety-eval/ 같은
+  // 자기 페이지를 iframe 으로 담을 수 있게 자기 도메인 호스트들을 허용한다.
+  // X-Frame-Options SAMEORIGIN 만으로는 www ↔ apex 처럼 호스트가 다르면 막힌다.
+  headers.set('Content-Security-Policy', "frame-ancestors 'self' https://jeakyung.com https://www.jeakyung.com https://b.jeakyung.com");
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
   if (NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
