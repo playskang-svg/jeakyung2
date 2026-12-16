@@ -4623,3 +4623,97 @@ p {
 @media (max-width: 560px) {
     .field-gallery-grid { grid-template-columns: 1fr; }
 }
+
+/* 동탄센터 현장사진 옅은 배경 (2026-12-16): 메인 주요 섹션 전체에 현장감.
+   흰색 오버레이 88~94%로 사진을 옅게 깔아 텍스트 대비를 유지한다. */
+.intro, .services, .field-gallery, .audience, .guide, .faq, .contact-section {
+    position: relative;
+    isolation: isolate;
+}
+.intro::before, .services::before, .field-gallery::before,
+.audience::before, .guide::before, .faq::before, .contact-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    pointer-events: none;
+}
+.intro::before {
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.93), rgba(255, 255, 255, 0.90)),
+        url(/assets/home/dongtan-hero.webp);
+}
+.services::before {
+    background-image:
+        linear-gradient(rgba(248, 250, 255, 0.92), rgba(248, 250, 255, 0.89)),
+        url(/assets/home/dongtan-picking.webp);
+}
+.field-gallery::before {
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.91)),
+        url(/assets/home/dongtan-sorting.webp);
+}
+.audience::before {
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.93), rgba(255, 255, 255, 0.90)),
+        url(/assets/home/dongtan-picking.webp);
+    background-position: center 35%;
+}
+.guide::before {
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.93), rgba(255, 255, 255, 0.90)),
+        url(/assets/home/dongtan-sorting.webp);
+}
+.faq::before {
+    background-image:
+        linear-gradient(rgba(248, 250, 255, 0.93), rgba(248, 250, 255, 0.90)),
+        url(/assets/home/dongtan-hero.webp);
+    background-position: center 60%;
+}
+.contact-section::before {
+    background-image:
+        linear-gradient(rgba(248, 250, 255, 0.94), rgba(248, 250, 255, 0.91)),
+        url(/assets/home/dongtan-hero.webp);
+}
+/* 어두운 강조·상담 영역: 동탄 현장사진을 남색 오버레이 아래 옅게 */
+.statement::after {
+    background-image:
+        linear-gradient(rgba(7, 16, 68, 0.55), rgba(7, 16, 68, 0.55)),
+        url(/assets/home/dongtan-sorting.webp);
+    opacity: 0.5;
+}
+.contact-card {
+    position: relative;
+    isolation: isolate;
+}
+.contact-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(90deg, rgba(7, 16, 68, 0.92) 0%, rgba(7, 16, 68, 0.78) 55%, rgba(7, 16, 68, 0.62) 100%),
+        url(/assets/home/dongtan-hero.webp) center 42% / cover no-repeat;
+    pointer-events: none;
+}
+@media (max-width: 640px) {
+    /* 모바일에서는 사진을 더 옅게 해 가독성 우선 */
+    .intro::before, .audience::before, .guide::before {
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.93)),
+            url(/assets/home/dongtan-hero.webp);
+    }
+    .services::before, .faq::before, .contact-section::before {
+        background-image:
+            linear-gradient(rgba(248, 250, 255, 0.95), rgba(248, 250, 255, 0.93)),
+            url(/assets/home/dongtan-picking.webp);
+    }
+    .field-gallery::before {
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.94)),
+            url(/assets/home/dongtan-sorting.webp);
+    }
+}
