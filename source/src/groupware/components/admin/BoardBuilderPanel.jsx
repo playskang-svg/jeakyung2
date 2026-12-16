@@ -29,7 +29,7 @@ const TARGET_TYPES = [
   ['job_title', '직책'],
   ['user', '특정 사용자'],
 ];
-const SETTINGS = { show_in_sidebar: true, allow_comments: true, allow_replies: true, allow_attachments: true, allow_images: true, allow_anonymous: false, allow_notices: true, allow_important: true, show_views: true, show_author_department: true, show_author_position: false, show_author_job_title: true, allow_reactions: true, show_post_number: true, search_enabled: true, use_prefix: false, use_pinned: true, department_only: false, page_size: 20, default_sort: 'latest', max_file_size_mb: 20, max_inline_image_size_mb: 10, max_inline_images: 20, max_total_attachment_mb: 50, preserve_image_originals: false };
+const SETTINGS = { show_in_sidebar: true, show_in_recent: true, exclude_recent_default: false, allow_comments: true, allow_replies: true, allow_attachments: true, allow_images: true, allow_anonymous: false, allow_notices: true, allow_important: true, show_views: true, show_author_department: true, show_author_position: false, show_author_job_title: true, allow_reactions: true, show_post_number: true, search_enabled: true, use_prefix: false, use_pinned: true, department_only: false, page_size: 20, default_sort: 'latest', max_file_size_mb: 20, max_inline_image_size_mb: 10, max_inline_images: 20, max_total_attachment_mb: 50, preserve_image_originals: false };
 // 게시판마다 실제로 갈리는 것만 남긴다. 나머지(대댓글·공지글·중요글·검색·
 // 조회 수·말머리·상단 고정·작성자 표시)는 게시판을 만들 때 정한 기본값 그대로
 // 두면 되는 것들이라, 스무 개를 늘어놓으면 정작 바꿀 것을 찾기 어려워진다.

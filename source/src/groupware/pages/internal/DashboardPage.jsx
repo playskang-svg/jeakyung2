@@ -348,7 +348,7 @@ export default function DashboardPage() {
     // 없거나 권한이 없으면 그 줄만 비고 나머지는 그대로 나온다.
     const [widgetResult, boardResult, linkPageResult, noticeResult, recentResult, quickResult, albumResult, articleResult, albumBoardResult] = await Promise.allSettled([
       getMyDashboardWidgets(), getVisibleBoards(), getMyLinkPages(),
-      getBoardPosts(NOTICE_SLUG, { page: 1 }), getRecentBoardPosts(FEED_ROWS),
+      getBoardPosts(NOTICE_SLUG, { page: 1 }), getRecentBoardPosts(30),
       getQuickLinks(), getAlbumHighlights(ALBUM_SLUG, GALLERY_TILES),
       getPublicSiteArticles(publicSupabase, FEED_ROWS),
       // 앨범 하이라이트는 최신순이라 고정 여부가 없다. 고정글을 맨 앞에
@@ -366,7 +366,20 @@ export default function DashboardPage() {
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
       setNotices(latestNotices.slice(0, FEED_ROWS).map((item) => ({ ...item, board_slug: NOTICE_SLUG })));
     }
-    if (recentResult.status === 'fulfilled') setRecent(recentResult.value);
+    if (recentResult.status === 'fulfilled') {
+      // '최신 게시글에서 빼기'(show_in_recent=false) 게시판과 사내앨범 글은
+      // 최신 게시글에 올리지 않는다. 서버 RPC가 설정을 반영하지 못하는
+      // 경우에도 화면에서 제외되도록 게시판 설정으로 한 번 더 거른다.
+      const hiddenSlugs = new Set([ALBUM_SLUG]);
+      if (boardResult.status === 'fulfilled') {
+        for (const board of boardResult.value ?? []) {
+          if (board.settings?.show_in_recent === false) hiddenSlugs.add(board.slug);
+        }
+      }
+      setRecent((recentResult.value ?? [])
+        .filter((post) => !hiddenSlugs.has(post.board_slug) && !post.exclude_from_recent)
+        .slice(0, FEED_ROWS));
+    }
     if (articleResult.status === 'fulfilled') setSiteArticles(articleResult.value ?? []);
     if (quickResult.status === 'fulfilled') setQuickLinkRows(ensureNewbizLink(toWebmailLink(quickResult.value)));
     // 앨범은 대표 이미지 주소를 한 장씩 따로 받아야 해서 뒤에서 채운다.
