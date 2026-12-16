@@ -346,11 +346,14 @@ export default function DashboardPage() {
   const load = async () => {
     // 위젯 외에는 없어도 화면이 서야 하므로 각각 따로 받는다. 공지 게시판이
     // 없거나 권한이 없으면 그 줄만 비고 나머지는 그대로 나온다.
-    const [widgetResult, boardResult, linkPageResult, noticeResult, recentResult, quickResult, albumResult, articleResult] = await Promise.allSettled([
+    const [widgetResult, boardResult, linkPageResult, noticeResult, recentResult, quickResult, albumResult, articleResult, albumBoardResult] = await Promise.allSettled([
       getMyDashboardWidgets(), getVisibleBoards(), getMyLinkPages(),
       getBoardPosts(NOTICE_SLUG, { page: 1 }), getRecentBoardPosts(FEED_ROWS),
       getQuickLinks(), getAlbumHighlights(ALBUM_SLUG, GALLERY_TILES),
       getPublicSiteArticles(publicSupabase, FEED_ROWS),
+      // 앨범 하이라이트는 최신순이라 고정 여부가 없다. 고정글을 맨 앞에
+      // 세우려면 게시판 목록(is_pinned 포함)을 따로 받아 합쳐야 한다.
+      getBoardPosts(ALBUM_SLUG, { page: 1 }),
     ]);
     if (widgetResult.status === 'fulfilled') setWidgets(widgetResult.value);
     else setError('대시보드 구성을 불러오지 못했습니다.');
@@ -365,9 +368,22 @@ export default function DashboardPage() {
     // 앨범은 대표 이미지 주소를 한 장씩 따로 받아야 해서 뒤에서 채운다.
     // 권한이 없거나 게시판이 없으면 빈 배열로 두고 샘플 그림이 대신 선다.
     if (albumResult.status === 'fulfilled') {
+      // 상단 고정글을 맨 좌측에 먼저 세우고, 나머지는 최신순 그대로 둔다.
+      // 고정글 정보는 게시판 목록에서 가져오고, 하이라이트에 같은 글이
+      // 있으면 그쪽 데이터(유튜브 번호 등)를 우선 쓴다.
+      const highlights = albumResult.value ?? [];
+      const highlightById = new Map(highlights.map((item) => [item.id, item]));
+      const pinnedItems = (albumBoardResult.status === 'fulfilled' ? albumBoardResult.value.items ?? [] : [])
+        .filter((item) => item.is_pinned)
+        .map((item) => ({ ...item, ...(highlightById.get(item.id) ?? {}), is_pinned: true }));
+      const pinnedIds = new Set(pinnedItems.map((item) => item.id));
+      const orderedAlbum = [
+        ...pinnedItems,
+        ...highlights.filter((item) => !pinnedIds.has(item.id)),
+      ].slice(0, GALLERY_TILES);
       // 사진 글은 본문에서 그림 한 장을(대표 → 올린 그림 → 주소로 넣은 그림),
       // 영상 글은 유튜브 미리보기를 건다.
-      const shots = await Promise.allSettled((albumResult.value ?? []).map(async (item) => ({
+      const shots = await Promise.allSettled(orderedAlbum.map(async (item) => ({
         key: item.id,
         label: item.title,
         caption: shortDate(item.created_at),
