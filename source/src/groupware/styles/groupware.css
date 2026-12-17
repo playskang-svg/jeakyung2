@@ -8388,13 +8388,13 @@ body.gw-mnav-lock { overflow: hidden; }
 .gw-cert-table th, .gw-cert-table td { border: 1px solid #333; padding: 3.2mm 2.5mm; height: 11mm; vertical-align: middle; word-break: keep-all; }
 .gw-cert-table th { background: #f3f3f3; font-weight: 700; text-align: center; }
 .gw-cert-table th.gw-cert-group { background: #e6e6e6; line-height: 1.5; }
-.gw-cert-statement { text-align: center; font-size: 14pt; margin: 22mm 0 14mm; }
-.gw-cert-date { text-align: center; font-size: 13pt; margin: 0 0 18mm; letter-spacing: 1px; }
-.gw-cert-issuer { text-align: center; }
-.gw-cert-issuer p { margin: 0 0 2mm; }
-.gw-cert-company { font-size: 16pt; font-weight: 700; letter-spacing: 2px; }
-.gw-cert-small { font-size: 9.5pt; color: #333; }
-.gw-cert-ceo { margin-top: 6mm !important; font-size: 15pt; }
+.gw-cert-statement { text-align: center; font-size: 14pt; margin: 18mm 0 12mm; color: #111; }
+.gw-cert-date { text-align: center; font-size: 13pt; margin: 0 0 14mm; letter-spacing: 1px; color: #111 !important; }
+.gw-cert-issuer { text-align: center; color: #111 !important; }
+.gw-cert-issuer p { margin: 0 0 2mm; color: #111 !important; }
+.gw-cert-company { font-size: 16pt; font-weight: 700; letter-spacing: 2px; color: #111 !important; }
+.gw-cert-small { font-size: 9.5pt; color: #333 !important; }
+.gw-cert-ceo { margin-top: 6mm !important; font-size: 15pt; color: #111 !important; }
 .gw-cert-ceo strong { letter-spacing: 3px; }
 .gw-cert-in { position: relative; display: inline-block; margin-left: 8mm; font-size: 12pt; color: #555; }
 .gw-cert-seal { position: absolute; left: 50%; top: 50%; width: 24mm; height: 24mm; transform: translate(-50%, -50%); opacity: .92; pointer-events: none; }
@@ -8412,6 +8412,10 @@ body.gw-mnav-lock { overflow: hidden; }
   body.gw-cert-printing .gw-cert-paper { position: fixed; left: 0; top: 0; margin: 0; box-shadow: none; zoom: 1; width: 210mm; height: 297mm; min-height: 0; }
   body.gw-cert-printing .gw-cert-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body.gw-cert-printing .gw-cert-seal { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.gw-cert-printing .gw-cert-date,
+  body.gw-cert-printing .gw-cert-issuer,
+  body.gw-cert-printing .gw-cert-issuer p,
+  body.gw-cert-printing .gw-cert-ceo strong { visibility: visible !important; color: #111 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .gw-cert-company-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .gw-cert-company-pick button { flex: 1 1 auto; min-height: 40px; padding: 8px 10px; border: 1px solid #d5dae6; border-radius: 10px; background: #f7f8fb; font-size: 13px; cursor: pointer; }

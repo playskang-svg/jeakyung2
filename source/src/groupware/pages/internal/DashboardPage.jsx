@@ -348,7 +348,7 @@ export default function DashboardPage() {
     // 없거나 권한이 없으면 그 줄만 비고 나머지는 그대로 나온다.
     const [widgetResult, boardResult, linkPageResult, noticeResult, recentResult, quickResult, albumResult, articleResult, albumBoardResult] = await Promise.allSettled([
       getMyDashboardWidgets(), getVisibleBoards(), getMyLinkPages(),
-      getBoardPosts(NOTICE_SLUG, { page: 1 }), getRecentBoardPosts(30),
+      getBoardPosts(NOTICE_SLUG, { page: 1 }), getRecentBoardPosts(100),
       getQuickLinks(), getAlbumHighlights(ALBUM_SLUG, GALLERY_TILES),
       getPublicSiteArticles(publicSupabase, FEED_ROWS),
       // 앨범 하이라이트는 최신순이라 고정 여부가 없다. 고정글을 맨 앞에
@@ -376,9 +376,36 @@ export default function DashboardPage() {
           if (board.settings?.show_in_recent === false) hiddenSlugs.add(board.slug);
         }
       }
-      setRecent((recentResult.value ?? [])
-        .filter((post) => !hiddenSlugs.has(post.board_slug) && !post.exclude_from_recent)
-        .slice(0, FEED_ROWS));
+      const visibleRecent = (recentResult.value ?? [])
+        .filter((post) => !hiddenSlugs.has(post.board_slug) && !post.exclude_from_recent);
+      if (visibleRecent.length >= FEED_ROWS || boardResult.status !== 'fulfilled') {
+        setRecent(visibleRecent.slice(0, FEED_ROWS));
+      } else {
+        // 앨범처럼 제외되는 글이 최근 글을 차지하면 위젯이 한두 줄로 비어
+        // 보인다. 그럴 때는 제외 대상이 아닌 게시판에서 직접 글을 모아
+        // 최신순으로 합쳐 FEED_ROWS개를 꽉 채운다.
+        const supplementBoards = (boardResult.value ?? [])
+          .filter((board) => board.slug && !hiddenSlugs.has(board.slug));
+        const supplementResults = await Promise.allSettled(
+          supplementBoards.map((board) => getBoardPosts(board.slug, { page: 1 })),
+        );
+        const supplementPosts = supplementResults.flatMap((result, index) => (
+          result.status === 'fulfilled'
+            ? (result.value.items ?? []).map((item) => ({
+              ...item,
+              board_slug: supplementBoards[index].slug,
+              board_name: item.board_name ?? supplementBoards[index].name,
+            }))
+            : []
+        )).filter((post) => !post.exclude_from_recent);
+        const mergedById = new Map();
+        for (const post of [...visibleRecent, ...supplementPosts]) {
+          if (!mergedById.has(post.id)) mergedById.set(post.id, post);
+        }
+        setRecent([...mergedById.values()]
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+          .slice(0, FEED_ROWS));
+      }
     }
     if (articleResult.status === 'fulfilled') setSiteArticles(articleResult.value ?? []);
     if (quickResult.status === 'fulfilled') setQuickLinkRows(ensureNewbizLink(toWebmailLink(quickResult.value)));

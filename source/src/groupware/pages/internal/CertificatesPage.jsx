@@ -60,13 +60,13 @@ function EmploymentCertificate({ profile, company, form, docNo, issueDate }) {
         </tbody>
       </table>
       <p className="gw-cert-statement">위 사람은 당사에 재직하고 있음을 증명합니다.</p>
-      <p className="gw-cert-date">{ymd(issueDate)}</p>
+      <p className="gw-cert-date">{ymd(issueDate) || ymd(new Date().toISOString().slice(0, 10))}</p>
       <div className="gw-cert-issuer">
-        <p className="gw-cert-company">{company?.company_name}</p>
+        <p className="gw-cert-company">{company?.company_name || '유한회사 재경로지스'}</p>
         {company?.business_no && <p className="gw-cert-small">사업자등록번호 : {company.business_no}</p>}
         <p className="gw-cert-small">{company?.company_address}{company?.company_phone ? ` · ${company.company_phone}` : ''}</p>
         <p className="gw-cert-ceo">
-          대표이사&nbsp;&nbsp;<strong>{(company?.ceo_name || '').split('').join(' ')}</strong>
+          대표이사&nbsp;&nbsp;<strong>{(company?.ceo_name || '염달성').split('').join(' ')}</strong>
           <span className="gw-cert-in">(인){seal && <img className="gw-cert-seal" src={seal} alt="대표이사 직인" />}</span>
         </p>
       </div>
