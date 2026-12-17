@@ -5617,7 +5617,7 @@ body.groupware-root .gw-external-view-head a:hover { color: var(--gw-blue-700); 
 .gw-post-table-author { width: 116px; }
 
 /* 제목만 왼쪽 정렬. 가운데 정렬하면 길이가 제각각이라 줄이 흔들려 보인다. */
-.gw-post-table-title { text-align: left; }
+.gw-post-table td.gw-post-table-title, .gw-post-table th:nth-child(3) { text-align: left; }
 .gw-post-table-title a { color: var(--gw-text); text-decoration: none; }
 .gw-post-table-title a:hover { text-decoration: underline; }
 
