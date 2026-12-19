@@ -51,6 +51,7 @@ import { collectLogisticsNews, handleLogisticsNews } from './api/lib/logisticsNe
 export { PresenceHub } from './api/do/presence-hub.js';
 import { handleCalendar } from './calendar/handler.js';
 import { handleCalendarFile, handleCalendarWrite, handleDocs } from './calendar/google.js';
+import { logExternalActivity } from './api/lib/activityLog.js';
 
 // 검색·공유 태그에 쓰는 정식 주소. feed.js 의 BASE_URL 과 같은 값이다.
 const CANONICAL_ORIGIN = 'https://jeakyung.com';
@@ -119,8 +120,21 @@ export default {
     if (url.pathname === '/api/chat') return handleChat(request, env);
     if (url.pathname === '/api/calendar') return handleCalendar(request, env);
     if (url.pathname === '/api/calendar/file') return handleCalendarFile(request, env, url);
-    if (url.pathname.startsWith('/api/calendar/events')) return handleCalendarWrite(request, env, url);
-    if (url.pathname === '/api/docs') return handleDocs(request, env);
+    if (url.pathname.startsWith('/api/calendar/events')) {
+      const res = await handleCalendarWrite(request, env, url);
+      if (res.status < 400 && request.method !== 'GET') {
+        const label = request.method === 'DELETE' ? '일정 삭제' : request.method === 'PATCH' ? '일정 수정' : '일정 등록';
+        ctx.waitUntil(logExternalActivity(env, request, `calendar.${request.method.toLowerCase()}`, label, url.pathname.split('/').pop()));
+      }
+      return res;
+    }
+    if (url.pathname === '/api/docs') {
+      const res = await handleDocs(request, env);
+      if (res.status < 400 && request.method === 'POST') {
+        ctx.waitUntil(logExternalActivity(env, request, 'docs.create', '구글 문서/시트 생성'));
+      }
+      return res;
+    }
     if (url.pathname === '/sitemap.xml') {
       const xml = await generateSitemap(env);
       return new Response(xml, {

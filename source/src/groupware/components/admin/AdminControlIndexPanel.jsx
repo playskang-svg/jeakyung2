@@ -101,6 +101,7 @@ function buildItems({ directory, usage, approval, popups }) {
     { key: 'quicklinks', title: '페이지 이동', section: 'quicklinks', state: '홈 화면 버튼과 연결 주소', tone: OK },
     { key: 'sitearticles', title: '소식/정보', section: 'sitearticles', state: '공개 사이트 메인 노출 글', tone: OK },
     { key: 'presence', title: '접속 현황·로그', section: 'presence', state: '지금 접속 중인 회원과 로그인 이력', tone: OK },
+    { key: 'activity', title: '활동 로그', section: 'activity', state: '사용자별 페이지 이동·업무 행동 기록', tone: OK },
     { key: 'attendance', title: '출퇴근 등록 기록', section: 'attendance', state: '전체 회원 출근·퇴근 기록', tone: OK },
     { key: 'google', title: '구글 문서·일정 기록', section: 'google', state: '누가 언제 문서·일정을 만들었는지', tone: OK },
     { key: 'webmail', title: '메일 계정 (E-mail)', section: 'webmail', state: '직원별 회사 메일 주소·비밀번호 등록(고정, sk 계정만)', tone: OK },

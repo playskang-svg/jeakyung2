@@ -18,9 +18,11 @@ import { register as registerCertificates } from './routes/certificates.js';
 import { register as registerPush } from './routes/push.js';
 import { register as registerKakao } from './routes/kakao.js';
 import { register as registerHotline } from './routes/hotline.js';
+import { register as registerActivity } from './routes/activity.js';
+import { logApiActivity } from './lib/activityLog.js';
 
 const router = createRouter();
-[registerAuth, registerIdentity, registerBoards, registerApproval, registerPortal, registerRealtime, registerMail, registerWebmail, registerWebmailAddressbook, registerCertificates, registerPush, registerKakao, registerHotline]
+[registerAuth, registerIdentity, registerBoards, registerApproval, registerPortal, registerRealtime, registerMail, registerWebmail, registerWebmailAddressbook, registerCertificates, registerPush, registerKakao, registerHotline, registerActivity]
   .forEach((register) => register(router));
 
 // rpc 호환 엔드포인트: 프론트의 supabase.rpc(name, params) 가 그대로 여기로 온다.
@@ -52,7 +54,11 @@ export async function handleApi(request, env, execCtx) {
 
   try {
     const res = await found.handler(ctx);
-    return res instanceof Response ? res : json({ data: res ?? null });
+    const response = res instanceof Response ? res : json({ data: res ?? null });
+    // 활동 로그: 성공한 업무 행동만 중앙에서 기록한다. 응답을 늦추지 않게 뒤로 미룬다.
+    if (execCtx?.waitUntil) execCtx.waitUntil(logApiActivity(ctx, response.clone()));
+    else logApiActivity(ctx, response.clone()).catch(() => {});
+    return response;
   } catch (e) {
     if (e instanceof HttpError) return json({ error: { message: e.message, code: e.code } }, e.status);
     console.error('api error', e?.stack || e);

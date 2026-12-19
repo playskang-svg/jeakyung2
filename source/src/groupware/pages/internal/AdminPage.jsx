@@ -11,6 +11,7 @@ import SiteArticleAdminPanel from '../../components/admin/SiteArticleAdminPanel.
 import SystemUsagePanel from '../../components/admin/SystemUsagePanel.jsx';
 import EmployeeProfilePanel from '../../components/admin/EmployeeProfilePanel.jsx';
 import PresenceAdminPanel from '../../components/admin/PresenceAdminPanel.jsx';
+import ActivityLogAdminPanel from '../../components/admin/ActivityLogAdminPanel.jsx';
 import AttendanceAdminPanel from '../../components/admin/AttendanceAdminPanel.jsx';
 import GoogleActivityAdminPanel from '../../components/admin/GoogleActivityAdminPanel.jsx';
 import WebmailAccountAdminPanel from '../../components/admin/WebmailAccountAdminPanel.jsx';
@@ -72,6 +73,7 @@ export default function AdminPage() {
       {section === 'buttonboxes' && <ButtonBoxAdminPanel />}
       {section === 'sitearticles' && <SiteArticleAdminPanel />}
       {section === 'presence' && <PresenceAdminPanel />}
+      {section === 'activity' && <ActivityLogAdminPanel />}
       {section === 'attendance' && <AttendanceAdminPanel />}
       {section === 'google' && <GoogleActivityAdminPanel />}
       {section === 'webmail' && <WebmailAccountAdminPanel />}

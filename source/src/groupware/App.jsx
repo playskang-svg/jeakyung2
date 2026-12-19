@@ -1,6 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { recordPageView } from './services/activityLogService.js';
 import { LazyBoundary, lazyRoute } from './lib/lazyRoute.jsx';
 import AppShell from './layouts/AppShell.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
@@ -80,10 +82,27 @@ function BoardAdminRoutePage() {
   return <LazyBoundary message="게시판 관리 화면을 불러오고 있습니다."><BoardAdminPage /></LazyBoundary>;
 }
 
+// 로그인한 사용자의 페이지 이동을 전부 활동 로그에 남긴다(관리자 화면에서 사용자별로 본다).
+// 같은 경로 연속 기록(리렌더·StrictMode)은 한 번으로 줄인다.
+function PageViewTracker() {
+  const location = useLocation();
+  const { status } = useAuth();
+  const lastRef = useRef('');
+  useEffect(() => {
+    if (status !== 'approved') return;
+    const path = `/groupware${location.pathname}`;
+    if (lastRef.current === path) return;
+    lastRef.current = path;
+    recordPageView(path);
+  }, [location.pathname, status]);
+  return null;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter basename="/groupware">
+        <PageViewTracker />
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route element={<AuthLayout />}>
