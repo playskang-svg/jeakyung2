@@ -10,7 +10,7 @@ import { requireMember, audit } from '../lib/auth.js';
 import { notify } from '../do/hub-client.js';
 import { alimtalkNotify } from '../lib/alimtalk.js';
 import { ImapClient, ImapError, literal, litBytes, litText } from '../lib/imap.js';
-import { parseMessage, decodeWords, buildMessage } from '../lib/mime.js';
+import { parseMessage, parseHeaders, parseAddressList, parseBodystructure, decodeTransfer, decodeBytes, decodeWords, buildMessage } from '../lib/mime.js';
 import { sendMail } from '../lib/smtp.js';
 import { sealPassword, openPassword } from '../lib/webmailCrypto.js';
 
@@ -396,6 +396,137 @@ export function register(router) {
     });
   });
 
+const safeIsoDate = (s) => {
+  if (!s) return null;
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+
+const MESSAGE_HEADER_FIELDS = 'SUBJECT FROM TO CC REPLY-TO DATE MESSAGE-ID IN-REPLY-TO REFERENCES X-PRIORITY IMPORTANCE';
+const VALID_PART_ID = /^\d+(?:\.\d+)*$/;
+
+async function fetchMessageFast(client, uid) {
+  const [meta] = await client.fetch(
+    String(uid),
+    `UID FLAGS INTERNALDATE RFC822.SIZE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (${MESSAGE_HEADER_FIELDS})]`,
+  );
+  if (!meta) fail(404, '메일을 찾을 수 없습니다. 다른 곳에서 옮기거나 지웠을 수 있습니다.', 'webmail_not_found');
+  const flags = flagSet(meta.FLAGS);
+  if (!flags.has('\\Seen') && !flags.has('\\Draft')) await client.store(String(uid), '+', '\\Seen').catch(() => {});
+
+  const size = Number(meta['RFC822.SIZE'] || 0);
+  const hk = Object.keys(meta).find((k) => k.startsWith('BODY['));
+  const headers = hk ? parseHeaders(bin(litBytes(meta[hk]))) : {};
+  const h1 = (name) => (headers[name] ? headers[name][0] : '');
+
+  const parsed = Array.isArray(meta.BODYSTRUCTURE) ? parseBodystructure(meta.BODYSTRUCTURE) : null;
+  if (!parsed || (!parsed.textParts.length && !parsed.attachments.length)) {
+    // BODYSTRUCTURE 를 못 받았을 때만 전체 원문 폴백 (3MB 이하만)
+    if (size > 3 * 1024 * 1024) {
+      fail(413, '메일 용량이 커서 본문을 불러오지 못했습니다. 원문(.eml)으로 내려받아 확인해 주세요.', 'webmail_too_large');
+    }
+    const [full] = await client.fetch(String(uid), 'UID BODY.PEEK[]');
+    if (!full) fail(404, '메일을 찾을 수 없습니다. 다른 곳에서 옮기거나 지웠을 수 있습니다.', 'webmail_not_found');
+    const m = parseMessage(litBytes(full['BODY[]']), { skipAttachmentBytes: true });
+    const cidMap = {};
+    let inlineBytes = 0;
+    for (const a of m.attachments) {
+      if (a.cid && a.type.startsWith('image/') && a.bytes?.length && inlineBytes + a.bytes.length < 3 * 1024 * 1024) {
+        cidMap[a.cid] = `data:${a.type};base64,${toB64(a.bytes)}`;
+        inlineBytes += a.bytes.length;
+      }
+    }
+    const shown = cleanHtml(m.html || textToHtml(m.text || ''), cidMap);
+    const usedCid = new Set(Object.keys(cidMap).filter((cid) => (m.html || '').includes(cid)));
+    return {
+      uid, subject: m.subject || '(제목 없음)', from: m.from, to: m.to, cc: m.cc, reply_to: m.replyTo,
+      date: internalDate(litText(meta.INTERNALDATE)) || safeIsoDate(m.date),
+      message_id: m.messageId, references: m.references, in_reply_to: m.inReplyTo, priority: m.priority,
+      seen: true, flagged: flags.has('\\Flagged'), answered: flags.has('\\Answered'), draft: flags.has('\\Draft'),
+      size, html: shown.html, remote_images: shown.remote, text: m.text,
+      attachments: m.attachments.filter((a) => !(a.cid && usedCid.has(a.cid))).map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size })),
+    };
+  }
+
+  // 본문(HTML/텍스트) + 작은 인라인(cid:) 이미지만 선택적으로 가져온다. 일반 대용량 첨부는 내려받지 않는다.
+  const htmlParts = parsed.textParts.filter((p) => p.type === 'text/html');
+  const plainParts = parsed.textParts.filter((p) => p.type === 'text/plain');
+  const wantParts = [];
+  let textBudget = 0;
+  for (const p of htmlParts) {
+    if (textBudget + p.size > 4 * 1024 * 1024 && wantParts.length) continue;
+    wantParts.push(p); textBudget += p.size;
+  }
+  for (const p of plainParts) {
+    if (htmlParts.length && p.size > 512 * 1024) continue;
+    if (textBudget + p.size > 4 * 1024 * 1024 && wantParts.length) continue;
+    wantParts.push(p); textBudget += p.size;
+  }
+  const wantInline = [];
+  let inlineBudget = 0;
+  for (const a of parsed.attachments) {
+    if (a.inline && a.cid && a.encodedSize > 0 && a.encodedSize <= 1_500_000 && inlineBudget + a.encodedSize <= 3 * 1024 * 1024) {
+      wantInline.push(a);
+      inlineBudget += a.encodedSize;
+    }
+  }
+
+  const fetchIds = [...new Set([...wantParts.map((p) => p.id), ...wantInline.map((a) => a.id)])].filter((id) => VALID_PART_ID.test(id));
+  const bodyRow = fetchIds.length
+    ? (await client.fetch(String(uid), fetchIds.map((id) => `BODY.PEEK[${id}]`).join(' ')))[0] || {}
+    : {};
+
+  let html = '';
+  let text = '';
+  for (const p of wantParts) {
+    const rawBytes = litBytes(bodyRow[`BODY[${p.id}]`]);
+    if (!rawBytes.length) continue;
+    const str = decodeBytes(decodeTransfer(rawBytes, p.encoding), p.charset);
+    if (p.type === 'text/html') html += (html ? '<hr>' : '') + str;
+    else text += (text ? '\n\n' : '') + str;
+  }
+
+  const cidMap = {};
+  for (const a of wantInline) {
+    const rawBytes = litBytes(bodyRow[`BODY[${a.id}]`]);
+    if (!rawBytes.length) continue;
+    if (a.encoding === 'base64') {
+      // 이미 base64 인코딩된 본문은 디코딩·재인코딩 없이 공백만 제거해 CPU 를 아낀다.
+      const b64 = bin(rawBytes).replace(/[^A-Za-z0-9+/=]/g, '');
+      if (b64) cidMap[a.cid] = `data:${a.type};base64,${b64}`;
+    } else {
+      cidMap[a.cid] = `data:${a.type};base64,${toB64(decodeTransfer(rawBytes, a.encoding))}`;
+    }
+  }
+
+  const shown = cleanHtml(html || textToHtml(text || ''), cidMap);
+  const usedCid = new Set(Object.keys(cidMap).filter((cid) => (html || '').includes(cid)));
+  return {
+    uid,
+    subject: decodeWords(h1('subject')) || '(제목 없음)',
+    from: parseAddressList(h1('from'))[0] || null,
+    to: parseAddressList((headers.to || []).join(', ')),
+    cc: parseAddressList((headers.cc || []).join(', ')),
+    reply_to: parseAddressList(h1('reply-to')),
+    date: internalDate(litText(meta.INTERNALDATE)) || safeIsoDate(h1('date')),
+    message_id: h1('message-id'),
+    references: h1('references'),
+    in_reply_to: h1('in-reply-to'),
+    priority: /^[12]/.test(h1('x-priority')) || /high|urgent/i.test(h1('importance')),
+    seen: true,
+    flagged: flags.has('\\Flagged'),
+    answered: flags.has('\\Answered'),
+    draft: flags.has('\\Draft'),
+    size,
+    html: shown.html,
+    remote_images: shown.remote,
+    text,
+    attachments: parsed.attachments
+      .filter((a) => !(a.cid && usedCid.has(a.cid)))
+      .map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size })),
+  };
+}
+
   router.add('GET', `${P}/message`, async (ctx) => {
     const { user, row } = await account(ctx);
     const folder = String(ctx.query.folder || 'INBOX');
@@ -403,29 +534,8 @@ export function register(router) {
     if (!uid) fail(400, '메일 번호가 없습니다.', 'webmail_bad_uid');
     const out = await withImap(ctx.env, row, async (client) => {
       await client.select(folder);
-      const [r] = await client.fetch(String(uid), 'UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[]');
-      if (!r) fail(404, '메일을 찾을 수 없습니다. 다른 곳에서 옮기거나 지웠을 수 있습니다.', 'webmail_not_found');
-      const flags = flagSet(r.FLAGS);
-      if (!flags.has('\\Seen') && !flags.has('\\Draft')) await client.store(String(uid), '+', '\\Seen').catch(() => {});
-      const m = parseMessage(litBytes(r['BODY[]']));
-      const cidMap = {};
-      let inlineBytes = 0;
-      for (const a of m.attachments) {
-        if (a.cid && a.type.startsWith('image/') && inlineBytes + a.size < 8 * 1024 * 1024) {
-          cidMap[a.cid] = `data:${a.type};base64,${toB64(a.bytes)}`;
-          inlineBytes += a.size;
-        }
-      }
-      const shown = cleanHtml(m.html || textToHtml(m.text || ''), cidMap);
-      const usedCid = new Set(Object.keys(cidMap).filter((cid) => (m.html || '').includes(cid)));
-      return {
-        uid, folder, subject: m.subject || '(제목 없음)', from: m.from, to: m.to, cc: m.cc, reply_to: m.replyTo,
-        date: internalDate(litText(r.INTERNALDATE)) || (m.date ? new Date(m.date).toISOString() : null),
-        message_id: m.messageId, references: m.references, in_reply_to: m.inReplyTo, priority: m.priority,
-        seen: true, flagged: flags.has('\\Flagged'), answered: flags.has('\\Answered'), draft: flags.has('\\Draft'),
-        size: Number(r['RFC822.SIZE'] || 0), html: shown.html, remote_images: shown.remote, text: m.text,
-        attachments: m.attachments.filter((a) => !(a.cid && usedCid.has(a.cid))).map((a) => ({ id: a.id, name: a.name, type: a.type, size: a.size })),
-      };
+      const data = await fetchMessageFast(client, uid);
+      return { ...data, folder };
     });
     if (folder.toUpperCase() === 'INBOX') {
       const readAt = nowIso();
@@ -441,6 +551,18 @@ export function register(router) {
     const partId = String(ctx.query.part || '');
     const part = await withImap(ctx.env, row, async (client) => {
       await client.select(folder, true);
+      if (VALID_PART_ID.test(partId)) {
+        const [meta] = await client.fetch(String(uid), 'UID BODYSTRUCTURE');
+        if (!meta) fail(404, '메일을 찾을 수 없습니다.', 'webmail_not_found');
+        const info = Array.isArray(meta.BODYSTRUCTURE)
+          ? parseBodystructure(meta.BODYSTRUCTURE).attachments.find((x) => x.id === partId)
+          : null;
+        if (info) {
+          const [pRow] = await client.fetch(String(uid), `BODY.PEEK[${partId}]`);
+          const rawBytes = litBytes(pRow?.[`BODY[${partId}]`]);
+          return { name: info.name, type: info.type, bytes: decodeTransfer(rawBytes, info.encoding) };
+        }
+      }
       const [r] = await client.fetch(String(uid), 'UID BODY.PEEK[]');
       if (!r) fail(404, '메일을 찾을 수 없습니다.', 'webmail_not_found');
       const a = parseMessage(litBytes(r['BODY[]'])).attachments.find((x) => x.id === partId);

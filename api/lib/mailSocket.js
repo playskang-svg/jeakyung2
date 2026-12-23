@@ -10,20 +10,17 @@ export async function openTls(host, port) {
 }
 
 const enc = new TextEncoder();
-const concat = (a, b) => {
-  if (!a.length) return b;
-  const out = new Uint8Array(a.length + b.length);
-  out.set(a, 0); out.set(b, a.length);
-  return out;
-};
 
 // 줄(CRLF) 단위와 바이트 수 단위로 읽는 도우미. timeoutMs 안에 응답이 없으면 끊는다.
+// 청크 배열로 모아 O(N) 으로 읽어 대용량 메일·첨부에서도 메모리/CPU 낭비가 없다.
 export class LineSocket {
   constructor(raw, { timeoutMs = 25_000 } = {}) {
     this.raw = raw;
     this.reader = raw.readable.getReader();
     this.writer = raw.writable.getWriter();
-    this.buf = new Uint8Array(0);
+    this.chunks = [];
+    this.offset = 0; // 첫 청크 안의 읽기 위치
+    this.total = 0;  // 아직 소비하지 않은 전체 바이트 수
     this.timeoutMs = timeoutMs;
   }
 
@@ -33,31 +30,85 @@ export class LineSocket {
     try {
       const { value, done } = await Promise.race([this.reader.read(), timeout]);
       if (done) throw Object.assign(new Error('mail_connection_closed'), { code: 'mail_connection_closed' });
-      this.buf = concat(this.buf, value);
+      if (value && value.length) {
+        this.chunks.push(value);
+        this.total += value.length;
+      }
     } finally { clearTimeout(timer); }
+  }
+
+  // 앞쪽 n 바이트를 하나의 Uint8Array 로 꺼낸다.
+  _consume(n) {
+    if (n === 0) return new Uint8Array(0);
+    const first = this.chunks[0];
+    const firstAvail = first.length - this.offset;
+    if (n <= firstAvail) {
+      const out = first.slice(this.offset, this.offset + n);
+      this.offset += n;
+      this.total -= n;
+      if (this.offset >= first.length) { this.chunks.shift(); this.offset = 0; }
+      return out;
+    }
+    const out = new Uint8Array(n);
+    let pos = 0;
+    while (pos < n) {
+      const c = this.chunks[0];
+      const avail = c.length - this.offset;
+      const take = Math.min(avail, n - pos);
+      out.set(c.subarray(this.offset, this.offset + take), pos);
+      pos += take;
+      this.offset += take;
+      this.total -= take;
+      if (this.offset >= c.length) { this.chunks.shift(); this.offset = 0; }
+    }
+    return out;
+  }
+
+  _skip(n) {
+    let left = n;
+    while (left > 0) {
+      const c = this.chunks[0];
+      const avail = c.length - this.offset;
+      const take = Math.min(avail, left);
+      left -= take;
+      this.offset += take;
+      this.total -= take;
+      if (this.offset >= c.length) { this.chunks.shift(); this.offset = 0; }
+    }
   }
 
   // CRLF 앞까지의 바이트를 돌려준다.
   async line() {
-    let from = 0;
+    let scanned = 0;
+    let prevCR = false;
     for (;;) {
-      for (let i = from; i < this.buf.length - 1; i += 1) {
-        if (this.buf[i] === 13 && this.buf[i + 1] === 10) {
-          const out = this.buf.slice(0, i);
-          this.buf = this.buf.slice(i + 2);
-          return out;
+      let pos = 0;
+      for (let ci = 0; ci < this.chunks.length; ci += 1) {
+        const c = this.chunks[ci];
+        const start = ci === 0 ? this.offset : 0;
+        const len = c.length - start;
+        if (pos + len <= scanned) { pos += len; continue; }
+        const begin = start + Math.max(0, scanned - pos);
+        for (let i = begin; i < c.length; i += 1) {
+          const b = c[i];
+          if (prevCR && b === 10) {
+            const lineLen = pos + (i - start) - 1;
+            const out = this._consume(lineLen);
+            this._skip(2);
+            return out;
+          }
+          prevCR = b === 13;
         }
+        pos += len;
+        scanned = pos;
       }
-      from = Math.max(0, this.buf.length - 1);
       await this.fill();
     }
   }
 
   async bytes(n) {
-    while (this.buf.length < n) await this.fill();
-    const out = this.buf.slice(0, n);
-    this.buf = this.buf.slice(n);
-    return out;
+    while (this.total < n) await this.fill();
+    return this._consume(n);
   }
 
   async write(data) {

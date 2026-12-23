@@ -153,11 +153,90 @@ function splitHeaderBody(bytes) {
   return [bytes, new Uint8Array(0)];
 }
 
-function decodeTransfer(body, encoding) {
-  const e = String(encoding || '').toLowerCase();
+export function decodeTransfer(body, encoding) {
+  const e = String(encoding || '').toLowerCase().trim();
   if (e === 'base64') return base64ToBytes(latin1(body));
   if (e === 'quoted-printable') return qpToBytes(latin1(body));
   return body;
+}
+
+// IMAP BODYSTRUCTURE(토큰화된 배열) → 본문 파트 목록 + 첨부 메타 목록.
+// 전체 원문(BODY[])을 내려받지 않고 필요한 본문 파트만 선택해 가져오기 위해 사용한다.
+function pairParams(list) {
+  const params = {};
+  const star = {};
+  if (!Array.isArray(list)) return params;
+  const str = (v) => (v == null ? '' : typeof v === 'string' ? v : v.lit ? decodeBytes(v.lit, 'utf-8') : String(v));
+  for (let i = 0; i + 1 < list.length; i += 2) {
+    const key = str(list[i]).trim().toLowerCase();
+    const val = str(list[i + 1]);
+    const m = /^([^*]+)\*(\d+)?(\*)?$/.exec(key);
+    if (m) (star[m[1]] ||= []).push({ n: Number(m[2] || 0), val, encoded: !!m[3] || (!m[2] && key.endsWith('*')) });
+    else params[key] = val;
+  }
+  for (const [key, items] of Object.entries(star)) {
+    items.sort((a, b) => a.n - b.n);
+    let charset = 'utf-8'; const bytes = [];
+    items.forEach((item, idx) => {
+      let v = item.val;
+      if (item.encoded) {
+        if (idx === 0) { const m = /^([^']*)'[^']*'(.*)$/.exec(v); if (m) { charset = m[1] || 'utf-8'; v = m[2]; } }
+        bytes.push(...qpToBytes(v.replace(/%([0-9A-Fa-f]{2})/g, '=$1')));
+      } else bytes.push(...enc.encode(v));
+    });
+    params[key] = decodeBytes(new Uint8Array(bytes), charset);
+  }
+  return params;
+}
+
+export function parseBodystructure(bs) {
+  const textParts = [];
+  const attachments = [];
+  if (!Array.isArray(bs) || !bs.length) return { textParts, attachments };
+  const str = (v) => (v == null ? '' : typeof v === 'string' ? v : v.lit ? decodeBytes(v.lit, 'utf-8') : String(v));
+  const walk = (node, path, depth) => {
+    if (!Array.isArray(node) || !node.length || depth > 12) return;
+    if (Array.isArray(node[0])) {
+      let idx = 0;
+      for (const child of node) {
+        if (!Array.isArray(child)) break;
+        idx += 1;
+        walk(child, path ? `${path}.${idx}` : String(idx), depth + 1);
+      }
+      return;
+    }
+    const type = str(node[0]).toLowerCase();
+    const subtype = str(node[1]).toLowerCase();
+    const mimeType = type && subtype ? `${type}/${subtype}` : 'application/octet-stream';
+    const params = pairParams(node[2]);
+    const cid = str(node[3]).replace(/^<|>$/g, '');
+    const encoding = str(node[5]).toLowerCase();
+    const encodedSize = Number(node[6]) || 0;
+    const estSize = encoding === 'base64' ? Math.floor((encodedSize * 3) / 4) : encodedSize;
+    const dispIdx = type === 'text' ? 9 : (mimeType === 'message/rfc822' ? 11 : 8);
+    const dispNode = Array.isArray(node[dispIdx]) ? node[dispIdx] : null;
+    const dispType = dispNode ? str(dispNode[0]).toLowerCase() : '';
+    const dispParams = dispNode ? pairParams(dispNode[1]) : {};
+    const name = decodeWords(dispParams.filename || params.name || '');
+    const id = path || '1';
+    const isText = (mimeType === 'text/plain' || mimeType === 'text/html') && dispType !== 'attachment' && !name;
+    if (isText) {
+      textParts.push({ id, type: mimeType, charset: params.charset || 'utf-8', encoding, size: encodedSize });
+      return;
+    }
+    attachments.push({
+      id,
+      name: name || (mimeType === 'message/rfc822' ? '전달된 메일.eml' : `첨부-${attachments.length + 1}`),
+      type: mimeType,
+      size: estSize,
+      encodedSize,
+      encoding,
+      cid,
+      inline: !!cid && dispType !== 'attachment' && mimeType.startsWith('image/'),
+    });
+  };
+  walk(bs, '', 0);
+  return { textParts, attachments };
 }
 
 function splitMultipart(body, boundary) {
@@ -183,7 +262,7 @@ function splitMultipart(body, boundary) {
 }
 
 // 메일 전체 해석. 결과: { headers, subject, from, to, cc, replyTo, date, messageId, inReplyTo, references, text, html, attachments:[{id, name, type, size, cid, inline, bytes}] }
-export function parseMessage(raw) {
+export function parseMessage(raw, { skipAttachmentBytes = false } = {}) {
   const attachments = [];
   let text = ''; let html = '';
   const walk = (bytes, path, depth) => {
@@ -201,22 +280,27 @@ export function parseMessage(raw) {
     }
     const name = decodeWords(cd.params.filename || ct.params.name || '');
     const isText = (ct.value === 'text/plain' || ct.value === 'text/html') && cd.value !== 'attachment' && !name;
-    const data = decodeTransfer(body, encoding);
     if (isText) {
+      const data = decodeTransfer(body, encoding);
       const str = decodeBytes(data, ct.params.charset);
       if (ct.value === 'text/html') html += (html ? '<hr>' : '') + str;
       else text += (text ? '\n\n' : '') + str;
       return headers;
     }
     const cid = (h1(headers, 'content-id') || '').replace(/^<|>$/g, '');
+    const inline = !!cid && cd.value !== 'attachment' && ct.value.startsWith('image/');
+    const encLow = String(encoding || '').toLowerCase().trim();
+    const needBytes = !skipAttachmentBytes || (inline && body.length < 2 * 1024 * 1024);
+    const data = needBytes ? decodeTransfer(body, encoding) : null;
+    const size = data ? data.length : (encLow === 'base64' ? Math.floor((body.length * 3) / 4) : body.length);
     attachments.push({
       id: path || '1',
       name: name || (ct.value === 'message/rfc822' ? '전달된 메일.eml' : `첨부-${attachments.length + 1}`),
       type: ct.value || 'application/octet-stream',
-      size: data.length,
+      size,
       cid,
-      inline: !!cid && cd.value !== 'attachment' && ct.value.startsWith('image/'),
-      bytes: data,
+      inline,
+      bytes: data || new Uint8Array(0),
     });
     return headers;
   };
