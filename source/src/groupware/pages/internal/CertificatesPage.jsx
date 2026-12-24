@@ -6,8 +6,23 @@ import { getMyCertificateContext, issueCertificate, saveCertificateCompany, getC
 // 사번·소속·직위·입사일은 프로필에서 가져오고(직원이 고칠 수 없다), 생년월일·주소는 필요할 때만 적는다(저장 안 함).
 const CERT_TYPES = [
   { key: 'employment', label: '재직증명서', ready: true },
+  { key: 'appointment', label: '임명장', ready: true },
   { key: 'career', label: '경력증명서', ready: false },
   { key: 'retirement', label: '퇴직증명서', ready: false },
+];
+
+// 임명장 발급 대상. 임명 일자는 기존 직무책임자 선임증(붙임3, 2026-09-18 개정본)의 선임일을 따른다.
+const APPOINTEES = [
+  {
+    key: 'kim-suho', name: '김수호', position: '센터장', role: '안전보건관리책임자',
+    roleDetail: '동탄냉장 풀필먼트 안전보건관리책임자', department: 'HL홀딩스(주) 동탄냉장 풀필먼트',
+    appointmentDate: '2026-09-15', basis: '산업안전보건법 제15조(안전보건관리책임자)',
+  },
+  {
+    key: 'lee-hyewon', name: '이혜원', position: '과장', role: '관리감독자',
+    roleDetail: '관리감독자 — 오전조 · 오후조 전 근무조', department: 'HL홀딩스(주) 동탄냉장 풀필먼트',
+    appointmentDate: '2026-10-15', basis: '산업안전보건법 제16조(관리감독자)',
+  },
 ];
 
 const PURPOSES = ['금융기관 제출', '관공서 제출', '비자 발급', '어린이집·학교 제출', '기타'];
@@ -60,6 +75,37 @@ function EmploymentCertificate({ profile, company, form, docNo, issueDate }) {
         </tbody>
       </table>
       <p className="gw-cert-statement">위 사람은 당사에 재직하고 있음을 증명합니다.</p>
+      <p className="gw-cert-date">{ymd(issueDate) || ymd(new Date().toISOString().slice(0, 10))}</p>
+      <div className="gw-cert-issuer">
+        <p className="gw-cert-company">{company?.company_name || '유한회사 재경로지스'}</p>
+        {company?.business_no && <p className="gw-cert-small">사업자등록번호 : {company.business_no}</p>}
+        <p className="gw-cert-small">{company?.company_address}{company?.company_phone ? ` · ${company.company_phone}` : ''}</p>
+        <p className="gw-cert-ceo">
+          대표이사&nbsp;&nbsp;<strong>{(company?.ceo_name || '염달성').split('').join(' ')}</strong>
+          <span className="gw-cert-in">(인){seal && <img className="gw-cert-seal" src={seal} alt="대표이사 직인" />}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function AppointmentCertificate({ appointee, appointmentDate, company, docNo, issueDate }) {
+  const seal = company?.seal;
+  return (
+    <div className="gw-cert-paper" aria-label="임명장 미리보기">
+      <div className="gw-cert-docno">문서번호 : {docNo || '(발급 시 부여)'}</div>
+      <h2 className="gw-cert-title">임 명 장</h2>
+      <table className="gw-cert-table">
+        <colgroup><col style={{ width: '13%' }} /><col style={{ width: '15%' }} /><col style={{ width: '27%' }} /><col style={{ width: '15%' }} /><col style={{ width: '30%' }} /></colgroup>
+        <tbody>
+          <tr><th rowSpan={2} className="gw-cert-group">인적<br />사항</th><th>성 명</th><td>{appointee.name}</td><th>직 위</th><td>{appointee.position}</td></tr>
+          <tr><th>소 속</th><td colSpan={3}>{company?.company_name} / {appointee.department}</td></tr>
+          <tr><th rowSpan={3} className="gw-cert-group">임명<br />사항</th><th>임명 직책</th><td colSpan={3}>{appointee.roleDetail}</td></tr>
+          <tr><th>임명 일자</th><td colSpan={3}>{ymd(appointmentDate)}</td></tr>
+          <tr><th>임명 근거</th><td colSpan={3}>{appointee.basis}</td></tr>
+        </tbody>
+      </table>
+      <p className="gw-cert-statement">위 사람을 {appointee.role}로 임명합니다.</p>
       <p className="gw-cert-date">{ymd(issueDate) || ymd(new Date().toISOString().slice(0, 10))}</p>
       <div className="gw-cert-issuer">
         <p className="gw-cert-company">{company?.company_name || '유한회사 재경로지스'}</p>
@@ -147,6 +193,8 @@ export default function CertificatesPage() {
   const [form, setForm] = useState({ purpose: '금융기관 제출', submitTo: '', birthDate: '', address: '' });
   const [purposeChoice, setPurposeChoice] = useState('금융기관 제출');
   const [companyId, setCompanyId] = useState('');
+  const [appointeeKey, setAppointeeKey] = useState(APPOINTEES[0].key);
+  const [appointmentDate, setAppointmentDate] = useState(APPOINTEES[0].appointmentDate);
   const [issued, setIssued] = useState(null);
   const [busy, setBusy] = useState(false);
   const [printRequest, setPrintRequest] = useState(0);
@@ -183,12 +231,22 @@ export default function CertificatesPage() {
     setIssued(null);
   };
 
+  const appointee = APPOINTEES.find((a) => a.key === appointeeKey) ?? APPOINTEES[0];
+  const chooseAppointee = (key) => {
+    const next = APPOINTEES.find((a) => a.key === key) ?? APPOINTEES[0];
+    setAppointeeKey(next.key);
+    setAppointmentDate(next.appointmentDate);
+    setIssued(null);
+  };
+
   const issueAndPrint = async () => {
     setBusy(true); setError('');
     try {
-      const result = await issueCertificate({ type, companyId: company?.id, purpose: form.purpose, submitTo: form.submitTo });
+      const purpose = type === 'appointment' ? `${appointee.role} 임명장` : form.purpose;
+      const submitTo = type === 'appointment' ? appointee.name : form.submitTo;
+      const result = await issueCertificate({ type, companyId: company?.id, purpose, submitTo });
       setIssued(result);
-      setCtx((prev) => ({ ...prev, issues: [{ doc_no: result.doc_no, purpose: form.purpose, submit_to: form.submitTo, issued_at: result.issued_at }, ...(prev.issues ?? [])].slice(0, 10) }));
+      setCtx((prev) => ({ ...prev, issues: [{ doc_no: result.doc_no, purpose, submit_to: submitTo, issued_at: result.issued_at }, ...(prev.issues ?? [])].slice(0, 10) }));
       setPrintRequest((n) => n + 1);
     } catch (e) {
       setError(e?.message || '발급하지 못했습니다.');
@@ -214,7 +272,7 @@ export default function CertificatesPage() {
               <ul className="gw-cert-types">
                 {CERT_TYPES.map((t) => (
                   <li key={t.key}>
-                    <button type="button" className={type === t.key ? 'is-active' : undefined} disabled={!t.ready} onClick={() => setType(t.key)}>
+                    <button type="button" className={type === t.key ? 'is-active' : undefined} disabled={!t.ready} onClick={() => { setType(t.key); setIssued(null); }}>
                       <span aria-hidden="true">📄</span> {t.label}{!t.ready && <small>준비 중</small>}
                     </button>
                   </li>
@@ -228,19 +286,33 @@ export default function CertificatesPage() {
                   {(ctx.companies ?? []).map((c) => <button key={c.id} type="button" role="radio" aria-checked={c.id === company?.id} className={c.id === company?.id ? 'is-active' : undefined} onClick={() => { setCompanyId(c.id); setIssued(null); }}>{c.company_name}</button>)}
                 </div>
               </div>
-              <label className="gw-field"><span>용도</span>
-                <select value={purposeChoice} onChange={choosePurpose}>
-                  {PURPOSES.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </label>
-              {purposeChoice === '기타' && <label className="gw-field"><span>용도 직접 입력</span><input value={form.purpose} onChange={change('purpose')} maxLength={60} placeholder="예: 전세자금 대출" /></label>}
-              <label className="gw-field"><span>제출처</span><input value={form.submitTo} onChange={change('submitTo')} maxLength={60} placeholder="예: ○○은행 ○○지점" /></label>
-              <label className="gw-field"><span>생년월일 (선택)</span><input type="date" value={form.birthDate} onChange={change('birthDate')} /></label>
-              <label className="gw-field"><span>주소 (선택)</span><input value={form.address} onChange={change('address')} maxLength={120} placeholder="제출처가 요구할 때만 적으세요" /></label>
-              <p className="gw-field-hint">생년월일·주소는 인쇄에만 쓰고 저장하지 않습니다.</p>
-              {missing.length > 0 && <div className="gw-notice gw-notice--warning">프로필에 {missing.join('·')} 정보가 비어 있습니다. 관리자에게 등록을 요청해 주세요.</div>}
+              {type === 'appointment' ? (
+                <>
+                  <div className="gw-field"><span>임명 대상</span>
+                    <div className="gw-cert-company-pick" role="radiogroup" aria-label="임명 대상">
+                      {APPOINTEES.map((a) => <button key={a.key} type="button" role="radio" aria-checked={a.key === appointee.key} className={a.key === appointee.key ? 'is-active' : undefined} onClick={() => chooseAppointee(a.key)}>{a.name} {a.position} · {a.role}</button>)}
+                    </div>
+                  </div>
+                  <label className="gw-field"><span>임명 일자</span><input type="date" value={appointmentDate} onChange={(e) => { setAppointmentDate(e.target.value); setIssued(null); }} /></label>
+                  <p className="gw-field-hint">임명 일자는 기존 직무책임자 선임증의 선임일로 채워 뒀습니다. 다르면 고쳐서 발급하세요.</p>
+                </>
+              ) : (
+                <>
+                  <label className="gw-field"><span>용도</span>
+                    <select value={purposeChoice} onChange={choosePurpose}>
+                      {PURPOSES.map((p) => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </label>
+                  {purposeChoice === '기타' && <label className="gw-field"><span>용도 직접 입력</span><input value={form.purpose} onChange={change('purpose')} maxLength={60} placeholder="예: 전세자금 대출" /></label>}
+                  <label className="gw-field"><span>제출처</span><input value={form.submitTo} onChange={change('submitTo')} maxLength={60} placeholder="예: ○○은행 ○○지점" /></label>
+                  <label className="gw-field"><span>생년월일 (선택)</span><input type="date" value={form.birthDate} onChange={change('birthDate')} /></label>
+                  <label className="gw-field"><span>주소 (선택)</span><input value={form.address} onChange={change('address')} maxLength={120} placeholder="제출처가 요구할 때만 적으세요" /></label>
+                  <p className="gw-field-hint">생년월일·주소는 인쇄에만 쓰고 저장하지 않습니다.</p>
+                  {missing.length > 0 && <div className="gw-notice gw-notice--warning">프로필에 {missing.join('·')} 정보가 비어 있습니다. 관리자에게 등록을 요청해 주세요.</div>}
+                </>
+              )}
               <div className="gw-cert-actions">
-                <button type="button" className="gw-primary-button" onClick={issueAndPrint} disabled={busy || type !== 'employment' || !ctx.profile?.hire_date}>{busy ? '발급 중…' : '발급 후 인쇄'}</button>
+                <button type="button" className="gw-primary-button" onClick={issueAndPrint} disabled={busy || (type === 'employment' && !ctx.profile?.hire_date) || (type === 'appointment' && !appointmentDate)}>{busy ? '발급 중…' : '발급 후 인쇄'}</button>
                 {issued && <button type="button" className="gw-secondary-button" onClick={() => setPrintRequest((n) => n + 1)}>다시 인쇄</button>}
               </div>
               {issued && <p className="gw-field-hint" role="status">문서번호 {issued.doc_no} 로 발급했습니다.</p>}
@@ -254,7 +326,9 @@ export default function CertificatesPage() {
             {ctx.can_manage && ctx.companies?.length > 0 && <SettingsPanel companies={ctx.companies} onSaved={(next) => setCtx((prev) => ({ ...prev, companies: next }))} />}
           </aside>
           <section className="gw-cert-preview" aria-label="미리보기">
-            <EmploymentCertificate profile={ctx.profile} company={company} form={form} docNo={issued?.doc_no} issueDate={issueDate} />
+            {type === 'appointment'
+              ? <AppointmentCertificate appointee={appointee} appointmentDate={appointmentDate} company={company} docNo={issued?.doc_no} issueDate={issueDate} />
+              : <EmploymentCertificate profile={ctx.profile} company={company} form={form} docNo={issued?.doc_no} issueDate={issueDate} />}
           </section>
         </div>
       )}
