@@ -55,7 +55,7 @@ export function register() {
   rpc('issue_certificate', async (ctx, p) => {
     const { user } = await requireMember(ctx);
     const type = String(p?.p_type ?? 'employment');
-    if (type !== 'employment') bad('지원하지 않는 증명서입니다.', 'invalid_certificate_type');
+    if (!['employment', 'appointment'].includes(type)) bad('지원하지 않는 증명서입니다.', 'invalid_certificate_type');
     const profile = await myProfile(ctx.env, user.id);
     if (!profile || profile.employment_status === 'resigned') fail(403, '재직 중인 직원만 발급할 수 있습니다.', 'forbidden');
     if (!profile.hire_date) bad('입사일이 등록되어 있지 않습니다. 관리자에게 입사일 등록을 요청해 주세요.', 'hire_date_missing');
